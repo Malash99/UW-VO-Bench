@@ -1,0 +1,13 @@
+# Dataset paths - update these for your system
+tartanair_root: "D:/Operation Younas/4 dinoVo/Operation-710/data/tartanair"
+euroc_root: "D:/Operation Younas/4 dinoVo/Operation-710/data/euroc"
+# ntnu_root: "path/to/ntnu/underwater"  # TODO: download later
+
+# TartanAir camera intrinsics (default for all environments)
+tartanair_intrinsics:
+  fx: 320.0
+  fy: 320.0
+  cx: 320.0
+  cy: 240.0
+  width: 640
+  height: 480

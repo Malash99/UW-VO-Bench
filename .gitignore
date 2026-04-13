@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Data (large files)
+data/
+external/
+*.pkl
+*.pth
+*.ckpt
+*.pt
+
+# Results (regenerable)
+results/
+figures/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Env
+.env
+*.log
