@@ -14,3 +14,5 @@ exp_001,TartanVO,TartanAir Ocean (P013),P013,Stage 1: Raw Benchmark,7757,1.043,0
 exp_002,TartanVO,NTNU Dumbbell,dumbbell,Stage 1: Raw Benchmark,4515,3.879,0.033,0.134,1.2,16.8,100.0
 exp_003,TartanVO,NTNU MCLab (mclab_1),mclab_1,Stage 1: Raw Benchmark,13836,5.869,0.176,0.01,0.4,20.1,100.0
 exp_003,TartanVO,NTNU MCLab (mclab_2),mclab_2,Stage 1: Raw Benchmark,13836,5.869,0.176,0.01,0.4,20.1,100.0
+exp_003b,TartanVO,NTNU MCLab (mclab_1),mclab_1,Stage 1: Raw Benchmark (corrected calibration),13836,2.222,0.886,0.003,0.19,11.6,100.0
+exp_003b,TartanVO,NTNU MCLab (mclab_2),mclab_2,Stage 1: Raw Benchmark (corrected calibration),13836,2.222,0.886,0.003,0.19,11.6,100.0

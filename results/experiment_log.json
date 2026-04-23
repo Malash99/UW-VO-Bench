@@ -97,5 +97,55 @@
       "Better lighting helps significantly but TartanVO still fails on real underwater"
     ],
     "script": "python scripts/run_tartanvo_mclab.py --all"
+  },
+  {
+    "id": "exp_003b",
+    "date": "2026-04-24",
+    "model": "TartanVO",
+    "dataset": "NTNU MCLab",
+    "sequences": ["mclab_1", "mclab_2"],
+    "stage": "Stage 1: Raw Benchmark (corrected calibration)",
+    "modifications": "None (pretrained weights, no tuning). Correct underwater intrinsics + fisheye undistortion applied as proper input preprocessing.",
+    "weights": "tartanvo_1914.pkl",
+    "preprocessing": "Fisheye undistortion (cv2.fisheye, equidistant model, underwater Kalibr intrinsics), then grayscale->RGB, center crop 640x448, intrinsics layer with K_new",
+    "scale_source": "GT motion norm per frame",
+    "hardware": "RTX 5060 Ti 16GB, i5-14400F",
+    "results_dir": "results/tartanvo_mclab_undistorted/",
+    "intrinsics": {
+      "fx": 460.1163, "fy": 460.4372, "cx": 357.8825, "cy": 266.4372,
+      "distortion_model": "equidistant",
+      "distortion_coeffs": [0.04816514, 0.17073599, -0.30080163, 0.47220233]
+    },
+    "summary": {
+      "num_sequences": 2,
+      "total_frames": 13836,
+      "ate_rmse_mclab1": 2.855,
+      "ate_rmse_mclab2": 1.590,
+      "ate_rmse_mean": 2.222,
+      "scale_mclab1": 0.836,
+      "scale_mclab2": 0.937,
+      "scale_mean": 0.886,
+      "rpe_trans_mean": 0.003,
+      "rpe_rot_mean": 0.19,
+      "tracking_rate": 100.0,
+      "fps_mean": 11.6
+    },
+    "key_findings": [
+      "Scale 0.84-0.94 (vs 0.15-0.20 in exp_003) — correct calibration fixes most of the scale error",
+      "mclab_2 scale=0.937: near-perfect, showing TartanVO CAN recover correct scale underwater with proper calibration",
+      "ATE improved 55% on mclab_1 (6.37->2.85m) and 70% on mclab_2 (5.37->1.59m)",
+      "RPE trans improved 3.6x (0.010->0.003 m/frame) — per-frame motion much more accurate",
+      "RPE rot improved 2x (0.40->0.19 deg/frame)",
+      "FPS dropped 20->11.6 due to undistortion overhead (still real-time capable)",
+      "PUBLISHABLE FINDING: wrong calibration explains ~85% of scale error in optical-flow VO on underwater cameras",
+      "Remaining scale error (0.84 vs 1.0 on mclab_1) likely due to sim-to-real domain gap"
+    ],
+    "comparison_vs_exp_003": {
+      "scale_improvement_mclab1": "0.150 -> 0.836 (+5.6x)",
+      "scale_improvement_mclab2": "0.201 -> 0.937 (+4.7x)",
+      "ate_improvement_mclab1": "6.371m -> 2.855m (-55%)",
+      "ate_improvement_mclab2": "5.366m -> 1.590m (-70%)"
+    },
+    "script": "python scripts/run_tartanvo_mclab.py --all --undistort"
   }
 ]

@@ -56,6 +56,8 @@ Underwater refraction: air fx~347 -> underwater fx~460 (+33%).
 | exp_002 | TartanVO | NTNU Dumbbell | 4515 | 3.879 | 0.033 | 0.134 | 1.20 | 16.8 |
 | exp_003 | TartanVO | NTNU MCLab (mclab_1) | 13836 | 5.869 | 0.176 | 0.010 | 0.40 | 20.1 |
 | exp_003 | TartanVO | NTNU MCLab (mclab_2) | 13836 | 5.869 | 0.176 | 0.010 | 0.40 | 20.1 |
+| exp_003b | TartanVO | NTNU MCLab (mclab_1) | 13836 | 2.222 | 0.886 | 0.003 | 0.19 | 11.6 |
+| exp_003b | TartanVO | NTNU MCLab (mclab_2) | 13836 | 2.222 | 0.886 | 0.003 | 0.19 | 11.6 |
 
 ## Trajectory Figures
 
@@ -76,6 +78,12 @@ Underwater refraction: air fx~347 -> underwater fx~460 (+33%).
 ![mclab_1](paper_assets/figures/exp_003_mclab_1_trajectory.png)
 
 ![mclab_2](paper_assets/figures/exp_003_mclab_2_trajectory.png)
+
+### exp_003b: TartanVO on NTNU MCLab — underwater intrinsics + fisheye undistortion (corrected)
+
+![mclab_1](paper_assets/figures/exp_003b_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_003b_mclab_2_trajectory.png)
 <!-- AUTO-GENERATED-END -->
 
 ---
