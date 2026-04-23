@@ -1,0 +1,305 @@
+"""
+Run TartanVO on NTNU MCLab underwater dataset.
+
+Usage:
+    # Original run (air intrinsics, no undistortion) — reproduces exp_003
+    python scripts/run_tartanvo_mclab.py --sequence mclab_1
+    python scripts/run_tartanvo_mclab.py --all
+
+    # Corrected run (underwater intrinsics + fisheye undistortion) — exp_003b
+    python scripts/run_tartanvo_mclab.py --all --undistort
+
+    # Quick sanity check
+    python scripts/run_tartanvo_mclab.py --sequence mclab_1 --max_frames 500
+"""
+
+import argparse
+import json
+import os
+import sys
+import time
+import numpy as np
+import cv2
+import yaml
+import torch
+from torch.utils.data import Dataset, DataLoader
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, PROJECT_ROOT)
+TARTANVO_DIR = os.path.join(PROJECT_ROOT, "external", "tartanvo")
+sys.path.insert(0, TARTANVO_DIR)
+
+from src.datasets.ntnu_bench import NTNUSequence
+from src.evaluation.metrics import compute_ate, compute_rpe, poses_to_positions, umeyama_alignment
+from src.utils.trajectory import plot_trajectory, quat_to_pose_matrix
+from src.utils.undistort import build_undistort_maps, undistort_image
+
+MCLAB_DATA = {
+    "mclab_1": os.path.join(PROJECT_ROOT, "data", "ntnu", "mclab_1"),
+    "mclab_2": os.path.join(PROJECT_ROOT, "data", "ntnu", "mclab_2"),
+}
+
+
+def load_underwater_intrinsics() -> dict:
+    """Load the Kalibr-calibrated underwater intrinsics from configs/paths.yaml."""
+    cfg_path = os.path.join(PROJECT_ROOT, "configs", "paths.yaml")
+    with open(cfg_path) as f:
+        cfg = yaml.safe_load(f)
+    return cfg["ntnu_mclab_intrinsics_underwater"]
+
+
+class MCLabTartanVODataset(Dataset):
+    """Wraps MCLab NTNU data for TartanVO's expected format."""
+
+    def __init__(self, ntnu_seq: NTNUSequence, crop_size=(448, 640), undistort: bool = False):
+        self.seq = ntnu_seq
+        self.crop_h, self.crop_w = crop_size
+        self.N = len(ntnu_seq) - 1
+        self.do_undistort = undistort
+        self.map1 = self.map2 = None
+
+        intr = ntnu_seq.get_intrinsics()
+
+        if undistort:
+            K_raw = np.array([[intr["fx"], 0, intr["cx"]],
+                               [0, intr["fy"], intr["cy"]],
+                               [0, 0, 1]], dtype=np.float64)
+            D = np.array(intr["distortion_coeffs"], dtype=np.float64)
+            image_size = (intr["width"], intr["height"])
+            self.K_new, self.map1, self.map2 = build_undistort_maps(K_raw, D, image_size)
+            # Use the new pinhole matrix values as effective intrinsics
+            self.focalx = float(self.K_new[0, 0])
+            self.focaly = float(self.K_new[1, 1])
+            self.centerx = float(self.K_new[0, 2])
+            self.centery = float(self.K_new[1, 2])
+        else:
+            self.focalx = intr["fx"]
+            self.focaly = intr["fy"]
+            self.centerx = intr["cx"]
+            self.centery = intr["cy"]
+
+        self.orig_w = intr["width"]
+        self.orig_h = intr["height"]
+
+        gt_poses = ntnu_seq.get_gt_poses()
+        self.gt_motions = []
+        for i in range(len(gt_poses) - 1):
+            T_rel = np.linalg.inv(gt_poses[i]) @ gt_poses[i + 1]
+            self.gt_motions.append(T_rel[:3, 3])
+
+    def __len__(self):
+        return self.N
+
+    def _load_and_preprocess(self, idx):
+        img_path = self.seq.get_image_path(idx)
+        img = cv2.imread(img_path)
+        if img is None:
+            raise RuntimeError(f"Failed to load: {img_path}")
+
+        if len(img.shape) == 2:
+            img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+
+        if self.do_undistort and self.map1 is not None:
+            img = undistort_image(img, self.map1, self.map2)
+
+        h, w = img.shape[:2]
+
+        if h < self.crop_h or w < self.crop_w:
+            scale = max(self.crop_h / h, self.crop_w / w)
+            img = cv2.resize(img, (int(w * scale) + 1, int(h * scale) + 1))
+            h, w = img.shape[:2]
+
+        y1 = max(0, (h - self.crop_h) // 2)
+        x1 = max(0, (w - self.crop_w) // 2)
+        img = img[y1:y1 + self.crop_h, x1:x1 + self.crop_w]
+        return img
+
+    def _make_intrinsics_layer(self):
+        w, h = self.crop_w // 4, self.crop_h // 4
+        fx, fy = self.focalx / 4, self.focaly / 4
+        cx = (self.centerx - (self.orig_w - self.crop_w) / 2) / 4
+        cy = (self.centery - (self.orig_h - self.crop_h) / 2) / 4
+
+        ww, hh = np.meshgrid(range(w), range(h))
+        ww = (ww.astype(np.float32) - cx + 0.5) / fx
+        hh = (hh.astype(np.float32) - cy + 0.5) / fy
+        return np.stack((ww, hh)).transpose(1, 2, 0)
+
+    def __getitem__(self, idx):
+        img1 = self._load_and_preprocess(idx)
+        img2 = self._load_and_preprocess(idx + 1)
+
+        intrinsic_layer = self._make_intrinsics_layer()
+
+        img1 = torch.from_numpy((img1.astype(np.float32) / 255.0).transpose(2, 0, 1))
+        img2 = torch.from_numpy((img2.astype(np.float32) / 255.0).transpose(2, 0, 1))
+        intrinsic = torch.from_numpy(intrinsic_layer.transpose(2, 0, 1).copy())
+
+        gt_scale = np.linalg.norm(self.gt_motions[idx])
+        return {
+            "img1": img1,
+            "img2": img2,
+            "intrinsic": intrinsic,
+            "motion": np.array([gt_scale, 0, 0, 0, 0, 0], dtype=np.float32),
+        }
+
+
+def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None):
+    """Run TartanVO on one MCLab sequence."""
+
+    from Datasets.transformation import ses2poses_quat
+    from TartanVO import TartanVO
+
+    results_dir = os.path.join(
+        PROJECT_ROOT, "results",
+        "tartanvo_mclab_undistorted" if undistort else "tartanvo_mclab"
+    )
+
+    data_dir = MCLAB_DATA[sequence]
+
+    if undistort:
+        uw_intr = load_underwater_intrinsics()
+        seq = NTNUSequence(data_dir, intrinsics=uw_intr)
+        intr_mode = "underwater_kalibr"
+    else:
+        seq = NTNUSequence(data_dir)
+        intr_mode = "air_approximate"
+
+    print(f"\n{'='*60}")
+    print(f"TartanVO on MCLab {sequence}  [undistort={undistort}, intrinsics={intr_mode}]")
+    print(f"{seq.info()}")
+    print(f"{'='*60}")
+
+    original_cwd = os.getcwd()
+    os.chdir(TARTANVO_DIR)
+    testvo = TartanVO("tartanvo_1914.pkl")
+    os.chdir(original_cwd)
+
+    dataset = MCLabTartanVODataset(seq, undistort=undistort)
+    if max_frames and max_frames < len(dataset):
+        print(f"Limiting to {max_frames} pairs (of {len(dataset)})")
+
+    loader = DataLoader(dataset, batch_size=1, shuffle=False, num_workers=0)
+
+    motion_list = []
+    start_time = time.time()
+    count = 0
+
+    for i, sample in enumerate(loader):
+        if max_frames and i >= max_frames:
+            break
+        motions, flow = testvo.test_batch(sample)
+        motion_list.extend(motions)
+        count += 1
+        if (i + 1) % 500 == 0:
+            elapsed = time.time() - start_time
+            print(f"  [{i+1}/{min(len(dataset), max_frames or len(dataset))}] "
+                  f"{elapsed:.0f}s elapsed, {count/elapsed:.1f} fps")
+
+    total_time = time.time() - start_time
+    fps = count / total_time
+    print(f"\nInference complete: {total_time:.1f}s, {fps:.1f} fps, {count} pairs")
+
+    pose_list = ses2poses_quat(np.array(motion_list))
+
+    pred_poses = [quat_to_pose_matrix(*row) for row in pose_list]
+    gt_poses = seq.get_gt_poses()
+    n = min(len(pred_poses), len(gt_poses))
+    pred_poses = pred_poses[:n]
+    gt_poses = gt_poses[:n]
+
+    pred_pos = poses_to_positions(pred_poses)
+    gt_pos = poses_to_positions(gt_poses)
+
+    ate = compute_ate(pred_pos, gt_pos, align=True)
+    rpe = compute_rpe(pred_poses, gt_poses, delta=1)
+
+    print(f"\n--- Results: {sequence} (intrinsics={intr_mode}) ---")
+    print(f"ATE RMSE:  {ate['rmse']:.4f} m")
+    print(f"ATE Mean:  {ate['mean']:.4f} m")
+    print(f"Scale:     {ate['scale']:.4f}")
+    print(f"RPE Trans: {rpe['trans_rmse']:.4f} m/frame")
+    print(f"RPE Rot:   {rpe['rot_rmse']:.2f} deg/frame")
+    print(f"FPS:       {fps:.1f}")
+
+    seq_results_dir = os.path.join(results_dir, sequence)
+    os.makedirs(seq_results_dir, exist_ok=True)
+
+    metrics = {
+        "model": "TartanVO",
+        "dataset": f"NTNU MCLab ({sequence})",
+        "sequence": sequence,
+        "undistort": undistort,
+        "intrinsics_mode": intr_mode,
+        "num_frames": n,
+        "tracking_rate": 100.0,
+        "fps": round(fps, 1),
+        "total_time_s": round(total_time, 1),
+        "ate": {k: v for k, v in ate.items() if k != "aligned_positions"},
+        "rpe": rpe,
+    }
+    with open(f"{seq_results_dir}/metrics.json", "w") as f:
+        json.dump(metrics, f, indent=2)
+
+    np.savetxt(f"{seq_results_dir}/pred_poses.txt", pose_list[:n])
+
+    s, R, t, _ = umeyama_alignment(pred_pos, gt_pos)
+    aligned_poses = []
+    for T in pred_poses:
+        T_a = np.eye(4)
+        T_a[:3, :3] = s * R @ T[:3, :3]
+        T_a[:3, 3] = s * R @ T[:3, 3] + t
+        aligned_poses.append(T_a)
+
+    title = f"TartanVO on MCLab {sequence} [{intr_mode}] (ATE: {ate['rmse']:.3f}m)"
+    plot_trajectory(gt_poses, aligned_poses, title=title,
+                    save_path=f"{seq_results_dir}/trajectory.png")
+
+    print(f"Results saved to {seq_results_dir}/")
+    return metrics
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sequence", choices=["mclab_1", "mclab_2"])
+    parser.add_argument("--all", action="store_true")
+    parser.add_argument("--undistort", action="store_true", default=False,
+                        help="Apply fisheye undistortion using underwater Kalibr intrinsics (exp_003b)")
+    parser.add_argument("--max_frames", type=int, default=None)
+    args = parser.parse_args()
+
+    if not args.all and not args.sequence:
+        parser.error("Specify --sequence or --all")
+
+    sequences = list(MCLAB_DATA.keys()) if args.all else [args.sequence]
+    all_metrics = []
+
+    for seq_name in sequences:
+        metrics = run_tartanvo_mclab(seq_name, undistort=args.undistort,
+                                     max_frames=args.max_frames)
+        all_metrics.append(metrics)
+
+    results_dir = os.path.join(
+        PROJECT_ROOT, "results",
+        "tartanvo_mclab_undistorted" if args.undistort else "tartanvo_mclab"
+    )
+    os.makedirs(results_dir, exist_ok=True)
+    with open(f"{results_dir}/summary.json", "w") as f:
+        json.dump(all_metrics, f, indent=2)
+
+    if len(all_metrics) > 1:
+        print(f"\n{'='*80}")
+        print(f"{'Sequence':<12} {'Frames':>7} {'ATE RMSE':>10} {'Scale':>8} "
+              f"{'RPE Trans':>10} {'RPE Rot':>10} {'FPS':>6}")
+        print(f"{'='*80}")
+        for m in all_metrics:
+            print(f"{m['sequence']:<12} {m['num_frames']:>7} "
+                  f"{m['ate']['rmse']:>10.4f} {m['ate']['scale']:>8.4f} "
+                  f"{m['rpe']['trans_rmse']:>10.4f} {m['rpe']['rot_rmse']:>10.2f} "
+                  f"{m['fps']:>6.1f}")
+
+    print(f"\nAll results saved to {results_dir}/")
+
+
+if __name__ == "__main__":
+    main()

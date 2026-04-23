@@ -14,8 +14,9 @@ external/
 *.ckpt
 *.pt
 
-# Results (regenerable)
-results/
+# Results (raw data gitignored; experiment log and paper_assets are tracked)
+results/*
+!results/experiment_log.json
 figures/
 
 # IDE

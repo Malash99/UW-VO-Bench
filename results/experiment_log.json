@@ -1,0 +1,101 @@
+[
+  {
+    "id": "exp_001",
+    "date": "2026-04-13",
+    "model": "TartanVO",
+    "dataset": "TartanAir Ocean",
+    "sequences": ["P000", "P001", "P002", "P004", "P005", "P006", "P008", "P009", "P010", "P011", "P012", "P013"],
+    "stage": "Stage 1: Raw Benchmark",
+    "modifications": "None (pretrained weights, no tuning)",
+    "weights": "tartanvo_1914.pkl (CMU Box, trained on TartanAir)",
+    "preprocessing": "Center crop 640x448, RGB, intrinsics layer at 1/4 res",
+    "scale_source": "GT motion norm per frame",
+    "hardware": "RTX 5060 Ti 16GB, i5-14400F",
+    "results_dir": "results/tartanvo/",
+    "summary": {
+      "num_sequences": 12,
+      "total_frames": 7757,
+      "ate_rmse_mean": 1.043,
+      "scale_mean": 0.997,
+      "rpe_trans_mean": 0.028,
+      "rpe_rot_mean": 0.16,
+      "tracking_rate": 100.0,
+      "fps_mean": 15.1
+    },
+    "key_findings": [
+      "Scale near 1.0 (trained on same domain)",
+      "Longer trajectories (1200+ frames) drift more (~2.5m ATE)",
+      "Shorter trajectories (<500 frames) stay under 0.5m ATE",
+      "100% tracking rate on all sequences"
+    ],
+    "script": "python scripts/run_tartanvo.py --all"
+  },
+  {
+    "id": "exp_002",
+    "date": "2026-04-13",
+    "model": "TartanVO",
+    "dataset": "NTNU Dumbbell",
+    "sequences": ["dumbbell"],
+    "stage": "Stage 1: Raw Benchmark",
+    "modifications": "None (pretrained weights, no tuning)",
+    "weights": "tartanvo_1914.pkl",
+    "preprocessing": "Grayscale->RGB (OpenCV auto), center crop 640x448, intrinsics layer",
+    "scale_source": "GT motion norm per frame",
+    "hardware": "RTX 5060 Ti 16GB, i5-14400F",
+    "results_dir": "results/tartanvo_ntnu/",
+    "summary": {
+      "num_sequences": 1,
+      "total_frames": 4515,
+      "ate_rmse": 3.879,
+      "scale": 0.033,
+      "rpe_trans_mean": 0.134,
+      "rpe_rot_mean": 1.20,
+      "tracking_rate": 100.0,
+      "fps": 16.8
+    },
+    "key_findings": [
+      "Scale 0.033 = catastrophic failure (30x too small)",
+      "Very dark images (mean brightness 45) -> poor optical flow",
+      "Trajectory shape completely lost",
+      "Domain gap: synthetic TartanAir training vs real dark underwater"
+    ],
+    "script": "python scripts/run_tartanvo_ntnu.py"
+  },
+  {
+    "id": "exp_003",
+    "date": "2026-04-14",
+    "model": "TartanVO",
+    "dataset": "NTNU MCLab",
+    "sequences": ["mclab_1", "mclab_2"],
+    "stage": "Stage 1: Raw Benchmark",
+    "modifications": "None (pretrained weights, no tuning)",
+    "weights": "tartanvo_1914.pkl",
+    "preprocessing": "Grayscale->RGB (OpenCV auto), center crop 640x448, intrinsics layer",
+    "scale_source": "GT motion norm per frame",
+    "hardware": "RTX 5060 Ti 16GB, i5-14400F",
+    "results_dir": "results/tartanvo_mclab/",
+    "summary": {
+      "num_sequences": 2,
+      "total_frames": 13836,
+      "ate_rmse_mclab1": 6.371,
+      "ate_rmse_mclab2": 5.366,
+      "ate_rmse_mean": 5.869,
+      "scale_mclab1": 0.150,
+      "scale_mclab2": 0.201,
+      "scale_mean": 0.176,
+      "rpe_trans_mean": 0.010,
+      "rpe_rot_mean": 0.40,
+      "tracking_rate": 100.0,
+      "fps_mean": 20.1
+    },
+    "key_findings": [
+      "Scale 0.15-0.20 (5-7x too small) — better than Dumbbell (0.033) but still fails",
+      "MCLab brightness (mean 115-123) is 2.5x better than Dumbbell (45) — improves scale from 0.033 to 0.18",
+      "RPE rotation 0.40 deg/frame — 3x better than Dumbbell (1.20) due to better lighting",
+      "RPE translation 0.010 m/frame — 13x better than Dumbbell (0.134)",
+      "ATE still poor (5-6m) because scale accumulates drift over 7000+ frames",
+      "Better lighting helps significantly but TartanVO still fails on real underwater"
+    ],
+    "script": "python scripts/run_tartanvo_mclab.py --all"
+  }
+]

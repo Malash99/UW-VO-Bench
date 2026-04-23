@@ -1,0 +1,16 @@
+exp_id,model,dataset,sequence,stage,frames,ate_rmse,scale,rpe_trans,rpe_rot,fps,tracking
+exp_001,TartanVO,TartanAir Ocean (P000),P000,Stage 1: Raw Benchmark,7757,1.043,0.997,0.028,0.16,15.1,100.0
+exp_001,TartanVO,TartanAir Ocean (P001),P001,Stage 1: Raw Benchmark,7757,1.043,0.997,0.028,0.16,15.1,100.0
+exp_001,TartanVO,TartanAir Ocean (P002),P002,Stage 1: Raw Benchmark,7757,1.043,0.997,0.028,0.16,15.1,100.0
+exp_001,TartanVO,TartanAir Ocean (P004),P004,Stage 1: Raw Benchmark,7757,1.043,0.997,0.028,0.16,15.1,100.0
+exp_001,TartanVO,TartanAir Ocean (P005),P005,Stage 1: Raw Benchmark,7757,1.043,0.997,0.028,0.16,15.1,100.0
+exp_001,TartanVO,TartanAir Ocean (P006),P006,Stage 1: Raw Benchmark,7757,1.043,0.997,0.028,0.16,15.1,100.0
+exp_001,TartanVO,TartanAir Ocean (P008),P008,Stage 1: Raw Benchmark,7757,1.043,0.997,0.028,0.16,15.1,100.0
+exp_001,TartanVO,TartanAir Ocean (P009),P009,Stage 1: Raw Benchmark,7757,1.043,0.997,0.028,0.16,15.1,100.0
+exp_001,TartanVO,TartanAir Ocean (P010),P010,Stage 1: Raw Benchmark,7757,1.043,0.997,0.028,0.16,15.1,100.0
+exp_001,TartanVO,TartanAir Ocean (P011),P011,Stage 1: Raw Benchmark,7757,1.043,0.997,0.028,0.16,15.1,100.0
+exp_001,TartanVO,TartanAir Ocean (P012),P012,Stage 1: Raw Benchmark,7757,1.043,0.997,0.028,0.16,15.1,100.0
+exp_001,TartanVO,TartanAir Ocean (P013),P013,Stage 1: Raw Benchmark,7757,1.043,0.997,0.028,0.16,15.1,100.0
+exp_002,TartanVO,NTNU Dumbbell,dumbbell,Stage 1: Raw Benchmark,4515,3.879,0.033,0.134,1.2,16.8,100.0
+exp_003,TartanVO,NTNU MCLab (mclab_1),mclab_1,Stage 1: Raw Benchmark,13836,5.869,0.176,0.01,0.4,20.1,100.0
+exp_003,TartanVO,NTNU MCLab (mclab_2),mclab_2,Stage 1: Raw Benchmark,13836,5.869,0.176,0.01,0.4,20.1,100.0

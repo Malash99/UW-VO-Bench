@@ -30,7 +30,7 @@ class NTNUSequence:
         "height": 540,
     }
 
-    def __init__(self, data_dir: str, max_gt_offset_s: float = 0.05):
+    def __init__(self, data_dir: str, max_gt_offset_s: float = 0.05, intrinsics: dict = None):
         """
         Args:
             data_dir: path containing images/, timestamps.txt, groundtruth.tum
@@ -39,6 +39,7 @@ class NTNUSequence:
         self.data_dir = Path(data_dir)
         self.image_dir = self.data_dir / "images"
         self.max_gt_offset = max_gt_offset_s
+        self._intrinsics = intrinsics if intrinsics is not None else self.INTRINSICS.copy()
 
         # Load timestamps
         ts_file = self.data_dir / "timestamps.txt"
@@ -102,14 +103,14 @@ class NTNUSequence:
         return np.array([p[:3, 3] for p in self.matched_gt_poses])
 
     def get_intrinsics(self) -> dict:
-        return self.INTRINSICS.copy()
+        return self._intrinsics.copy()
 
     def get_intrinsics_matrix(self) -> np.ndarray:
         K = np.eye(3)
-        K[0, 0] = self.INTRINSICS["fx"]
-        K[1, 1] = self.INTRINSICS["fy"]
-        K[0, 2] = self.INTRINSICS["cx"]
-        K[1, 2] = self.INTRINSICS["cy"]
+        K[0, 0] = self._intrinsics["fx"]
+        K[1, 1] = self._intrinsics["fy"]
+        K[0, 2] = self._intrinsics["cx"]
+        K[1, 2] = self._intrinsics["cy"]
         return K
 
     def info(self) -> str:

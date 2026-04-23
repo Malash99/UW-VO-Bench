@@ -1,34 +1,108 @@
 # UW-VO-Bench: Underwater Visual Odometry Benchmark
 
-Systematic evaluation of modern Visual Odometry systems on underwater data.
+Systematic evaluation of modern VO and VIO systems on underwater data.
+Building toward a journal paper (IEEE RA-L / Ocean Engineering).
+
+**Hardware:** RTX 5060 Ti (16GB VRAM), Intel i5-14400F, Windows 11
+
+---
 
 ## Models Benchmarked
 
-| Model | Type | Paper |
-|-------|------|-------|
-| TartanVO | Learning-based VO | ICRA 2021 |
-| DPVO | Deep Patch VO | NeurIPS 2023 |
-| DROID-SLAM | Learning-based SLAM | NeurIPS 2021 |
-| LEAP-VO | Learning-based VO | CVPR 2024 |
-| ORB-SLAM3 | Classical SLAM | IEEE T-RO 2021 |
-| OpenVINS | Classical VIO | ICRA 2020 |
+| Priority | Model | Type | Paper | IMU | Status |
+|----------|-------|------|-------|-----|--------|
+| 1 | TartanVO | Learning VO | ICRA 2021 | No | **Done** |
+| 2 | DPVO | Learning VO | NeurIPS 2023 | No | Pending |
+| 3 | DROID-SLAM | Learning SLAM | NeurIPS 2021 | No | Pending |
+| 4 | LEAP-VO | Learning VO | CVPR 2024 | No | Pending |
+| 5 | ORB-SLAM3 | Classical SLAM | IEEE T-RO 2021 | Optional | Pending |
+| 6 | OpenVINS | Classical VIO | ICRA 2020 | Yes | Pending |
+| 7 | ReAqROVIO | UW-specific VIO | -- | Yes | Pending |
+| 8 | SVIn2 | UW-specific VIO | IJRR 2022 | Yes | Pending |
+
+---
 
 ## Datasets
 
-- **TartanAir Ocean** — synthetic underwater-like environment (640x480, 12 trajectories)
-- **NTNU Underwater** — real underwater (pool + fjord), camera + IMU + GT
-- **Aqualoc** — real underwater (harbor + deep sea), mono + IMU + pressure
+| Dataset | Type | Frames | Resolution | Notes |
+|---------|------|--------|------------|-------|
+| TartanAir Ocean | Synthetic | 7,757 (12 seqs) | 640x480 | In-domain for TartanVO |
+| NTNU Dumbbell | Real underwater | 4,515 matched | 720x540 mono | Very dark, low texture |
+| NTNU MCLab | Real underwater pool | 13,836 (2 seqs) | 720x540 mono | Better lit, equidistant lens |
+| NTNU Fjord | Real underwater sea | ~118 GB, 6 seqs | -- | Not yet downloaded |
+
+**Camera model (NTNU MCLab):** pinhole + equidistant (Kannala-Brandt fisheye).
+Underwater refraction: air fx~347 -> underwater fx~460 (+33%).
+
+---
+
+<!-- AUTO-GENERATED-BEGIN -->
+## Results Summary
+
+| Exp | Model | Dataset | Frames | ATE RMSE (m) | Scale | RPE Trans (m/f) | RPE Rot (°/f) | FPS |
+|-----|-------|---------|--------|-------------|-------|-----------------|---------------|-----|
+| exp_001 | TartanVO | TartanAir Ocean (P000) | 7757 | 1.043 | 0.997 | 0.028 | 0.16 | 15.1 |
+| exp_001 | TartanVO | TartanAir Ocean (P001) | 7757 | 1.043 | 0.997 | 0.028 | 0.16 | 15.1 |
+| exp_001 | TartanVO | TartanAir Ocean (P002) | 7757 | 1.043 | 0.997 | 0.028 | 0.16 | 15.1 |
+| exp_001 | TartanVO | TartanAir Ocean (P004) | 7757 | 1.043 | 0.997 | 0.028 | 0.16 | 15.1 |
+| exp_001 | TartanVO | TartanAir Ocean (P005) | 7757 | 1.043 | 0.997 | 0.028 | 0.16 | 15.1 |
+| exp_001 | TartanVO | TartanAir Ocean (P006) | 7757 | 1.043 | 0.997 | 0.028 | 0.16 | 15.1 |
+| exp_001 | TartanVO | TartanAir Ocean (P008) | 7757 | 1.043 | 0.997 | 0.028 | 0.16 | 15.1 |
+| exp_001 | TartanVO | TartanAir Ocean (P009) | 7757 | 1.043 | 0.997 | 0.028 | 0.16 | 15.1 |
+| exp_001 | TartanVO | TartanAir Ocean (P010) | 7757 | 1.043 | 0.997 | 0.028 | 0.16 | 15.1 |
+| exp_001 | TartanVO | TartanAir Ocean (P011) | 7757 | 1.043 | 0.997 | 0.028 | 0.16 | 15.1 |
+| exp_001 | TartanVO | TartanAir Ocean (P012) | 7757 | 1.043 | 0.997 | 0.028 | 0.16 | 15.1 |
+| exp_001 | TartanVO | TartanAir Ocean (P013) | 7757 | 1.043 | 0.997 | 0.028 | 0.16 | 15.1 |
+| exp_002 | TartanVO | NTNU Dumbbell | 4515 | 3.879 | 0.033 | 0.134 | 1.20 | 16.8 |
+| exp_003 | TartanVO | NTNU MCLab (mclab_1) | 13836 | 5.869 | 0.176 | 0.010 | 0.40 | 20.1 |
+| exp_003 | TartanVO | NTNU MCLab (mclab_2) | 13836 | 5.869 | 0.176 | 0.010 | 0.40 | 20.1 |
+
+## Trajectory Figures
+
+### exp_001: TartanVO on TartanAir Ocean (in-domain — best results, scale≈1.0)
+
+![P000](paper_assets/figures/exp_001_P000_trajectory.png)
+
+![P004](paper_assets/figures/exp_001_P004_trajectory.png)
+
+![P008](paper_assets/figures/exp_001_P008_trajectory.png)
+
+### exp_002: TartanVO on NTNU Dumbbell (scale=0.033, catastrophic failure)
+
+![dumbbell](paper_assets/figures/exp_002_dumbbell_trajectory.png)
+
+### exp_003: TartanVO on NTNU MCLab — air intrinsics, no undistortion (wrong)
+
+![mclab_1](paper_assets/figures/exp_003_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_003_mclab_2_trajectory.png)
+<!-- AUTO-GENERATED-END -->
+
+---
 
 ## Quick Start
 
 ```bash
 pip install -r requirements.txt
-python scripts/run_tartanvo.py --trajectory P000
+python scripts/run_tartanvo.py --all
+python scripts/run_tartanvo_mclab.py --all --undistort  # exp_003b
+python scripts/show_results.py --table
+python scripts/generate_paper_assets.py
 ```
 
-## Evaluation Metrics
+---
 
-- ATE RMSE (m) — Absolute Trajectory Error
-- RPE (m/frame, deg/frame) — Relative Pose Error  
-- Tracking Rate (%)
-- Runtime (fps)
+## Paper Writing Protocol
+
+After any new experiment:
+
+```bash
+python scripts/generate_paper_assets.py
+git add results/experiment_log.json paper_assets/ README.md
+git commit -m "exp_XXX: [model] on [dataset] -- [key result]"
+git push
+```
+
+Paper tables:
+- paper_assets/tables/results_summary.csv -- Excel/spreadsheet
+- paper_assets/tables/results_summary.tex -- LaTeX tabular block

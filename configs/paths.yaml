@@ -11,3 +11,25 @@ tartanair_intrinsics:
   cy: 240.0
   width: 640
   height: 480
+
+# NTNU MCLab camera intrinsics — AIR (approximate, from ariel/cam0/sensor.yaml)
+ntnu_mclab_intrinsics_air:
+  fx: 344.416
+  fy: 344.416
+  cx: 365.156
+  cy: 257.198
+  width: 720
+  height: 540
+
+# NTNU MCLab camera intrinsics — UNDERWATER (Kalibr calibration, cam0)
+# Source: E:/NTNTU DATASET/calibrations/cam0_cam1_stereo/intrinsics_water/
+# camera_model: pinhole, distortion_model: equidistant (Kannala-Brandt fisheye)
+ntnu_mclab_intrinsics_underwater:
+  fx: 460.1163
+  fy: 460.4372
+  cx: 357.8825
+  cy: 266.4372
+  width: 720
+  height: 540
+  distortion_model: equidistant
+  distortion_coeffs: [0.04816514, 0.17073599, -0.30080163, 0.47220233]
