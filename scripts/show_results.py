@@ -54,28 +54,45 @@ def show_experiment(exp, verbose=True):
 
 def show_comparison_table(experiments):
     """Show compact comparison table across all experiments."""
-    W = 125
+    # Column widths
+    C = {"id":10, "model":28, "dataset":16, "ate":8, "rel":9, "tlen":8,
+         "scale":7, "rpe_t":7, "rpe_r":8, "track":7, "fps":5}
+    W = sum(C.values()) + len(C) - 1
+
+    def f(v, w, dec=3):
+        return f"{v:>{w}.{dec}f}" if isinstance(v, (int, float)) else f"{'n/a':>{w}}"
+
+    hdr = (f"{'ID':<{C['id']}} {'Model':<{C['model']}} {'Dataset':<{C['dataset']}}"
+           f" {'ATE(m)':>{C['ate']}} {'RelATE%':>{C['rel']}} {'Traj(m)':>{C['tlen']}}"
+           f" {'Scale':>{C['scale']}} {'RPE_t':>{C['rpe_t']}} {'RPE_r(d)':>{C['rpe_r']}}"
+           f" {'Track%':>{C['track']}} {'FPS':>{C['fps']}}")
+
     print(f"\n{'='*W}")
-    print(f"{'ID':<10} {'Model':<12} {'Dataset':<22} {'ATE(m)':>8} {'Rel ATE%':>9} {'TrajLen':>8} {'Scale':>7} {'RPE_t':>7} {'RPE_r':>8} {'Track%':>7} {'FPS':>5}")
+    print(hdr)
     print(f"{'='*W}")
 
     for exp in experiments:
-        s = exp["summary"]
-        ate   = s.get("ate_rmse_mean",     s.get("ate_rmse", None))
-        rel   = s.get("relative_ate_pct_mean", s.get("relative_ate_pct", None))
-        tlen  = s.get("trajectory_length_m", None)
-        scale = s.get("scale_mean",        s.get("scale", None))
-        rpe_t = s.get("rpe_trans_mean",    None)
-        rpe_r = s.get("rpe_rot_mean",      None)
-        track = s.get("tracking_rate",     None)
-        fps   = s.get("fps_mean",          s.get("fps", None))
+        s     = exp["summary"]
+        ate   = s.get("ate_rmse_mean",         s.get("ate_rmse"))
+        rel   = s.get("relative_ate_pct_mean", s.get("relative_ate_pct"))
+        tlen  = s.get("trajectory_length_m")
+        scale = s.get("scale_mean",            s.get("scale"))
+        rpe_t = s.get("rpe_trans_mean")
+        rpe_r = s.get("rpe_rot_mean")
+        track = s.get("tracking_rate")
+        fps   = s.get("fps_mean",              s.get("fps"))
 
-        def f(v, w, dec=4):
-            return f"{v:>{w}.{dec}f}" if isinstance(v, (int, float)) else f"{'—':>{w}}"
-
-        print(f"{exp['id']:<10} {exp['model'][:12]:<12} {exp['dataset'][:22]:<22} "
-              f"{f(ate,8,3)} {f(rel,9,2)} {f(tlen,8,1)} {f(scale,7,3)} "
-              f"{f(rpe_t,7,4)} {f(rpe_r,8,3)} {f(track,7,1)} {f(fps,5,1)}")
+        row = (f"{exp['id']:<{C['id']}} {exp['model']:<{C['model']}} "
+               f"{exp['dataset']:<{C['dataset']}}"
+               f" {f(ate,  C['ate'],  3)}"
+               f" {f(rel,  C['rel'],  2)}"
+               f" {f(tlen, C['tlen'], 1)}"
+               f" {f(scale,C['scale'],3)}"
+               f" {f(rpe_t,C['rpe_t'],4)}"
+               f" {f(rpe_r,C['rpe_r'],3)}"
+               f" {f(track,C['track'],1)}"
+               f" {f(fps,  C['fps'],  1)}")
+        print(row)
 
     print(f"{'='*W}")
 
