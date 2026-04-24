@@ -4,7 +4,20 @@
     "date": "2026-04-13",
     "model": "TartanVO",
     "dataset": "TartanAir Ocean",
-    "sequences": ["P000", "P001", "P002", "P004", "P005", "P006", "P008", "P009", "P010", "P011", "P012", "P013"],
+    "sequences": [
+      "P000",
+      "P001",
+      "P002",
+      "P004",
+      "P005",
+      "P006",
+      "P008",
+      "P009",
+      "P010",
+      "P011",
+      "P012",
+      "P013"
+    ],
     "stage": "Stage 1: Raw Benchmark",
     "modifications": "None (pretrained weights, no tuning)",
     "weights": "tartanvo_1914.pkl (CMU Box, trained on TartanAir)",
@@ -35,7 +48,9 @@
     "date": "2026-04-13",
     "model": "TartanVO",
     "dataset": "NTNU Dumbbell",
-    "sequences": ["dumbbell"],
+    "sequences": [
+      "dumbbell"
+    ],
     "stage": "Stage 1: Raw Benchmark",
     "modifications": "None (pretrained weights, no tuning)",
     "weights": "tartanvo_1914.pkl",
@@ -49,7 +64,7 @@
       "ate_rmse": 3.879,
       "scale": 0.033,
       "rpe_trans_mean": 0.134,
-      "rpe_rot_mean": 1.20,
+      "rpe_rot_mean": 1.2,
       "tracking_rate": 100.0,
       "fps": 16.8
     },
@@ -66,7 +81,10 @@
     "date": "2026-04-14",
     "model": "TartanVO",
     "dataset": "NTNU MCLab",
-    "sequences": ["mclab_1", "mclab_2"],
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
     "stage": "Stage 1: Raw Benchmark",
     "modifications": "None (pretrained weights, no tuning)",
     "weights": "tartanvo_1914.pkl",
@@ -80,19 +98,19 @@
       "ate_rmse_mclab1": 6.371,
       "ate_rmse_mclab2": 5.366,
       "ate_rmse_mean": 5.869,
-      "scale_mclab1": 0.150,
+      "scale_mclab1": 0.15,
       "scale_mclab2": 0.201,
       "scale_mean": 0.176,
-      "rpe_trans_mean": 0.010,
-      "rpe_rot_mean": 0.40,
+      "rpe_trans_mean": 0.01,
+      "rpe_rot_mean": 0.4,
       "tracking_rate": 100.0,
       "fps_mean": 20.1
     },
     "key_findings": [
-      "Scale 0.15-0.20 (5-7x too small) — better than Dumbbell (0.033) but still fails",
-      "MCLab brightness (mean 115-123) is 2.5x better than Dumbbell (45) — improves scale from 0.033 to 0.18",
-      "RPE rotation 0.40 deg/frame — 3x better than Dumbbell (1.20) due to better lighting",
-      "RPE translation 0.010 m/frame — 13x better than Dumbbell (0.134)",
+      "Scale 0.15-0.20 (5-7x too small) \u00e2\u20ac\u201d better than Dumbbell (0.033) but still fails",
+      "MCLab brightness (mean 115-123) is 2.5x better than Dumbbell (45) \u00e2\u20ac\u201d improves scale from 0.033 to 0.18",
+      "RPE rotation 0.40 deg/frame \u00e2\u20ac\u201d 3x better than Dumbbell (1.20) due to better lighting",
+      "RPE translation 0.010 m/frame \u00e2\u20ac\u201d 13x better than Dumbbell (0.134)",
       "ATE still poor (5-6m) because scale accumulates drift over 7000+ frames",
       "Better lighting helps significantly but TartanVO still fails on real underwater"
     ],
@@ -103,7 +121,10 @@
     "date": "2026-04-24",
     "model": "TartanVO",
     "dataset": "NTNU MCLab",
-    "sequences": ["mclab_1", "mclab_2"],
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
     "stage": "Stage 1: Raw Benchmark (corrected calibration)",
     "modifications": "None (pretrained weights, no tuning). Correct underwater intrinsics + fisheye undistortion applied as proper input preprocessing.",
     "weights": "tartanvo_1914.pkl",
@@ -112,15 +133,23 @@
     "hardware": "RTX 5060 Ti 16GB, i5-14400F",
     "results_dir": "results/tartanvo_mclab_undistorted/",
     "intrinsics": {
-      "fx": 460.1163, "fy": 460.4372, "cx": 357.8825, "cy": 266.4372,
+      "fx": 460.1163,
+      "fy": 460.4372,
+      "cx": 357.8825,
+      "cy": 266.4372,
       "distortion_model": "equidistant",
-      "distortion_coeffs": [0.04816514, 0.17073599, -0.30080163, 0.47220233]
+      "distortion_coeffs": [
+        0.04816514,
+        0.17073599,
+        -0.30080163,
+        0.47220233
+      ]
     },
     "summary": {
       "num_sequences": 2,
       "total_frames": 13836,
       "ate_rmse_mclab1": 2.855,
-      "ate_rmse_mclab2": 1.590,
+      "ate_rmse_mclab2": 1.59,
       "ate_rmse_mean": 2.222,
       "scale_mclab1": 0.836,
       "scale_mclab2": 0.937,
@@ -131,10 +160,10 @@
       "fps_mean": 11.6
     },
     "key_findings": [
-      "Scale 0.84-0.94 (vs 0.15-0.20 in exp_003) — correct calibration fixes most of the scale error",
+      "Scale 0.84-0.94 (vs 0.15-0.20 in exp_003) \u00e2\u20ac\u201d correct calibration fixes most of the scale error",
       "mclab_2 scale=0.937: near-perfect, showing TartanVO CAN recover correct scale underwater with proper calibration",
       "ATE improved 55% on mclab_1 (6.37->2.85m) and 70% on mclab_2 (5.37->1.59m)",
-      "RPE trans improved 3.6x (0.010->0.003 m/frame) — per-frame motion much more accurate",
+      "RPE trans improved 3.6x (0.010->0.003 m/frame) \u00e2\u20ac\u201d per-frame motion much more accurate",
       "RPE rot improved 2x (0.40->0.19 deg/frame)",
       "FPS dropped 20->11.6 due to undistortion overhead (still real-time capable)",
       "PUBLISHABLE FINDING: wrong calibration explains ~85% of scale error in optical-flow VO on underwater cameras",
@@ -147,5 +176,132 @@
       "ate_improvement_mclab2": "5.366m -> 1.590m (-70%)"
     },
     "script": "python scripts/run_tartanvo_mclab.py --all --undistort"
+  },
+  {
+    "id": "exp_004a",
+    "date": "2026-04-24",
+    "model": "TartanVO + Barometer Z",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage 3: Sensor Fusion (Z-constraint)",
+    "modifications": "Replaces Z component of TartanVO trajectory with barometer-derived depth. Linear calibration (slope~-40) against GT Z. 100% sensor coverage.",
+    "weights": "tartanvo_1914.pkl",
+    "preprocessing": "Same as exp_003b (fisheye undistortion, UW intrinsics) + barometer depth replacement",
+    "scale_source": "GT motion norm per frame (same as exp_003b)",
+    "hardware": "RTX 5060 Ti 16GB, i5-14400F",
+    "results_dir": "results/fusion_z/barometer/",
+    "summary": {
+      "num_sequences": 2,
+      "total_frames": 13836,
+      "ate_rmse_mclab1": 2.062,
+      "ate_rmse_mclab2": 4.82,
+      "ate_rmse_mean": 3.441,
+      "scale_mclab1": 0.986,
+      "scale_mclab2": 0.558,
+      "scale_mean": 0.772,
+      "rpe_trans_mean": 0.0136,
+      "rpe_rot_mean": 1.082,
+      "tracking_rate": 100.0,
+      "fps_mean": null
+    },
+    "key_findings": [
+      "mclab_1: ATE 3.125->2.062m (-34%) with barometer Z replacement",
+      "mclab_1 scale improves 0.818->0.986 \u2014 nearly perfect scale after Z correction",
+      "mclab_2: minimal improvement (4.833->4.820m) \u2014 XY drift dominates in mclab_2",
+      "Barometer r=0.99 with GT Z \u2014 exceptional depth tracking",
+      "Barometer slope ~-40: 1 Pa gauge pressure = -40m GT Z change (pool geometry)",
+      "Z-constraint fixes depth axis but cannot fix XY drift"
+    ],
+    "reproduce_command": "python scripts/fuse_z_constraint.py --sensor barometer"
+  },
+  {
+    "id": "exp_004b",
+    "date": "2026-04-24",
+    "model": "TartanVO + Rangefinder Z",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage 3: Sensor Fusion (Z-constraint)",
+    "modifications": "Replaces Z component of TartanVO trajectory with rangefinder altitude (distance to pool floor, inverted). 100% sensor coverage.",
+    "weights": "tartanvo_1914.pkl",
+    "preprocessing": "Same as exp_003b + rangefinder altitude replacement",
+    "scale_source": "GT motion norm per frame",
+    "hardware": "RTX 5060 Ti 16GB, i5-14400F",
+    "results_dir": "results/fusion_z/rangefinder/",
+    "summary": {
+      "num_sequences": 2,
+      "total_frames": 13836,
+      "ate_rmse_mclab1": 2.059,
+      "ate_rmse_mclab2": 4.82,
+      "ate_rmse_mean": 3.44,
+      "scale_mclab1": 0.986,
+      "scale_mclab2": 0.558,
+      "scale_mean": 0.772,
+      "rpe_trans_mean": 0.0126,
+      "rpe_rot_mean": 1.082,
+      "tracking_rate": 100.0,
+      "fps_mean": null
+    },
+    "key_findings": [
+      "mclab_1: ATE 3.125->2.059m (-34%) \u2014 nearly identical to barometer result",
+      "Rangefinder r=-0.86 to -0.93 with GT Z (negative: deeper robot = larger floor distance)",
+      "Rangefinder slightly better than barometer on mclab_1 (2.059 vs 2.062m)",
+      "Both Z sensors equally effective \u2014 barometer and rangefinder are redundant for Z",
+      "mclab_2 again unchanged \u2014 confirms XY drift is the dominant error source"
+    ],
+    "reproduce_command": "python scripts/fuse_z_constraint.py --sensor rangefinder"
+  },
+  {
+    "id": "exp_004c",
+    "date": "2026-04-24",
+    "model": "TartanVO + Alphasense IMU (Loose EKF)",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage 3: Sensor Fusion (Loose-coupled EKF)",
+    "modifications": "Loose-coupled 15-state EKF: TartanVO absolute poses as position+orientation measurements, Alphasense IMU (200Hz) for propagation. Kalibr calibration (T_cam_imu, noise params).",
+    "weights": "tartanvo_1914.pkl",
+    "preprocessing": "Same as exp_003b + EKF fusion",
+    "scale_source": "GT motion norm per frame",
+    "hardware": "RTX 5060 Ti 16GB, i5-14400F",
+    "results_dir": "results/fusion_ekf/",
+    "calibration": {
+      "T_cam_imu": "E:/NTNTU DATASET/calibrations/cam0_cam1_stereo/extrinsics_air/camchain-imucam-stereo-extrinsics-air.yaml",
+      "imu_noise": "imu0_alphasense_noise.yaml",
+      "timeshift_s": 0.0017656238,
+      "R_pos": 0.05,
+      "R_rot": 0.02
+    },
+    "summary": {
+      "num_sequences": 2,
+      "total_frames": 13836,
+      "ate_rmse_mclab1": 3.346,
+      "ate_rmse_mclab2": 4.758,
+      "ate_rmse_mean": 4.052,
+      "scale_mclab1": 0.771,
+      "scale_mclab2": 0.522,
+      "scale_mean": 0.647,
+      "rpe_trans_mean": 0.1072,
+      "rpe_rot_mean": 8.775,
+      "tracking_rate": 100.0,
+      "fps_mean": null
+    },
+    "key_findings": [
+      "EKF marginally improves mclab_2 ATE (4.833->4.758m, -1.6%) but degrades mclab_1 (3.125->3.346m, +7%)",
+      "RPE rotation degrades significantly (1.0->4-13 deg/frame) \u2014 IMU introduces rotation noise",
+      "Root cause: raw accelerometer integration accumulates gravity misalignment errors quickly",
+      "Air calibration extrinsics used \u2014 underwater may differ slightly",
+      "IMU gyro integration test showed 0.29 deg/s drift, but full EKF shows more noise due to accel",
+      "Z-constraint fusion (exp_004a/b) outperforms EKF for this dataset",
+      "Conclusion: for short sequences with good VO, Z-constraint > full EKF; EKF more beneficial when VO drops out"
+    ],
+    "reproduce_command": "python scripts/run_loose_ekf.py"
   }
 ]

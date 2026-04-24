@@ -58,6 +58,12 @@ Underwater refraction: air fx~347 -> underwater fx~460 (+33%).
 | exp_003 | TartanVO | NTNU MCLab (mclab_2) | 13836 | 5.869 | 0.176 | 0.010 | 0.40 | 20.1 |
 | exp_003b | TartanVO | NTNU MCLab (mclab_1) | 13836 | 2.222 | 0.886 | 0.003 | 0.19 | 11.6 |
 | exp_003b | TartanVO | NTNU MCLab (mclab_2) | 13836 | 2.222 | 0.886 | 0.003 | 0.19 | 11.6 |
+| exp_004a | TartanVO + Barometer Z | NTNU MCLab (mclab_1) | 13836 | 3.441 | 0.772 | 0.014 | 1.08 | — |
+| exp_004a | TartanVO + Barometer Z | NTNU MCLab (mclab_2) | 13836 | 3.441 | 0.772 | 0.014 | 1.08 | — |
+| exp_004b | TartanVO + Rangefinder Z | NTNU MCLab (mclab_1) | 13836 | 3.440 | 0.772 | 0.013 | 1.08 | — |
+| exp_004b | TartanVO + Rangefinder Z | NTNU MCLab (mclab_2) | 13836 | 3.440 | 0.772 | 0.013 | 1.08 | — |
+| exp_004c | TartanVO + Alphasense IMU (Loose EKF) | NTNU MCLab (mclab_1) | 13836 | 4.052 | 0.647 | 0.107 | 8.78 | — |
+| exp_004c | TartanVO + Alphasense IMU (Loose EKF) | NTNU MCLab (mclab_2) | 13836 | 4.052 | 0.647 | 0.107 | 8.78 | — |
 
 ## Trajectory Figures
 
@@ -84,6 +90,24 @@ Underwater refraction: air fx~347 -> underwater fx~460 (+33%).
 ![mclab_1](paper_assets/figures/exp_003b_mclab_1_trajectory.png)
 
 ![mclab_2](paper_assets/figures/exp_003b_mclab_2_trajectory.png)
+
+### exp_004a: TartanVO + Barometer Z on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_004a_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_004a_mclab_2_trajectory.png)
+
+### exp_004b: TartanVO + Rangefinder Z on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_004b_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_004b_mclab_2_trajectory.png)
+
+### exp_004c: TartanVO + Alphasense IMU (Loose EKF) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_004c_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_004c_mclab_2_trajectory.png)
 <!-- AUTO-GENERATED-END -->
 
 ---

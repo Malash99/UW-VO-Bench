@@ -16,3 +16,9 @@ exp_003,TartanVO,NTNU MCLab (mclab_1),mclab_1,Stage 1: Raw Benchmark,13836,5.869
 exp_003,TartanVO,NTNU MCLab (mclab_2),mclab_2,Stage 1: Raw Benchmark,13836,5.869,0.176,0.01,0.4,20.1,100.0
 exp_003b,TartanVO,NTNU MCLab (mclab_1),mclab_1,Stage 1: Raw Benchmark (corrected calibration),13836,2.222,0.886,0.003,0.19,11.6,100.0
 exp_003b,TartanVO,NTNU MCLab (mclab_2),mclab_2,Stage 1: Raw Benchmark (corrected calibration),13836,2.222,0.886,0.003,0.19,11.6,100.0
+exp_004a,TartanVO + Barometer Z,NTNU MCLab (mclab_1),mclab_1,Stage 3: Sensor Fusion (Z-constraint),13836,3.441,0.772,0.0136,1.082,,100.0
+exp_004a,TartanVO + Barometer Z,NTNU MCLab (mclab_2),mclab_2,Stage 3: Sensor Fusion (Z-constraint),13836,3.441,0.772,0.0136,1.082,,100.0
+exp_004b,TartanVO + Rangefinder Z,NTNU MCLab (mclab_1),mclab_1,Stage 3: Sensor Fusion (Z-constraint),13836,3.44,0.772,0.0126,1.082,,100.0
+exp_004b,TartanVO + Rangefinder Z,NTNU MCLab (mclab_2),mclab_2,Stage 3: Sensor Fusion (Z-constraint),13836,3.44,0.772,0.0126,1.082,,100.0
+exp_004c,TartanVO + Alphasense IMU (Loose EKF),NTNU MCLab (mclab_1),mclab_1,Stage 3: Sensor Fusion (Loose-coupled EKF),13836,4.052,0.647,0.1072,8.775,,100.0
+exp_004c,TartanVO + Alphasense IMU (Loose EKF),NTNU MCLab (mclab_2),mclab_2,Stage 3: Sensor Fusion (Loose-coupled EKF),13836,4.052,0.647,0.1072,8.775,,100.0
