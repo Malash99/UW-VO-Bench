@@ -57,6 +57,11 @@ def umeyama_alignment(pred_positions: np.ndarray, gt_positions: np.ndarray):
     return s, R, t, aligned
 
 
+def trajectory_length(positions: np.ndarray) -> float:
+    """Compute total arc length of a trajectory (N, 3)."""
+    return float(np.linalg.norm(np.diff(positions, axis=0), axis=1).sum())
+
+
 def compute_ate(pred_positions: np.ndarray, gt_positions: np.ndarray, align: bool = True):
     """
     Compute Absolute Trajectory Error (ATE).
@@ -67,7 +72,8 @@ def compute_ate(pred_positions: np.ndarray, gt_positions: np.ndarray, align: boo
         align: if True, apply Sim(3) Umeyama alignment first
 
     Returns:
-        dict with rmse, mean, median, std, scale, aligned_positions
+        dict with rmse, mean, median, std, scale, relative_ate_pct, trajectory_length_m,
+             aligned_positions
     """
     if align:
         s, R, t, aligned = umeyama_alignment(pred_positions, gt_positions)
@@ -77,13 +83,18 @@ def compute_ate(pred_positions: np.ndarray, gt_positions: np.ndarray, align: boo
 
     errors = np.linalg.norm(aligned - gt_positions, axis=1)
 
+    traj_len = trajectory_length(gt_positions)
+    rmse = float(np.sqrt(np.mean(errors ** 2)))
+
     return {
-        "rmse": float(np.sqrt(np.mean(errors ** 2))),
+        "rmse": rmse,
         "mean": float(np.mean(errors)),
         "median": float(np.median(errors)),
         "std": float(np.std(errors)),
         "max": float(np.max(errors)),
         "scale": float(s),
+        "trajectory_length_m": traj_len,
+        "relative_ate_pct": float(rmse / traj_len * 100) if traj_len > 0 else None,
         "aligned_positions": aligned,
     }
 

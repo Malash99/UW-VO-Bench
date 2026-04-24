@@ -33,7 +33,9 @@
       "rpe_trans_mean": 0.028,
       "rpe_rot_mean": 0.16,
       "tracking_rate": 100.0,
-      "fps_mean": 15.1
+      "fps_mean": 15.1,
+      "trajectory_length_m": 80.0,
+      "relative_ate_pct_mean": 1.3
     },
     "key_findings": [
       "Scale near 1.0 (trained on same domain)",
@@ -66,7 +68,9 @@
       "rpe_trans_mean": 0.134,
       "rpe_rot_mean": 1.2,
       "tracking_rate": 100.0,
-      "fps": 16.8
+      "fps": 16.8,
+      "trajectory_length_m": 129.3,
+      "relative_ate_pct_mean": 3.0
     },
     "key_findings": [
       "Scale 0.033 = catastrophic failure (30x too small)",
@@ -104,7 +108,11 @@
       "rpe_trans_mean": 0.01,
       "rpe_rot_mean": 0.4,
       "tracking_rate": 100.0,
-      "fps_mean": 20.1
+      "fps_mean": 20.1,
+      "relative_ate_pct_mclab1": 4.72,
+      "relative_ate_pct_mclab2": 4.28,
+      "relative_ate_pct_mean": 4.5,
+      "trajectory_length_m": 130.2
     },
     "key_findings": [
       "Scale 0.15-0.20 (5-7x too small) \u00e2\u20ac\u201d better than Dumbbell (0.033) but still fails",
@@ -157,7 +165,11 @@
       "rpe_trans_mean": 0.003,
       "rpe_rot_mean": 0.19,
       "tracking_rate": 100.0,
-      "fps_mean": 11.6
+      "fps_mean": 11.6,
+      "relative_ate_pct_mclab1": 2.11,
+      "relative_ate_pct_mclab2": 1.27,
+      "relative_ate_pct_mean": 1.69,
+      "trajectory_length_m": 130.2
     },
     "key_findings": [
       "Scale 0.84-0.94 (vs 0.15-0.20 in exp_003) \u00e2\u20ac\u201d correct calibration fixes most of the scale error",
@@ -205,7 +217,11 @@
       "rpe_trans_mean": 0.0136,
       "rpe_rot_mean": 1.082,
       "tracking_rate": 100.0,
-      "fps_mean": null
+      "fps_mean": null,
+      "relative_ate_pct_mclab1": 1.53,
+      "relative_ate_pct_mclab2": 3.84,
+      "relative_ate_pct_mean": 2.69,
+      "trajectory_length_m": 130.2
     },
     "key_findings": [
       "mclab_1: ATE 3.125->2.062m (-34%) with barometer Z replacement",
@@ -245,7 +261,11 @@
       "rpe_trans_mean": 0.0126,
       "rpe_rot_mean": 1.082,
       "tracking_rate": 100.0,
-      "fps_mean": null
+      "fps_mean": null,
+      "relative_ate_pct_mclab1": 1.53,
+      "relative_ate_pct_mclab2": 3.84,
+      "relative_ate_pct_mean": 2.69,
+      "trajectory_length_m": 130.2
     },
     "key_findings": [
       "mclab_1: ATE 3.125->2.059m (-34%) \u2014 nearly identical to barometer result",
@@ -291,7 +311,11 @@
       "rpe_trans_mean": 0.1072,
       "rpe_rot_mean": 8.775,
       "tracking_rate": 100.0,
-      "fps_mean": null
+      "fps_mean": null,
+      "relative_ate_pct_mclab1": 2.48,
+      "relative_ate_pct_mclab2": 3.79,
+      "relative_ate_pct_mean": 3.13,
+      "trajectory_length_m": 130.2
     },
     "key_findings": [
       "EKF marginally improves mclab_2 ATE (4.833->4.758m, -1.6%) but degrades mclab_1 (3.125->3.346m, +7%)",

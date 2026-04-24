@@ -54,27 +54,30 @@ def show_experiment(exp, verbose=True):
 
 def show_comparison_table(experiments):
     """Show compact comparison table across all experiments."""
-    print(f"\n{'='*110}")
-    print(f"{'ID':<10} {'Model':<12} {'Dataset':<22} {'ATE RMSE':>10} {'Scale':>8} {'RPE Trans':>10} {'RPE Rot':>10} {'Track%':>8} {'FPS':>6}")
-    print(f"{'='*110}")
+    W = 125
+    print(f"\n{'='*W}")
+    print(f"{'ID':<10} {'Model':<12} {'Dataset':<22} {'ATE(m)':>8} {'Rel ATE%':>9} {'TrajLen':>8} {'Scale':>7} {'RPE_t':>7} {'RPE_r':>8} {'Track%':>7} {'FPS':>5}")
+    print(f"{'='*W}")
 
     for exp in experiments:
         s = exp["summary"]
-        ate = s.get("ate_rmse_mean", s.get("ate_rmse", "—"))
-        scale = s.get("scale_mean", s.get("scale", "—"))
-        rpe_t = s.get("rpe_trans_mean", "—")
-        rpe_r = s.get("rpe_rot_mean", "—")
-        track = s.get("tracking_rate", "—")
-        fps = s.get("fps_mean", s.get("fps", "—"))
+        ate   = s.get("ate_rmse_mean",     s.get("ate_rmse", None))
+        rel   = s.get("relative_ate_pct_mean", s.get("relative_ate_pct", None))
+        tlen  = s.get("trajectory_length_m", None)
+        scale = s.get("scale_mean",        s.get("scale", None))
+        rpe_t = s.get("rpe_trans_mean",    None)
+        rpe_r = s.get("rpe_rot_mean",      None)
+        track = s.get("tracking_rate",     None)
+        fps   = s.get("fps_mean",          s.get("fps", None))
 
-        def fmt(v, w=10):
-            return f"{v:>{w}.4f}" if isinstance(v, (int, float)) else f"{'—':>{w}}"
+        def f(v, w, dec=4):
+            return f"{v:>{w}.{dec}f}" if isinstance(v, (int, float)) else f"{'—':>{w}}"
 
-        print(f"{exp['id']:<10} {exp['model']:<12} {exp['dataset']:<22} "
-              f"{fmt(ate, 10)} {fmt(scale, 8)} {fmt(rpe_t, 10)} {fmt(rpe_r, 10)} "
-              f"{fmt(track, 8)} {fmt(fps, 6)}")
+        print(f"{exp['id']:<10} {exp['model'][:12]:<12} {exp['dataset'][:22]:<22} "
+              f"{f(ate,8,3)} {f(rel,9,2)} {f(tlen,8,1)} {f(scale,7,3)} "
+              f"{f(rpe_t,7,4)} {f(rpe_r,8,3)} {f(track,7,1)} {f(fps,5,1)}")
 
-    print(f"{'='*110}")
+    print(f"{'='*W}")
 
 
 def main():
