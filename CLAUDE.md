@@ -47,13 +47,15 @@
 | Priority | Model | Type | GitHub | IMU? | Setup | Status |
 |----------|-------|------|--------|------|-------|--------|
 | 1 | TartanVO | Learning VO | castacks/tartanvo | No | Easy (Python) | **DONE** |
-| 2 | DPVO | Learning VO | princeton-vl/DPVO | No | Easy (Python) | Pending |
-| 3 | DROID-SLAM | Learning SLAM | princeton-vl/DROID-SLAM | No | Medium | Pending |
-| 4 | LEAP-VO | Learning VO | wrchen530/leapvo | No | Medium | Pending |
-| 5 | ORB-SLAM3 | Classical SLAM | UZ-SLAMLab/ORB_SLAM3 | Yes | Hard (C++) | Pending |
-| 6 | OpenVINS | Classical VIO | rpng/open_vins | Yes | Hard (ROS) | Pending |
-| 7 | ReAqROVIO | UW-specific VIO | ntnu-arl/reaqrovio | Yes | Hard (ROS) | Pending |
-| 8 | SVIn2 | UW-specific VIO | uf-assl/SVIn2 | Yes | Hard (ROS) | Pending |
+| 2 | DPVO | Learning VO | princeton-vl/DPVO | No | Medium (CUDA ext) | **ON HOLD — needs nvcc** |
+| 3 | DROID-SLAM | Learning SLAM | princeton-vl/DROID-SLAM | No | Medium (CUDA ext) | **ON HOLD — needs nvcc** |
+| 4 | LEAP-VO | Learning VO | chiaki530/leapvo | No | Medium (CUDA ext) | **ON HOLD — needs nvcc** |
+| 5 | DPV-SLAM++ | Learning SLAM | princeton-vl/DPV-SLAM | No | Same as DPVO | **ON HOLD — needs nvcc** |
+| 6 | MASt3R-SLAM | Foundation SLAM | rmurai0610/MASt3R-SLAM | No | Medium (CUDA ext) | **ON HOLD — needs nvcc + Py3.11** |
+| 7 | ORB-SLAM3 | Classical SLAM | UZ-SLAMLab/ORB_SLAM3 | Yes | Docker (CPU-only) | **NEXT — via Docker** |
+| 8 | OpenVINS | Classical VIO | rpng/open_vins | Yes | Hard (ROS) | Pending |
+| 9 | ReAqROVIO | UW-specific VIO | ntnu-arl/reaqrovio | Yes | Hard (ROS) | **DONE (exp_005, used as GT source — ceiling reference)** |
+| 10 | SVIn2 | UW-specific VIO | uf-assl/SVIn2 | Yes | Hard (ROS) | Pending |
 
 ---
 
@@ -418,53 +420,133 @@ Before setting up each model:
 
 ---
 
-## Current Status
+## Current Status (updated 2026-04-30)
 
-### Completed:
-- [x] Project structure + git repo + GitHub (Malash99/UW-VO-Bench)
-- [x] Core utilities (metrics.py, trajectory.py, dataset loaders)
-- [x] TartanVO setup + compatibility fixes
-- [x] TartanVO evaluation on TartanAir ocean (12 trajectories) — exp_001
-- [x] NTNU Dumbbell image extraction (6058 frames)
-- [x] TartanVO evaluation on NTNU Dumbbell (4515 frames) — exp_002
-- [x] Initial commit + pushed to GitHub
-- [x] NTNU MCLab download (29 GB, 2 sequences)
-- [x] MCLab image extraction (15,528 frames from ROS bags)
-- [x] TartanVO evaluation on MCLab (7773 + 6063 frames) — exp_003
-- [x] Results tracking system (experiment_log.json + show_results.py)
-- [x] Paper assets pipeline (generate_paper_assets.py, paper_assets/ git-tracked)
-- [x] Fisheye undistortion utility (src/utils/undistort.py, equidistant model)
-- [x] MCLab re-run script with --undistort flag (for exp_003b)
-- [x] Underwater intrinsics documented in configs/paths.yaml
-- [x] SVIn2 added to model list
+### COMPLETED experiments (15 in `results/experiment_log.json`)
 
-### Next Steps:
-- [ ] Run exp_003b: `python scripts/run_tartanvo_mclab.py --all --undistort`
-- [ ] Append exp_003b to experiment_log.json, run generate_paper_assets.py, commit
-- [ ] Compare exp_003 vs exp_003b — quantify impact of correct underwater intrinsics
-- [ ] SVIn2 setup + evaluation (uf-assl/SVIn2, ROS-based)
-- [ ] DPVO setup + evaluation (TartanAir ocean + NTNU)
-- [ ] DROID-SLAM setup + evaluation
-- [ ] LEAP-VO setup + evaluation
-- [ ] Classical baselines (ORB-SLAM3, OpenVINS, ReAqROVIO)
-- [ ] Stage 2: Image enhancement experiments
-- [ ] Stage 3: IMU fusion
-- [ ] Stage 4: Agentic selection
+**Stage 1 — Raw Benchmark:**
+- exp_001 — TartanVO on 12 TartanAir Ocean trajectories (mean ATE 1.04m, scale 1.0)
+- exp_002 — TartanVO on NTNU Dumbbell (4515 frames, ATE 3.88m, scale 0.033 — catastrophic, dim mono)
+- exp_002b — TartanVO on Dumbbell with UW intrinsics
+- exp_003 — TartanVO on MCLab, **wrong air intrinsics** (ATE 5.87m, scale 0.18)
+- exp_003b — TartanVO on MCLab, **correct underwater Kalibr + fisheye undistortion** (ATE 2.22m mean, scale 0.89). **CANONICAL VO BASELINE.**
+- exp_005 — ReAqROVIO reference VIO ceiling (ATE ~0, scale 1.0 — baseline trajectory IS its output)
+
+**Stage 3 — Sensor Fusion:**
+- exp_004a — TartanVO + Barometer Z-constraint (mclab_1 ATE 2.06m best, mclab_2 4.82m)
+- exp_004b — TartanVO + Rangefinder Z-constraint
+- exp_004c — TartanVO + Loose-coupled EKF with Alphasense IMU (DEGRADES; raw accel integration + air calibration extrinsics + over-tight R_rot. Z-constraint > full EKF for this dataset)
+
+**Stage 2 — Image Enhancement (Classical):**
+- exp_006a — TartanVO + CLAHE (mean ATE 2.38m, **classical winner**)
+- exp_006b — TartanVO + HE+denoise
+- exp_006c — TartanVO + CLAHE+sharpen
+
+**Stage 2 — Image Enhancement (Learning-based, this session 2026-04-30):**
+- exp_007a — TartanVO + FUnIE-GAN (mean ATE 4.04m, **HURTS** — chroma hallucination on monochrome MCLab biases optical flow)
+- exp_007c — TartanVO + U-Shape Transformer (mean ATE 2.98m, helps mclab_2 dramatically: 4.83→2.33m)
+- exp_007d — **TartanVO + Semi-UIR (mean ATE 2.22m, BEST OVERALL — beats classical CLAHE)**
+
+### Stage 2 leaderboard (mean mclab_1+2 ATE)
+| Method | mclab_1 | mclab_2 | Mean |
+|---|---|---|---|
+| **Semi-UIR (exp_007d)** | 3.00 | **1.44** | **2.22** ← winner |
+| CLAHE classical (exp_006a) | 3.00 | 1.75 | 2.38 |
+| U-Shape (exp_007c) | 3.63 | 2.33 | 2.98 |
+| Raw (exp_003b) | 3.13 | 4.83 | 3.98 |
+| FUnIE-GAN (exp_007a) | 3.88 | 4.20 | 4.04 |
+
+### Infrastructure built this session
+- `scripts/enhance_dataset.py` — generic offline learning-based enhancement runner. Methods registered: `funiegan`, `ushape`, `semiuir`. Adding a new method = `_build_X` + `_enhance_X` + entry in `METHODS`. Writes to `data/ntnu/<seq>/images_<method>/` plus `timing_<method>.json`.
+- `scripts/run_tartanvo_mclab.py` — added `--images-subdir` and `--results-subdir` flags. Backward compatible.
+- `scripts/fuse_z_constraint.py` — added `--pred-dir` and `--out-dir` flags so it can fuse predictions from any TartanVO variant.
+- `src/datasets/ntnu_bench.py` — added `images_subdir=` parameter to `NTNUSequence`.
+- `external/Semi-UIR/deform_conv.py` — replaced `mmcv.ops.modulated_deform_conv2d` with `torchvision.ops.deform_conv2d` shim (mmcv unavailable on Py3.13/CUDA12.8/sm_120).
+- Water-Net dropped: official repo is TF1.4 (incompatible). Note in paper.
+
+Last commit: `43951ba exp_007a/c/d: Stage 2 learning-based UW image enhancement`. Pushed to GitHub.
+
+### ON HOLD — DPVO and all nvcc-dependent models
+
+**Root cause:** CUDA Toolkit (nvcc compiler) is not installed on this machine. PyTorch nightly ships precompiled CUDA libraries but not nvcc itself. DPVO, DROID-SLAM, LEAP-VO, DPV-SLAM++, and MASt3R-SLAM all require building custom CUDA extensions from source.
+
+**To unblock all of these at once:**
+1. Install CUDA Toolkit 12.8 from developer.nvidia.com/cuda-12-8-0-download-archive
+2. Windows → x86_64 → 11 → exe (local), custom install — **only "CUDA Toolkit"** (skip display driver)
+3. Verify: `nvcc --version` in a new terminal
+4. Then resume DPVO build:
+```bash
+cd external/DPVO
+# Eigen 3.4.0 already extracted to thirdparty/eigen-3.4.0/ ✅
+# Python deps (numba einops pypose kornia evo yacs) already installed ✅
+TORCH_CUDA_ARCH_LIST=12.0 pip install --no-build-isolation . 2>&1 | tee /tmp/dpvo_build.log
+# weights: models.zip from dropbox → external/DPVO/models/
+```
+
+**DPVO partial setup state (do NOT redo these):**
+- ✅ Cloned to `external/DPVO/` with submodules
+- ✅ Eigen 3.4.0 extracted to `external/DPVO/thirdparty/eigen-3.4.0/`
+- ✅ Python deps installed: `numba einops pypose kornia evo yacs`
+- ❌ CUDA extensions not built (blocked on nvcc)
+- ❌ Weights not downloaded
+
+**MASt3R-SLAM additional blocker:** also requires Python 3.11 (we're on 3.13).
+
+### NEXT — ORB-SLAM3 via Docker (Model 7, promoted)
+
+ORB-SLAM3 is a mandatory classical baseline for the paper. It's pure C++ with no GPU requirement — runs CPU-only in Docker. Docker Desktop is installed but needs to be started.
+
+**Why ORB-SLAM3 now:**
+- No nvcc required
+- CPU-only mono mode is sufficient
+- Critical for the paper: learning VO vs classical SLAM comparison
+- Docker Desktop already installed (just needs to be launched)
+
+**Setup plan:**
+```bash
+# 1. Start Docker Desktop (user action — launch from Start Menu)
+# 2. Pull an ORB-SLAM3 image (CPU-only, headless)
+docker pull ghcr.io/urbste/orb_slam3:latest   # or build from UZ-SLAMLab/ORB_SLAM3 Dockerfile
+# 3. Mount data and run mono mode
+docker run --rm \
+  -v "D:/Operation Younas/4 dinoVo/UW-VO-Bench/data:/data" \
+  -v "D:/Operation Younas/4 dinoVo/UW-VO-Bench/results:/results" \
+  orb_slam3 \
+  ./Examples/Monocular/mono_euroc Vocabulary/ORBvoc.txt \
+  /configs/mclab_mono.yaml /data/ntnu/mclab_1/images/ /data/ntnu/mclab_1/timestamps.txt
+```
+
+**Pending tasks:**
+- Start Docker Desktop
+- Find/build working ORB-SLAM3 Docker image
+- Write MCLab YAML config (intrinsics + ORB params)
+- Write `scripts/run_orbslam3_mclab.py` wrapper
+- Full run on mclab_1+2 → exp_008
+- Run on TartanAir ocean → exp_009
+
+### Pending after ORB-SLAM3 (all blocked on nvcc unless toolkit installed)
+- DPVO (Model 2) — resume after nvcc installed
+- DROID-SLAM (Model 3) — same
+- LEAP-VO (Model 4) — same
+- DPV-SLAM++ (Model 5) — same
+- MASt3R-SLAM (Model 6) — same + needs Py3.11
+- Stage 4: Agentic adaptive selection across all methods
 
 ---
 
 ## Start Command (for new Claude sessions)
 
 "UW-VO-Bench project in `D:\Operation Younas\4 dinoVo\UW-VO-Bench\`.
-GitHub: https://github.com/Malash99/UW-VO-Bench
-Stage 1 benchmark in progress. TartanVO DONE on all datasets:
-  - 12 TartanAir ocean trajectories (exp_001)
-  - NTNU Dumbbell underwater (exp_002)
-  - NTNU MCLab 2 sequences — wrong intrinsics (exp_003)
-PENDING: MCLab with correct underwater intrinsics + fisheye undistortion (exp_003b)
-  Command: python scripts/run_tartanvo_mclab.py --all --undistort
-After exp_003b: python scripts/generate_paper_assets.py, then commit paper_assets/
-Results tracked in results/experiment_log.json (git-tracked).
-View: python scripts/show_results.py --table
-Next after exp_003b: DPVO (Model 2) or SVIn2 (Model 8).
-Read CLAUDE.md for full context, especially the CALIBRATION section under MCLab."
+GitHub: https://github.com/Malash99/UW-VO-Bench (last commit: `43951ba`).
+
+Stage 1+2+3 done. Stage 2 leader: **Semi-UIR (exp_007d, mean ATE 2.22m)** beats classical CLAHE (2.38m).
+TartanVO is the only VO model tested so far across all enhancements.
+
+**DPVO and all custom-CUDA models are ON HOLD** — nvcc (CUDA Toolkit) not installed. Install CUDA Toolkit 12.8 to unblock them all at once (see "ON HOLD" section).
+
+**Next model: ORB-SLAM3 (classical baseline) via Docker.**
+Read CLAUDE.md "NEXT — ORB-SLAM3 via Docker" section for setup plan.
+Step 1: start Docker Desktop (launch from Start Menu), then proceed with Docker pull + MCLab config.
+
+Results tracked in `results/experiment_log.json` (15 entries).
+View: `python scripts/show_results.py --table`."
