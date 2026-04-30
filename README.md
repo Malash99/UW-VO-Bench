@@ -64,6 +64,21 @@ Underwater refraction: air fx~347 -> underwater fx~460 (+33%).
 | exp_004b | TartanVO + Rangefinder Z | NTNU MCLab (mclab_2) | 13836 | 3.440 | 0.772 | 0.013 | 1.08 | — |
 | exp_004c | TartanVO + Alphasense IMU (Loose EKF) | NTNU MCLab (mclab_1) | 13836 | 4.052 | 0.647 | 0.107 | 8.78 | — |
 | exp_004c | TartanVO + Alphasense IMU (Loose EKF) | NTNU MCLab (mclab_2) | 13836 | 4.052 | 0.647 | 0.107 | 8.78 | — |
+| exp_005 | ReAqROVIO | NTNU MCLab (mclab_1) | 37750 | 0.000 | 1.000 | 0.000 | 0.00 | — |
+| exp_005 | ReAqROVIO | NTNU MCLab (mclab_2) | 37750 | 0.000 | 1.000 | 0.000 | 0.00 | — |
+| exp_006a | TartanVO + CLAHE | NTNU MCLab (mclab_1) | 13836 | 2.375 | 0.874 | 0.003 | 0.19 | 14.8 |
+| exp_006a | TartanVO + CLAHE | NTNU MCLab (mclab_2) | 13836 | 2.375 | 0.874 | 0.003 | 0.19 | 14.8 |
+| exp_006b | TartanVO + HE+Denoise | NTNU MCLab (mclab_1) | 13836 | 2.209 | 0.889 | 0.003 | 0.19 | 17.4 |
+| exp_006b | TartanVO + HE+Denoise | NTNU MCLab (mclab_2) | 13836 | 2.209 | 0.889 | 0.003 | 0.19 | 17.4 |
+| exp_002b | TartanVO | NTNU Dumbbell | 4515 | 3.841 | 0.047 | 0.151 | 4.53 | 11.1 |
+| exp_006c | TartanVO + CLAHE+Sharpen | NTNU MCLab (mclab_1) | 13836 | 2.397 | 0.871 | 0.003 | 0.19 | 12.8 |
+| exp_006c | TartanVO + CLAHE+Sharpen | NTNU MCLab (mclab_2) | 13836 | 2.397 | 0.871 | 0.003 | 0.19 | 12.8 |
+| exp_007a | TartanVO + FUnIE-GAN | NTNU MCLab (mclab_1) | 13834 | 4.037 | 0.611 | 0.005 | 0.23 | — |
+| exp_007a | TartanVO + FUnIE-GAN | NTNU MCLab (mclab_2) | 13834 | 4.037 | 0.611 | 0.005 | 0.23 | — |
+| exp_007c | TartanVO + U-Shape Transformer | NTNU MCLab (mclab_1) | 13834 | 2.977 | 0.825 | 0.003 | 0.20 | — |
+| exp_007c | TartanVO + U-Shape Transformer | NTNU MCLab (mclab_2) | 13834 | 2.977 | 0.825 | 0.003 | 0.20 | — |
+| exp_007d | TartanVO + Semi-UIR | NTNU MCLab (mclab_1) | 13834 | 2.222 | 0.894 | 0.003 | 0.19 | — |
+| exp_007d | TartanVO + Semi-UIR | NTNU MCLab (mclab_2) | 13834 | 2.222 | 0.894 | 0.003 | 0.19 | — |
 
 ## Trajectory Figures
 
@@ -108,6 +123,52 @@ Underwater refraction: air fx~347 -> underwater fx~460 (+33%).
 ![mclab_1](paper_assets/figures/exp_004c_mclab_1_trajectory.png)
 
 ![mclab_2](paper_assets/figures/exp_004c_mclab_2_trajectory.png)
+
+### exp_005: ReAqROVIO on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_005_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_005_mclab_2_trajectory.png)
+
+### exp_006a: TartanVO + CLAHE on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_006a_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_006a_mclab_2_trajectory.png)
+
+### exp_006b: TartanVO + HE+Denoise on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_006b_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_006b_mclab_2_trajectory.png)
+
+### exp_002b: TartanVO on NTNU Dumbbell
+
+![dumbbell](paper_assets/figures/exp_002b_dumbbell_trajectory.png)
+
+### exp_006c: TartanVO + CLAHE+Sharpen on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_006c_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_006c_mclab_2_trajectory.png)
+
+### exp_007a: TartanVO + FUnIE-GAN on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_007a_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_007a_mclab_2_trajectory.png)
+
+### exp_007c: TartanVO + U-Shape Transformer on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_007c_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_007c_mclab_2_trajectory.png)
+
+### exp_007d: TartanVO + Semi-UIR on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_007d_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_007d_mclab_2_trajectory.png)
 <!-- AUTO-GENERATED-END -->
 
 ---

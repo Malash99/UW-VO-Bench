@@ -22,3 +22,18 @@ exp_004b,TartanVO + Rangefinder Z,NTNU MCLab (mclab_1),mclab_1,Stage 3: Sensor F
 exp_004b,TartanVO + Rangefinder Z,NTNU MCLab (mclab_2),mclab_2,Stage 3: Sensor Fusion (Z-constraint),13836,3.44,0.772,0.0126,1.082,,100.0
 exp_004c,TartanVO + Alphasense IMU (Loose EKF),NTNU MCLab (mclab_1),mclab_1,Stage 3: Sensor Fusion (Loose-coupled EKF),13836,4.052,0.647,0.1072,8.775,,100.0
 exp_004c,TartanVO + Alphasense IMU (Loose EKF),NTNU MCLab (mclab_2),mclab_2,Stage 3: Sensor Fusion (Loose-coupled EKF),13836,4.052,0.647,0.1072,8.775,,100.0
+exp_005,ReAqROVIO,NTNU MCLab (mclab_1),mclab_1,Stage 1: Raw Benchmark (VIO reference baseline),37750,0.0,1.0,0.0,0.0,,100.0
+exp_005,ReAqROVIO,NTNU MCLab (mclab_2),mclab_2,Stage 1: Raw Benchmark (VIO reference baseline),37750,0.0,1.0,0.0,0.0,,100.0
+exp_006a,TartanVO + CLAHE,NTNU MCLab (mclab_1),mclab_1,Stage 2: Image Enhancement,13836,2.3753,0.8742,0.0026,0.191,14.8,100.0
+exp_006a,TartanVO + CLAHE,NTNU MCLab (mclab_2),mclab_2,Stage 2: Image Enhancement,13836,2.3753,0.8742,0.0026,0.191,14.8,100.0
+exp_006b,TartanVO + HE+Denoise,NTNU MCLab (mclab_1),mclab_1,Stage 2: Image Enhancement,13836,2.2087,0.8889,0.0026,0.189,17.4,100.0
+exp_006b,TartanVO + HE+Denoise,NTNU MCLab (mclab_2),mclab_2,Stage 2: Image Enhancement,13836,2.2087,0.8889,0.0026,0.189,17.4,100.0
+exp_002b,TartanVO,NTNU Dumbbell,dumbbell,Stage 1: Raw Benchmark (corrected calibration proxy),4515,3.8411,0.0466,0.1508,4.526,11.1,100.0
+exp_006c,TartanVO + CLAHE+Sharpen,NTNU MCLab (mclab_1),mclab_1,Stage 2: Image Enhancement,13836,2.3965,0.8712,0.0026,0.19,12.8,100.0
+exp_006c,TartanVO + CLAHE+Sharpen,NTNU MCLab (mclab_2),mclab_2,Stage 2: Image Enhancement,13836,2.3965,0.8712,0.0026,0.19,12.8,100.0
+exp_007a,TartanVO + FUnIE-GAN,NTNU MCLab (mclab_1),mclab_1,Stage 2: Image Enhancement (Learning-based),13834,4.037,0.611,0.005,0.235,,100.0
+exp_007a,TartanVO + FUnIE-GAN,NTNU MCLab (mclab_2),mclab_2,Stage 2: Image Enhancement (Learning-based),13834,4.037,0.611,0.005,0.235,,100.0
+exp_007c,TartanVO + U-Shape Transformer,NTNU MCLab (mclab_1),mclab_1,Stage 2: Image Enhancement (Learning-based),13834,2.977,0.825,0.0033,0.195,,100.0
+exp_007c,TartanVO + U-Shape Transformer,NTNU MCLab (mclab_2),mclab_2,Stage 2: Image Enhancement (Learning-based),13834,2.977,0.825,0.0033,0.195,,100.0
+exp_007d,TartanVO + Semi-UIR,NTNU MCLab (mclab_1),mclab_1,Stage 2: Image Enhancement (Learning-based),13834,2.222,0.894,0.0026,0.19,,100.0
+exp_007d,TartanVO + Semi-UIR,NTNU MCLab (mclab_2),mclab_2,Stage 2: Image Enhancement (Learning-based),13834,2.222,0.894,0.0026,0.19,,100.0

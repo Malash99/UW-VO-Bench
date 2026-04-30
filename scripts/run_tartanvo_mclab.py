@@ -144,25 +144,31 @@ class MCLabTartanVODataset(Dataset):
         }
 
 
-def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None):
-    """Run TartanVO on one MCLab sequence."""
+def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
+                       images_subdir: str = "images", results_subdir: str = None):
+    """Run TartanVO on one MCLab sequence.
+
+    images_subdir: data/ntnu/<seq>/<images_subdir>/ — used to point at enhanced
+        variants like 'images_funiegan'. Default 'images'.
+    results_subdir: output dir name under results/. Defaults preserve the
+        legacy names tartanvo_mclab[_undistorted].
+    """
 
     from Datasets.transformation import ses2poses_quat
     from TartanVO import TartanVO
 
-    results_dir = os.path.join(
-        PROJECT_ROOT, "results",
-        "tartanvo_mclab_undistorted" if undistort else "tartanvo_mclab"
-    )
+    if results_subdir is None:
+        results_subdir = "tartanvo_mclab_undistorted" if undistort else "tartanvo_mclab"
+    results_dir = os.path.join(PROJECT_ROOT, "results", results_subdir)
 
     data_dir = MCLAB_DATA[sequence]
 
     if undistort:
         uw_intr = load_underwater_intrinsics()
-        seq = NTNUSequence(data_dir, intrinsics=uw_intr)
+        seq = NTNUSequence(data_dir, intrinsics=uw_intr, images_subdir=images_subdir)
         intr_mode = "underwater_kalibr"
     else:
-        seq = NTNUSequence(data_dir)
+        seq = NTNUSequence(data_dir, images_subdir=images_subdir)
         intr_mode = "air_approximate"
 
     print(f"\n{'='*60}")
@@ -266,6 +272,13 @@ def main():
     parser.add_argument("--undistort", action="store_true", default=False,
                         help="Apply fisheye undistortion using underwater Kalibr intrinsics (exp_003b)")
     parser.add_argument("--max_frames", type=int, default=None)
+    parser.add_argument("--images-subdir", default="images",
+                        help="Subdir under data/ntnu/<seq>/ holding frames "
+                             "(e.g. 'images_funiegan'). Default 'images'.")
+    parser.add_argument("--results-subdir", default=None,
+                        help="Output dir name under results/. Defaults preserve "
+                             "tartanvo_mclab[_undistorted]; override per enhancement, "
+                             "e.g. 'tartanvo_mclab_funiegan'.")
     args = parser.parse_args()
 
     if not args.all and not args.sequence:
@@ -276,13 +289,18 @@ def main():
 
     for seq_name in sequences:
         metrics = run_tartanvo_mclab(seq_name, undistort=args.undistort,
-                                     max_frames=args.max_frames)
+                                     max_frames=args.max_frames,
+                                     images_subdir=args.images_subdir,
+                                     results_subdir=args.results_subdir)
         all_metrics.append(metrics)
 
-    results_dir = os.path.join(
-        PROJECT_ROOT, "results",
-        "tartanvo_mclab_undistorted" if args.undistort else "tartanvo_mclab"
-    )
+    if args.results_subdir is not None:
+        results_dir = os.path.join(PROJECT_ROOT, "results", args.results_subdir)
+    else:
+        results_dir = os.path.join(
+            PROJECT_ROOT, "results",
+            "tartanvo_mclab_undistorted" if args.undistort else "tartanvo_mclab"
+        )
     os.makedirs(results_dir, exist_ok=True)
     with open(f"{results_dir}/summary.json", "w") as f:
         json.dump(all_metrics, f, indent=2)

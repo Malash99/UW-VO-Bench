@@ -35,8 +35,9 @@ from src.evaluation.metrics import compute_ate, compute_rpe, poses_to_positions,
 from src.utils.trajectory import quat_to_pose_matrix
 
 DATA_ROOT    = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/data/ntnu"
-PRED_ROOT    = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/results/tartanvo_mclab_undistorted"
-OUT_ROOT     = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/results/fusion_z"
+DEFAULT_PRED_ROOT = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/results/tartanvo_mclab_undistorted"
+DEFAULT_OUT_ROOT  = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/results/fusion_z"
+PRED_ROOT    = DEFAULT_PRED_ROOT  # legacy global, overridden by CLI
 SEAWATER_RHO = 1025.0   # kg/m³ (fresh pool water ≈ 1000, use 1025 for generality)
 G            = 9.81      # m/s²
 
@@ -298,14 +299,21 @@ def fuse_z(seq: str, sensor: str, out_dir: str) -> dict:
 
 
 def main():
+    global PRED_ROOT
     parser = argparse.ArgumentParser()
     parser.add_argument("--seq",    choices=["mclab_1", "mclab_2", "all"], default="all")
     parser.add_argument("--sensor", choices=["barometer", "rangefinder", "combined"],
                         default="barometer")
+    parser.add_argument("--pred-dir", default=DEFAULT_PRED_ROOT,
+                        help="Directory of TartanVO predictions to fuse "
+                             "(default: tartanvo_mclab_undistorted, i.e. exp_003b)")
+    parser.add_argument("--out-dir", default=DEFAULT_OUT_ROOT,
+                        help="Where to write fused outputs (default: results/fusion_z)")
     args = parser.parse_args()
 
+    PRED_ROOT = args.pred_dir
     seqs = ["mclab_1", "mclab_2"] if args.seq == "all" else [args.seq]
-    out_dir = f"{OUT_ROOT}/{args.sensor}"
+    out_dir = f"{args.out_dir}/{args.sensor}"
     os.makedirs(out_dir, exist_ok=True)
 
     all_results = []

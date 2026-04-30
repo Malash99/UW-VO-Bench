@@ -30,14 +30,17 @@ class NTNUSequence:
         "height": 540,
     }
 
-    def __init__(self, data_dir: str, max_gt_offset_s: float = 0.05, intrinsics: dict = None):
+    def __init__(self, data_dir: str, max_gt_offset_s: float = 0.05,
+                 intrinsics: dict = None, images_subdir: str = "images"):
         """
         Args:
-            data_dir: path containing images/, timestamps.txt, groundtruth.tum
+            data_dir: path containing <images_subdir>/, timestamps.txt, groundtruth.tum
             max_gt_offset_s: max time offset for GT matching (default 50ms)
+            images_subdir: which subdir under data_dir holds the frames (default
+                "images"; e.g. "images_funiegan" for enhanced variants)
         """
         self.data_dir = Path(data_dir)
-        self.image_dir = self.data_dir / "images"
+        self.image_dir = self.data_dir / images_subdir
         self.max_gt_offset = max_gt_offset_s
         self._intrinsics = intrinsics if intrinsics is not None else self.INTRINSICS.copy()
 
