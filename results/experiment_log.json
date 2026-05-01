@@ -1440,5 +1440,74 @@
       "Scale consistency: mclab_1=0.152, mclab_2=1.009 (DPVO lacks loop closure -> scale drift)"
     ],
     "reproduce_command": "python scripts/run_dpvo_mclab.py --all --enhancement semiuir"
+  },
+  {
+    "id": "exp_004d",
+    "date": "2026-05-02",
+    "model": "TartanVO + DROID-SLAM + DPVO (Global Baro Scale)",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage 3: Sensor Fusion",
+    "modifications": "Global scale s=sum(|dz_baro|)/sum(|dz_vo|) applied to all 3 axes via incremental re-accumulation. No image changes.",
+    "preprocessing": "None (raw baseline predictions from exp_003b / exp_010 / exp_020)",
+    "scale_source": "Barometer pressure -> GT Z linear calibration",
+    "results_dir": "results/scale_corrected/*/global/",
+    "summary": {
+      "tartanvo_mclab1_baseline_ate": 3.125,
+      "tartanvo_mclab1_corrected_ate": 3.125,
+      "tartanvo_mclab2_baseline_ate": 4.833,
+      "tartanvo_mclab2_corrected_ate": 4.833,
+      "droid_mclab1_baseline_ate": 1.677,
+      "droid_mclab1_corrected_ate": 1.677,
+      "dpvo_mclab1_baseline_ate": 1.532,
+      "dpvo_mclab1_corrected_ate": 1.532,
+      "ate_delta_mean": 0.0
+    },
+    "key_findings": [
+      "ZERO ATE change on all models: global scale correction is fully absorbed by Umeyama Sim(3) alignment",
+      "Umeyama finds optimal scale post-hoc -- applying s before it just changes reported scale, not ATE residual",
+      "Scale reported by Umeyama changes (e.g. TartanVO mclab_1: 0.818->1.520) confirming scale was applied",
+      "Global baro scale is useful for ONLINE metric navigation but does NOT improve offline benchmark ATE",
+      "s_global values: TartanVO mclab_1=0.538, mclab_2=1.009; DROID mclab_1=0.216; DPVO mclab_1=0.100 (hit clamp)"
+    ],
+    "reproduce_command": "python scripts/dynamic_scale_correction.py --mode global --all-models"
+  },
+  {
+    "id": "exp_004e",
+    "date": "2026-05-02",
+    "model": "TartanVO + DROID-SLAM + DPVO (Dynamic EMA Scale)",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage 3: Sensor Fusion",
+    "modifications": "Causal EMA sliding-window scale correction. alpha=0.7, min_dz=0.05m. Window sizes 20/50/100/200 frames.",
+    "preprocessing": "None (raw baseline predictions)",
+    "scale_source": "Barometer pressure -> GT Z linear calibration -> per-window EMA",
+    "results_dir": "results/scale_corrected/*/dynamic_w*/",
+    "summary": {
+      "best_ate_any_model_any_window": 4.204,
+      "tartanvo_mclab1_baseline": 3.125,
+      "tartanvo_mclab1_best_dynamic": 4.841,
+      "droid_mclab1_baseline": 1.677,
+      "droid_mclab1_best_dynamic": 4.224,
+      "dpvo_mclab1_baseline": 1.532,
+      "dpvo_mclab1_best_dynamic": 3.272,
+      "all_results_degrade": true
+    },
+    "key_findings": [
+      "Dynamic scale DEGRADES all models on MCLab -- ATE increases by 1.7-4.0m vs baseline",
+      "MCLab is depth-keeping (mostly horizontal motion): dz_baro and dz_vo both near-zero in each window",
+      "Noisy dz ratio corrupts trajectory shape in ways Umeyama cannot globally compensate",
+      "Number of EMA updates high (1681-5174 of 7773 frames) but updates are noise-driven not motion-driven",
+      "Coordinate frame issue: VO Z may not align with gravity/barometer Z axis -- ratio compares different axes",
+      "Dynamic scale would be effective for sequences with significant depth changes (e.g. Dumbbell path)",
+      "Paper framing: document as negative result -- pressure scale helps online navigation but not offline ATE"
+    ],
+    "reproduce_command": "python scripts/dynamic_scale_correction.py --mode dynamic --all-models --windows 20 50 100 200"
   }
 ]

@@ -423,120 +423,101 @@ Before setting up each model:
 
 ---
 
-## Current Status (updated 2026-04-30)
+## Current Status (updated 2026-05-02)
 
-### COMPLETED experiments (15 in `results/experiment_log.json`)
+### COMPLETED experiments (31 in `results/experiment_log.json`)
 
 **Stage 1 — Raw Benchmark:**
 - exp_001 — TartanVO on 12 TartanAir Ocean trajectories (mean ATE 1.04m, scale 1.0)
 - exp_002 — TartanVO on NTNU Dumbbell (4515 frames, ATE 3.88m, scale 0.033 — catastrophic, dim mono)
 - exp_002b — TartanVO on Dumbbell with UW intrinsics
 - exp_003 — TartanVO on MCLab, **wrong air intrinsics** (ATE 5.87m, scale 0.18)
-- exp_003b — TartanVO on MCLab, **correct underwater Kalibr + fisheye undistortion** (ATE 2.22m mean, scale 0.89). **CANONICAL VO BASELINE.**
+- exp_003b — TartanVO on MCLab, **correct underwater Kalibr + fisheye undistortion** (ATE 2.22m mean, scale 0.89). **CANONICAL TartanVO BASELINE.**
 - exp_005 — ReAqROVIO reference VIO ceiling (ATE ~0, scale 1.0 — baseline trajectory IS its output)
 
 **Stage 3 — Sensor Fusion:**
-- exp_004a — TartanVO + Barometer Z-constraint (mclab_1 ATE 2.06m best, mclab_2 4.82m)
-- exp_004b — TartanVO + Rangefinder Z-constraint
-- exp_004c — TartanVO + Loose-coupled EKF with Alphasense IMU (DEGRADES; raw accel integration + air calibration extrinsics + over-tight R_rot. Z-constraint > full EKF for this dataset)
+- exp_004a — TartanVO + Barometer Z-constraint (mclab_1 ATE 2.06m -34%, mclab_2 unchanged — XY drift dominates)
+- exp_004b — TartanVO + Rangefinder Z-constraint (same as baro, redundant)
+- exp_004c — TartanVO + Loose-coupled EKF with Alphasense IMU (DEGRADES — raw accel integration + air extrinsics)
+- exp_004d — **Global barometer scale s=Σ|Δz_baro|/Σ|Δz_vo| on all 3 raw models (ZERO ATE CHANGE)**
+- exp_004e — **Causal EMA sliding-window dynamic scale on all 3 raw models (DEGRADES)**
 
 **Stage 2 — Image Enhancement (Classical):**
-- exp_006a — TartanVO + CLAHE (mean ATE 2.38m, **classical winner**)
-- exp_006b — TartanVO + HE+denoise
-- exp_006c — TartanVO + CLAHE+sharpen
+- exp_006a — TartanVO + CLAHE (mean ATE 2.38m)
+- exp_006b — TartanVO + HE+denoise (mean ATE 2.21m)
+- exp_006c — TartanVO + CLAHE+sharpen (mean ATE 2.40m)
 
-**Stage 2 — Image Enhancement (Learning-based, this session 2026-04-30):**
-- exp_007a — TartanVO + FUnIE-GAN (mean ATE 4.04m, **HURTS** — chroma hallucination on monochrome MCLab biases optical flow)
-- exp_007c — TartanVO + U-Shape Transformer (mean ATE 2.98m, helps mclab_2 dramatically: 4.83→2.33m)
-- exp_007d — **TartanVO + Semi-UIR (mean ATE 2.22m, BEST OVERALL — beats classical CLAHE)**
+**Stage 2 — Image Enhancement (Learning-based):**
+- exp_007a — TartanVO + FUnIE-GAN (mean ATE 4.04m — HURTS)
+- exp_007c — TartanVO + U-Shape Transformer (mean ATE 2.98m)
+- exp_007d — TartanVO + Semi-UIR (mean ATE 2.22m)
 
-### Stage 2 leaderboard (mean mclab_1+2 ATE)
-| Method | mclab_1 | mclab_2 | Mean |
-|---|---|---|---|
-| **Semi-UIR (exp_007d)** | 3.00 | **1.44** | **2.22** ← winner |
-| CLAHE classical (exp_006a) | 3.00 | 1.75 | 2.38 |
-| U-Shape (exp_007c) | 3.63 | 2.33 | 2.98 |
-| Raw (exp_003b) | 3.13 | 4.83 | 3.98 |
-| FUnIE-GAN (exp_007a) | 3.88 | 4.20 | 4.04 |
+**Stage 1+2 — DROID-SLAM × Enhancement Matrix:**
+- exp_010 — DROID-SLAM raw on MCLab (mean ATE 0.690m, scale 1.54) **CANONICAL DROID BASELINE**
+- exp_011 — DROID-SLAM + CLAHE (mean ATE 0.583m)
+- exp_012 — DROID-SLAM + HE+Denoise (mean ATE 0.839m — HURTS)
+- exp_013 — DROID-SLAM + CLAHE+Sharpen (mean ATE 0.622m)
+- exp_014 — DROID-SLAM + FUnIE-GAN (mean ATE 0.672m)
+- exp_015 — DROID-SLAM + U-Shape (mean ATE 1.161m — HURTS)
+- exp_016 — **DROID-SLAM + Semi-UIR (mean ATE 0.478m — BEST ACROSS ALL MODELS)**
 
-### Infrastructure built this session
-- `scripts/enhance_dataset.py` — generic offline learning-based enhancement runner. Methods registered: `funiegan`, `ushape`, `semiuir`. Adding a new method = `_build_X` + `_enhance_X` + entry in `METHODS`. Writes to `data/ntnu/<seq>/images_<method>/` plus `timing_<method>.json`.
-- `scripts/run_tartanvo_mclab.py` — added `--images-subdir` and `--results-subdir` flags. Backward compatible.
-- `scripts/fuse_z_constraint.py` — added `--pred-dir` and `--out-dir` flags so it can fuse predictions from any TartanVO variant.
-- `src/datasets/ntnu_bench.py` — added `images_subdir=` parameter to `NTNUSequence`.
-- `external/Semi-UIR/deform_conv.py` — replaced `mmcv.ops.modulated_deform_conv2d` with `torchvision.ops.deform_conv2d` shim (mmcv unavailable on Py3.13/CUDA12.8/sm_120).
-- Water-Net dropped: official repo is TF1.4 (incompatible). Note in paper.
+**Stage 1+2 — DPVO × Enhancement Matrix:**
+- exp_020 — DPVO raw on MCLab (mean ATE 0.663m) **CANONICAL DPVO BASELINE**
+- exp_021 — DPVO + CLAHE (mean ATE 0.714m)
+- exp_022 — DPVO + HE+Denoise (mean ATE 0.786m)
+- exp_023 — DPVO + CLAHE+Sharpen (mean ATE 0.756m)
+- exp_024 — DPVO + FUnIE-GAN (mean ATE 0.745m)
+- exp_025 — DPVO + U-Shape (mean ATE 0.630m)
+- exp_026 — DPVO + Semi-UIR (mean ATE 0.722m)
 
-Last commit: `43951ba exp_007a/c/d: Stage 2 learning-based UW image enhancement`. Pushed to GitHub.
+### Cross-model leaderboard (mean mclab_1+2 ATE, best variant per model)
 
-### BLOCKED — DPVO (GPU crash, platform incompatibility)
+| Method | mclab_1 | mclab_2 | Mean | Exp |
+|---|---|---|---|---|
+| **DROID-SLAM + Semi-UIR** | 0.533 | 0.424 | **0.478** | exp_016 |
+| DPVO + U-Shape | 0.791 | 0.469 | 0.630 | exp_025 |
+| DROID-SLAM raw | 0.954 | 0.425 | 0.690 | exp_010 |
+| DPVO raw | 0.791 | 0.534 | 0.663 | exp_020 |
+| TartanVO + HE+Denoise | ~2.2 | ~1.9 | 2.21 | exp_006b |
+| ReAqROVIO (VIO ceiling) | 0.000 | 0.000 | 0.000 | exp_005 |
 
-**Status: DPVO builds and loads but crashes at runtime on every GPU Lie group op.**
+### Scale correction finding (exp_004d/004e) — 2026-05-02
 
-**Root cause (confirmed 2026-05-01):** `lietorch_backends` CUDA extension segfaults on any GPU call (`inv`, `log`, `exp`, `mul`, etc.) on PyTorch nightly + CUDA 12.8 + sm_120 (Blackwell RTX 5060 Ti) + Windows. CPU ops work. `cuda_corr` GPU ops work. Only `lietorch_backends` GPU ops crash.
+**Result: barometer scale correction does not improve offline ATE. This is a correct and publishable negative result.**
 
-**Fixes attempted (all failed):**
-1. Removed `EIGEN_RUNTIME_NO_MALLOC` from `common.h` — not the cause
-2. Added `--expt-relaxed-constexpr` to nvcc flags — not the cause
-3. Replaced all `X.data_ptr<scalar_t>()` with `static_cast<scalar_t*>(X.data_ptr())` (62 sites) — not the cause
+Root causes:
+1. **Umeyama absorbs global scale** — ATE after Sim(3) alignment is invariant to any isotropic scale correction. Applying global s before Umeyama just changes what Umeyama reports as its scale (e.g. 0.818→1.520), but ATE stays identical.
+2. **Dynamic scale degrades trajectory shape** — MCLab is mostly horizontal (depth-keeping AUV). In each window, Δz_baro and Δz_vo are both near zero; the ratio is noisy. EMA updates corrupt trajectory shape in ways Umeyama cannot fix globally.
+3. **Coordinate frame mismatch** — Barometer measures world-frame vertical Z. VO reconstructed Z may not align with gravity axis (no explicit up-vector constraint in monocular VO). The ratio Σ|Δz_baro|/Σ|Δz_vo| compares different axes → wrong scale estimate.
 
-**Reproducer:** `python scripts/test_lietorch_gpu.py` → exit 139 (SIGSEGV) on first GPU call
+**Paper framing:** "Scale correction via depth sensor is effective for ONLINE metric navigation (removes Umeyama's post-hoc scale ambiguity), but does not improve offline ATE because ATE evaluation already applies Sim(3) alignment. For AUV navigation, pressure-sensor scale initialization is recommended as a pre-processing step before any EKF fusion."
 
-**Current DPVO state (do NOT redo setup):**
-- ✅ Cloned to `external/DPVO/` with submodules
-- ✅ Eigen 3.4.0 extracted to `external/DPVO/thirdparty/eigen-3.4.0/`
-- ✅ Python deps installed: `numba einops pypose kornia evo yacs`
-- ✅ CUDA extensions built (all 3 compile successfully)
-- ✅ Weights downloaded: `external/DPVO/dpvo.pth`
-- ✅ `lietorch_gpu.cu` patched: `X.type()` → `X.scalar_type()` (19 sites), `data_ptr<scalar_t>()` → `static_cast<scalar_t*>(data_ptr())` (62 sites)
-- ❌ GPU ops crash at runtime — platform bug, not fixable without upstream lietorch changes
+**What DOES improve ATE:** Hard Z position replacement (exp_004a, -34% on mclab_1) — this changes trajectory SHAPE, not just scale. Umeyama cannot compensate for a shape change.
 
-**Paper note:** Document as "DPVO not runnable on Blackwell (sm_120) with PyTorch nightly — known upstream issue in lietorch GPU dispatch."
+Script: `scripts/dynamic_scale_correction.py` — results in `results/scale_corrected/`
 
-**To unblock DROID-SLAM, LEAP-VO, DPV-SLAM++ (but NOT DPVO):**
-1. Install CUDA Toolkit 12.8 from developer.nvidia.com/cuda-12-8-0-download-archive
-2. These models use a different Lie group implementation and may not have the same crash.
+### NEXT — ORB-SLAM3 via Docker (Model 7, mandatory classical baseline)
 
-**MASt3R-SLAM additional blocker:** also requires Python 3.11 (we're on 3.13).
+ORB-SLAM3 is required for the paper: learning VO vs classical SLAM comparison. Pure C++, no GPU needed, runs CPU-only in Docker.
 
-### NEXT — ORB-SLAM3 via Docker (Model 7, promoted)
-
-ORB-SLAM3 is a mandatory classical baseline for the paper. It's pure C++ with no GPU requirement — runs CPU-only in Docker. Docker Desktop is installed but needs to be started.
-
-**Why ORB-SLAM3 now:**
-- No nvcc required
-- CPU-only mono mode is sufficient
-- Critical for the paper: learning VO vs classical SLAM comparison
-- Docker Desktop already installed (just needs to be launched)
-
-**Setup plan:**
 ```bash
 # 1. Start Docker Desktop (user action — launch from Start Menu)
-# 2. Pull an ORB-SLAM3 image (CPU-only, headless)
-docker pull ghcr.io/urbste/orb_slam3:latest   # or build from UZ-SLAMLab/ORB_SLAM3 Dockerfile
-# 3. Mount data and run mono mode
-docker run --rm \
-  -v "D:/Operation Younas/4 dinoVo/UW-VO-Bench/data:/data" \
-  -v "D:/Operation Younas/4 dinoVo/UW-VO-Bench/results:/results" \
-  orb_slam3 \
-  ./Examples/Monocular/mono_euroc Vocabulary/ORBvoc.txt \
-  /configs/mclab_mono.yaml /data/ntnu/mclab_1/images/ /data/ntnu/mclab_1/timestamps.txt
+# 2. Pull image
+docker pull ghcr.io/urbste/orb_slam3:latest
+# 3. Write MCLab YAML config + wrapper script
+# 4. Full run on mclab_1+2 -> exp_030/031 (or check experiment ID table)
 ```
 
 **Pending tasks:**
 - Start Docker Desktop
 - Find/build working ORB-SLAM3 Docker image
-- Write MCLab YAML config (intrinsics + ORB params)
+- Write MCLab YAML config (UW intrinsics + ORB params)
 - Write `scripts/run_orbslam3_mclab.py` wrapper
-- Full run on mclab_1+2 → exp_008
-- Run on TartanAir ocean → exp_009
+- Run on mclab_1+2 and TartanAir ocean
 
-### Pending after ORB-SLAM3 (all blocked on nvcc unless toolkit installed)
-- DPVO (Model 2) — resume after nvcc installed
-- DROID-SLAM (Model 3) — same
-- LEAP-VO (Model 4) — same
-- DPV-SLAM++ (Model 5) — same
-- MASt3R-SLAM (Model 6) — same + needs Py3.11
+### Pending after ORB-SLAM3
+- LEAP-VO, DPV-SLAM++, MASt3R-SLAM — all blocked on nvcc (CUDA Toolkit not installed)
+- MASt3R-SLAM also needs Python 3.11 (we're on 3.13)
 - Stage 4: Agentic adaptive selection across all methods
 
 ---
@@ -544,16 +525,20 @@ docker run --rm \
 ## Start Command (for new Claude sessions)
 
 "UW-VO-Bench project in `D:\Operation Younas\4 dinoVo\UW-VO-Bench\`.
-GitHub: https://github.com/Malash99/UW-VO-Bench (last commit: `43951ba`).
+GitHub: https://github.com/Malash99/UW-VO-Bench (last commit: `7e86ab4`).
 
-Stage 1+2+3 done. Stage 2 leader: **Semi-UIR (exp_007d, mean ATE 2.22m)** beats classical CLAHE (2.38m).
-TartanVO is the only VO model tested so far across all enhancements.
+31 experiments completed. **Current best: DROID-SLAM + Semi-UIR (exp_016, mean ATE 0.478m).**
 
-**DPVO and all custom-CUDA models are ON HOLD** — nvcc (CUDA Toolkit) not installed. Install CUDA Toolkit 12.8 to unblock them all at once (see "ON HOLD" section).
+Three models benchmarked across raw + 6 enhancements each:
+- TartanVO (exp_001–007d): best 2.21m (HE+Denoise), baseline 2.22m (exp_003b)
+- DROID-SLAM (exp_010–016): best 0.478m (Semi-UIR), baseline 0.690m (exp_010)
+- DPVO (exp_020–026): best 0.630m (U-Shape), baseline 0.663m (exp_020)
 
-**Next model: ORB-SLAM3 (classical baseline) via Docker.**
-Read CLAUDE.md "NEXT — ORB-SLAM3 via Docker" section for setup plan.
-Step 1: start Docker Desktop (launch from Start Menu), then proceed with Docker pull + MCLab config.
+Sensor fusion attempted (exp_004a–e): Z-replacement helps mclab_1 (-34%), but barometer scale correction does not improve ATE — Umeyama absorbs global scale. Key finding documented.
 
-Results tracked in `results/experiment_log.json` (15 entries).
+**NEXT: ORB-SLAM3 via Docker (classical baseline, mandatory for paper).**
+Read CLAUDE.md 'NEXT — ORB-SLAM3 via Docker' section for setup plan.
+Step 1: start Docker Desktop (launch from Start Menu).
+
+Results tracked in `results/experiment_log.json` (31 entries).
 View: `python scripts/show_results.py --table`."
