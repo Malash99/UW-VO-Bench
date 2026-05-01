@@ -36,6 +36,28 @@ Underwater refraction: air fx~347 -> underwater fx~460 (+33%).
 
 ---
 
+## Experiment ID Allocation (multi-agent)
+
+To prevent ID collisions when multiple Claude agents run experiments in parallel, IDs are reserved per model. **Always check this table before appending to `results/experiment_log.json`.**
+
+| ID range | Model / purpose | Owner |
+|----------|-----------------|-------|
+| exp_001          | TartanVO — TartanAir Ocean | done |
+| exp_002, exp_002b | TartanVO — NTNU Dumbbell   | done |
+| exp_003, exp_003b | TartanVO — NTNU MCLab (raw / UW calib) | done |
+| exp_004a–c       | TartanVO + Z-constraint / EKF (Stage 3) | done |
+| exp_005          | ReAqROVIO ceiling reference | done |
+| exp_006a–c       | TartanVO + classical enhancement (Stage 2) | done |
+| exp_007a, c, d   | TartanVO + learning enhancement (Stage 2) | done |
+| **exp_008–exp_009** | **Reserved for DPVO** (concurrent agent) | in progress |
+| **exp_010–exp_019** | **DROID-SLAM** | in progress |
+| exp_020–exp_029  | Reserved for ORB-SLAM3 | pending |
+| exp_030+         | Future models (LEAP-VO, OpenVINS, SVIn2, …) | pending |
+
+Rule: when starting a new model, claim the next free block of 10 IDs and update this table in the same commit. **Do not reuse or overwrite IDs already in `experiment_log.json`** — `generate_paper_assets.py` keys results by ID, so collisions silently corrupt paper tables.
+
+---
+
 <!-- AUTO-GENERATED-BEGIN -->
 ## Results Summary
 
