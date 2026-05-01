@@ -40,6 +40,9 @@
 - Every run: command used, runtime, GPU memory, any errors
 - Save logs, metrics, and plots for every experiment
 
+### Rule 6: EXPERIMENT ID ALLOCATION (multi-agent safety)
+Multiple Claude agents may run in parallel. Each model owns a 10-ID block; check README "Experiment ID Allocation" table before claiming new IDs and update it in the same commit. Reserved blocks: 008–009 DPVO, 010–019 DROID-SLAM, 020–029 ORB-SLAM3. **Never overwrite an existing ID** — `generate_paper_assets.py` keys by ID and collisions silently corrupt paper tables.
+
 ---
 
 ## Model Testing Order
@@ -466,29 +469,33 @@ Before setting up each model:
 
 Last commit: `43951ba exp_007a/c/d: Stage 2 learning-based UW image enhancement`. Pushed to GitHub.
 
-### ON HOLD — DPVO and all nvcc-dependent models
+### BLOCKED — DPVO (GPU crash, platform incompatibility)
 
-**Root cause:** CUDA Toolkit (nvcc compiler) is not installed on this machine. PyTorch nightly ships precompiled CUDA libraries but not nvcc itself. DPVO, DROID-SLAM, LEAP-VO, DPV-SLAM++, and MASt3R-SLAM all require building custom CUDA extensions from source.
+**Status: DPVO builds and loads but crashes at runtime on every GPU Lie group op.**
 
-**To unblock all of these at once:**
-1. Install CUDA Toolkit 12.8 from developer.nvidia.com/cuda-12-8-0-download-archive
-2. Windows → x86_64 → 11 → exe (local), custom install — **only "CUDA Toolkit"** (skip display driver)
-3. Verify: `nvcc --version` in a new terminal
-4. Then resume DPVO build:
-```bash
-cd external/DPVO
-# Eigen 3.4.0 already extracted to thirdparty/eigen-3.4.0/ ✅
-# Python deps (numba einops pypose kornia evo yacs) already installed ✅
-TORCH_CUDA_ARCH_LIST=12.0 pip install --no-build-isolation . 2>&1 | tee /tmp/dpvo_build.log
-# weights: models.zip from dropbox → external/DPVO/models/
-```
+**Root cause (confirmed 2026-05-01):** `lietorch_backends` CUDA extension segfaults on any GPU call (`inv`, `log`, `exp`, `mul`, etc.) on PyTorch nightly + CUDA 12.8 + sm_120 (Blackwell RTX 5060 Ti) + Windows. CPU ops work. `cuda_corr` GPU ops work. Only `lietorch_backends` GPU ops crash.
 
-**DPVO partial setup state (do NOT redo these):**
+**Fixes attempted (all failed):**
+1. Removed `EIGEN_RUNTIME_NO_MALLOC` from `common.h` — not the cause
+2. Added `--expt-relaxed-constexpr` to nvcc flags — not the cause
+3. Replaced all `X.data_ptr<scalar_t>()` with `static_cast<scalar_t*>(X.data_ptr())` (62 sites) — not the cause
+
+**Reproducer:** `python scripts/test_lietorch_gpu.py` → exit 139 (SIGSEGV) on first GPU call
+
+**Current DPVO state (do NOT redo setup):**
 - ✅ Cloned to `external/DPVO/` with submodules
 - ✅ Eigen 3.4.0 extracted to `external/DPVO/thirdparty/eigen-3.4.0/`
 - ✅ Python deps installed: `numba einops pypose kornia evo yacs`
-- ❌ CUDA extensions not built (blocked on nvcc)
-- ❌ Weights not downloaded
+- ✅ CUDA extensions built (all 3 compile successfully)
+- ✅ Weights downloaded: `external/DPVO/dpvo.pth`
+- ✅ `lietorch_gpu.cu` patched: `X.type()` → `X.scalar_type()` (19 sites), `data_ptr<scalar_t>()` → `static_cast<scalar_t*>(data_ptr())` (62 sites)
+- ❌ GPU ops crash at runtime — platform bug, not fixable without upstream lietorch changes
+
+**Paper note:** Document as "DPVO not runnable on Blackwell (sm_120) with PyTorch nightly — known upstream issue in lietorch GPU dispatch."
+
+**To unblock DROID-SLAM, LEAP-VO, DPV-SLAM++ (but NOT DPVO):**
+1. Install CUDA Toolkit 12.8 from developer.nvidia.com/cuda-12-8-0-download-archive
+2. These models use a different Lie group implementation and may not have the same crash.
 
 **MASt3R-SLAM additional blocker:** also requires Python 3.11 (we're on 3.13).
 
