@@ -133,6 +133,8 @@ METHODS = {
     "funiegan": {"build": _build_funiegan, "enhance": _funiegan_enhance, "exp_id": "exp_007a"},
     "ushape":   {"build": _build_ushape,   "enhance": _ushape_enhance,   "exp_id": "exp_007c"},
     "semiuir":  {"build": _build_semiuir,  "enhance": _semiuir_enhance,  "exp_id": "exp_007d"},
+    # Classical methods (clahe, he_denoise, clahe_sharpen) are applied at runtime
+    # inside the model runners — they are cheap and pre-computing them wastes disk.
     # waternet: official is TF1; PyTorch port not pursued in this run.
 }
 

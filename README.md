@@ -49,10 +49,10 @@ To prevent ID collisions when multiple Claude agents run experiments in parallel
 | exp_005          | ReAqROVIO ceiling reference | done |
 | exp_006a–c       | TartanVO + classical enhancement (Stage 2) | done |
 | exp_007a, c, d   | TartanVO + learning enhancement (Stage 2) | done |
-| **exp_008–exp_009** | **Reserved for DPVO** (concurrent agent) | in progress |
 | **exp_010–exp_019** | **DROID-SLAM** | in progress |
-| exp_020–exp_029  | Reserved for ORB-SLAM3 | pending |
-| exp_030+         | Future models (LEAP-VO, OpenVINS, SVIn2, …) | pending |
+| **exp_020–exp_029** | **DPVO** (concurrent agent) | in progress |
+| exp_030–exp_039  | Reserved for ORB-SLAM3 | pending |
+| exp_040+         | Future models (LEAP-VO, OpenVINS, SVIn2, …) | pending |
 
 Rule: when starting a new model, claim the next free block of 10 IDs and update this table in the same commit. **Do not reuse or overwrite IDs already in `experiment_log.json`** — `generate_paper_assets.py` keys results by ID, so collisions silently corrupt paper tables.
 
@@ -101,6 +101,34 @@ Rule: when starting a new model, claim the next free block of 10 IDs and update 
 | exp_007c | TartanVO + U-Shape Transformer | NTNU MCLab (mclab_2) | 13834 | 2.977 | 0.825 | 0.003 | 0.20 | — |
 | exp_007d | TartanVO + Semi-UIR | NTNU MCLab (mclab_1) | 13834 | 2.222 | 0.894 | 0.003 | 0.19 | — |
 | exp_007d | TartanVO + Semi-UIR | NTNU MCLab (mclab_2) | 13834 | 2.222 | 0.894 | 0.003 | 0.19 | — |
+| exp_010 | DROID-SLAM | NTNU MCLab (mclab_1) | 15528 | 0.690 | 1.540 | 0.028 | 1.01 | — |
+| exp_010 | DROID-SLAM | NTNU MCLab (mclab_2) | 15528 | 0.690 | 1.540 | 0.028 | 1.01 | — |
+| exp_011 | DROID-SLAM + CLAHE (classical) | NTNU MCLab (mclab_1) | 15528 | 0.583 | 1.528 | 0.028 | 1.02 | — |
+| exp_011 | DROID-SLAM + CLAHE (classical) | NTNU MCLab (mclab_2) | 15528 | 0.583 | 1.528 | 0.028 | 1.02 | — |
+| exp_012 | DROID-SLAM + HE+Denoise (classical) | NTNU MCLab (mclab_1) | 15528 | 0.839 | 1.389 | 0.028 | 1.01 | — |
+| exp_012 | DROID-SLAM + HE+Denoise (classical) | NTNU MCLab (mclab_2) | 15528 | 0.839 | 1.389 | 0.028 | 1.01 | — |
+| exp_013 | DROID-SLAM + CLAHE+Sharpen (classical) | NTNU MCLab (mclab_1) | 15528 | 0.622 | 1.557 | 0.028 | 1.01 | — |
+| exp_013 | DROID-SLAM + CLAHE+Sharpen (classical) | NTNU MCLab (mclab_2) | 15528 | 0.622 | 1.557 | 0.028 | 1.01 | — |
+| exp_014 | DROID-SLAM + FUnIE-GAN (Islam 2020) | NTNU MCLab (mclab_1) | 15528 | 0.672 | 1.449 | 0.028 | 1.01 | — |
+| exp_014 | DROID-SLAM + FUnIE-GAN (Islam 2020) | NTNU MCLab (mclab_2) | 15528 | 0.672 | 1.449 | 0.028 | 1.01 | — |
+| exp_015 | DROID-SLAM + U-Shape Transformer (Peng 2023) | NTNU MCLab (mclab_1) | 15528 | 1.161 | 1.528 | 0.027 | 1.01 | — |
+| exp_015 | DROID-SLAM + U-Shape Transformer (Peng 2023) | NTNU MCLab (mclab_2) | 15528 | 1.161 | 1.528 | 0.027 | 1.01 | — |
+| exp_016 | DROID-SLAM + Semi-UIR (Huang CVPR 2023) | NTNU MCLab (mclab_1) | 15528 | 0.478 | 1.599 | 0.027 | 1.01 | — |
+| exp_016 | DROID-SLAM + Semi-UIR (Huang CVPR 2023) | NTNU MCLab (mclab_2) | 15528 | 0.478 | 1.599 | 0.027 | 1.01 | — |
+| exp_020 | DPVO | NTNU MCLab (mclab_1) | 15528 | 0.663 | 0.435 | 0.054 | — | — |
+| exp_020 | DPVO | NTNU MCLab (mclab_2) | 15528 | 0.663 | 0.435 | 0.054 | — | — |
+| exp_021 | DPVO + CLAHE (classical) | NTNU MCLab (mclab_1) | 15528 | 0.714 | 0.778 | 0.076 | — | — |
+| exp_021 | DPVO + CLAHE (classical) | NTNU MCLab (mclab_2) | 15528 | 0.714 | 0.778 | 0.076 | — | — |
+| exp_022 | DPVO + HE+Denoise (classical) | NTNU MCLab (mclab_1) | 15528 | 0.786 | 0.377 | 0.114 | — | — |
+| exp_022 | DPVO + HE+Denoise (classical) | NTNU MCLab (mclab_2) | 15528 | 0.786 | 0.377 | 0.114 | — | — |
+| exp_023 | DPVO + CLAHE+Sharpen (classical) | NTNU MCLab (mclab_1) | 15528 | 0.756 | 0.999 | 0.036 | — | — |
+| exp_023 | DPVO + CLAHE+Sharpen (classical) | NTNU MCLab (mclab_2) | 15528 | 0.756 | 0.999 | 0.036 | — | — |
+| exp_024 | DPVO + FUnIE-GAN (Islam 2020) | NTNU MCLab (mclab_1) | 15528 | 0.745 | 1.188 | 0.035 | — | — |
+| exp_024 | DPVO + FUnIE-GAN (Islam 2020) | NTNU MCLab (mclab_2) | 15528 | 0.745 | 1.188 | 0.035 | — | — |
+| exp_025 | DPVO + U-Shape Transformer (Peng 2023) | NTNU MCLab (mclab_1) | 15528 | 0.630 | 0.214 | 0.105 | — | — |
+| exp_025 | DPVO + U-Shape Transformer (Peng 2023) | NTNU MCLab (mclab_2) | 15528 | 0.630 | 0.214 | 0.105 | — | — |
+| exp_026 | DPVO + Semi-UIR (Huang CVPR 2023) | NTNU MCLab (mclab_1) | 15528 | 0.722 | 0.580 | 0.082 | — | — |
+| exp_026 | DPVO + Semi-UIR (Huang CVPR 2023) | NTNU MCLab (mclab_2) | 15528 | 0.722 | 0.580 | 0.082 | — | — |
 
 ## Trajectory Figures
 
@@ -191,6 +219,90 @@ Rule: when starting a new model, claim the next free block of 10 IDs and update 
 ![mclab_1](paper_assets/figures/exp_007d_mclab_1_trajectory.png)
 
 ![mclab_2](paper_assets/figures/exp_007d_mclab_2_trajectory.png)
+
+### exp_010: DROID-SLAM on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_010_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_010_mclab_2_trajectory.png)
+
+### exp_011: DROID-SLAM + CLAHE (classical) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_011_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_011_mclab_2_trajectory.png)
+
+### exp_012: DROID-SLAM + HE+Denoise (classical) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_012_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_012_mclab_2_trajectory.png)
+
+### exp_013: DROID-SLAM + CLAHE+Sharpen (classical) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_013_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_013_mclab_2_trajectory.png)
+
+### exp_014: DROID-SLAM + FUnIE-GAN (Islam 2020) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_014_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_014_mclab_2_trajectory.png)
+
+### exp_015: DROID-SLAM + U-Shape Transformer (Peng 2023) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_015_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_015_mclab_2_trajectory.png)
+
+### exp_016: DROID-SLAM + Semi-UIR (Huang CVPR 2023) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_016_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_016_mclab_2_trajectory.png)
+
+### exp_020: DPVO on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_020_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_020_mclab_2_trajectory.png)
+
+### exp_021: DPVO + CLAHE (classical) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_021_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_021_mclab_2_trajectory.png)
+
+### exp_022: DPVO + HE+Denoise (classical) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_022_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_022_mclab_2_trajectory.png)
+
+### exp_023: DPVO + CLAHE+Sharpen (classical) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_023_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_023_mclab_2_trajectory.png)
+
+### exp_024: DPVO + FUnIE-GAN (Islam 2020) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_024_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_024_mclab_2_trajectory.png)
+
+### exp_025: DPVO + U-Shape Transformer (Peng 2023) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_025_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_025_mclab_2_trajectory.png)
+
+### exp_026: DPVO + Semi-UIR (Huang CVPR 2023) on NTNU MCLab
+
+![mclab_1](paper_assets/figures/exp_026_mclab_1_trajectory.png)
+
+![mclab_2](paper_assets/figures/exp_026_mclab_2_trajectory.png)
 <!-- AUTO-GENERATED-END -->
 
 ---
