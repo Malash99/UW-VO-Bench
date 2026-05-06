@@ -49,12 +49,12 @@ Multiple Claude agents may run in parallel. Each model owns a 10-ID block; check
 
 | Priority | Model | Type | GitHub | IMU? | Setup | Status |
 |----------|-------|------|--------|------|-------|--------|
-| 1 | TartanVO | Learning VO | castacks/tartanvo | No | Easy (Python) | **DONE** |
-| 2 | DPVO | Learning VO | princeton-vl/DPVO | No | Medium (CUDA ext) | **ON HOLD — needs nvcc** |
-| 3 | DROID-SLAM | Learning SLAM | princeton-vl/DROID-SLAM | No | Medium (CUDA ext) | **ON HOLD — needs nvcc** |
-| 4 | LEAP-VO | Learning VO | chiaki530/leapvo | No | Medium (CUDA ext) | **ON HOLD — needs nvcc** |
-| 5 | DPV-SLAM++ | Learning SLAM | princeton-vl/DPV-SLAM | No | Same as DPVO | **ON HOLD — needs nvcc** |
-| 6 | MASt3R-SLAM | Foundation SLAM | rmurai0610/MASt3R-SLAM | No | Medium (CUDA ext) | **ON HOLD — needs nvcc + Py3.11** |
+| 1 | TartanVO | Learning VO | castacks/tartanvo | No | Easy (Python) | **DONE (exp_001–007d)** |
+| 2 | DPVO | Learning VO | princeton-vl/DPVO | No | Medium (CUDA ext) | **DONE (exp_020–026)** |
+| 3 | DROID-SLAM | Learning SLAM | princeton-vl/DROID-SLAM | No | Medium (CUDA ext) | **DONE (exp_010–016)** |
+| 4 | LEAP-VO | Learning VO | chiaki530/leapvo | No | Medium (CUDA ext) | **UNBLOCKED — sm_120 + nvcc 12.8 verified 2026-05-07** |
+| 5 | DPV-SLAM++ | Learning SLAM+IMU | princeton-vl/DPV-SLAM | Yes | Same as DPVO | **UNBLOCKED — same as above** |
+| 6 | MASt3R-SLAM | Foundation SLAM | rmurai0610/MASt3R-SLAM | No | Medium (CUDA ext) | **BLOCKED — Py3.11 required, host runs 3.13** |
 | 7 | ORB-SLAM3 | Classical SLAM | UZ-SLAMLab/ORB_SLAM3 | Yes | Docker (CPU-only) | **NEXT — via Docker** |
 | 8 | OpenVINS | Classical VIO | rpng/open_vins | Yes | Hard (ROS) | Pending |
 | 9 | ReAqROVIO | UW-specific VIO | ntnu-arl/reaqrovio | Yes | Hard (ROS) | **DONE (exp_005, used as GT source — ceiling reference)** |
@@ -401,7 +401,7 @@ pip install .
 
 ```
 # Core (shared across all models)
-torch>=2.0.0          # Using nightly cu128 for RTX 5060 Ti (sm_120)
+torch>=2.13.0.dev      # PyTorch nightly cu132 — required for RTX 5060 Ti sm_120 (Blackwell)
 torchvision>=0.15.0
 numpy>=1.24.0
 opencv-python>=4.8.0
@@ -419,8 +419,13 @@ cupy-cuda12x==14.0.1  # For PWC-Net correlation layer
 # DROID-SLAM: lietorch, custom CUDA kernels
 ```
 
-**RTX 5060 Ti Note:** Requires PyTorch nightly with CUDA 12.8 (sm_120 Blackwell).
-Stable PyTorch ≤2.9.x does NOT support this GPU.
+**RTX 5060 Ti / sm_120 Blackwell — toolchain (verified 2026-05-07):**
+- Driver: 591.86 (supports CUDA 13.1)
+- CUDA Toolkit: nvcc 12.8 + 13.2 both installed; `CUDA_PATH=v12.8` (active)
+- PyTorch: nightly `2.13.0.dev+cu132`, arch list includes `sm_120`
+- `lietorch`: imports + GPU SE3 ops execute on sm_120 (was the prior DPVO blocker)
+- DPVO + DROID-SLAM ran successfully (exp_010–016, exp_020–026)
+- Stable PyTorch ≤2.9.x does NOT support this GPU.
 
 ---
 
@@ -529,8 +534,8 @@ docker pull ghcr.io/urbste/orb_slam3:latest
 - Run on mclab_1+2 and TartanAir ocean
 
 ### Pending after ORB-SLAM3
-- LEAP-VO, DPV-SLAM++, MASt3R-SLAM — all blocked on nvcc (CUDA Toolkit not installed)
-- MASt3R-SLAM also needs Python 3.11 (we're on 3.13)
+- LEAP-VO, DPV-SLAM++ — **unblocked** (nvcc 12.8 + sm_120 + lietorch all verified 2026-05-07). Run when needed.
+- MASt3R-SLAM — still blocked on Python 3.11 (host runs 3.13). Would need a separate venv.
 - Stage 4: Agentic adaptive selection across all methods
 
 ---
@@ -538,20 +543,24 @@ docker pull ghcr.io/urbste/orb_slam3:latest
 ## Start Command (for new Claude sessions)
 
 "UW-VO-Bench project in `D:\Operation Younas\4 dinoVo\UW-VO-Bench\`.
-GitHub: https://github.com/Malash99/UW-VO-Bench (last commit: `7e86ab4`).
+GitHub: https://github.com/Malash99/UW-VO-Bench. **Active branch: `VIO`** (Stage VIO milestone).
 
-31 experiments completed. **Current best: DROID-SLAM + Semi-UIR (exp_016, mean ATE 0.478m).**
+36 experiments completed. **Current best: DROID-SLAM + Semi-UIR (exp_016, mean ATE 0.478m).**
 
-Three models benchmarked across raw + 6 enhancements each:
+Three mono-VO models benchmarked across raw + 6 enhancements each:
 - TartanVO (exp_001–007d): best 2.21m (HE+Denoise), baseline 2.22m (exp_003b)
 - DROID-SLAM (exp_010–016): best 0.478m (Semi-UIR), baseline 0.690m (exp_010)
 - DPVO (exp_020–026): best 0.630m (U-Shape), baseline 0.663m (exp_020)
 
-Sensor fusion attempted (exp_004a–e): Z-replacement helps mclab_1 (-34%), but barometer scale correction does not improve ATE — Umeyama absorbs global scale. Key finding documented.
+Stage 3 metric-scale recovery attempted (exp_030–034, exploratory):
+- Pressure-Z replacement: clean win on TartanVO mclab_1 (3.39m→2.07m), negative on DROID/DPVO (overwrites real data when baseline scale gap is small).
+- Cross-model fusion + EKF retries: documented, not yet promoted to paper assets.
 
-**NEXT: ORB-SLAM3 via Docker (classical baseline, mandatory for paper).**
-Read CLAUDE.md 'NEXT — ORB-SLAM3 via Docker' section for setup plan.
-Step 1: start Docker Desktop (launch from Start Menu).
+**Datasets:** `E:\NTNTU DATASET\` is the canonical home for ALL extracted underwater data (dumbbell, mclab_1, mclab_2). Resolved in code via `src.utils.paths.ntnu_data_root()` — never hardcode the path.
 
-Results tracked in `results/experiment_log.json` (31 entries).
+**GPU stack (verified 2026-05-07):** RTX 5060 Ti sm_120, driver 591.86, nvcc 12.8, PyTorch nightly cu132 with sm_120 in arch list, lietorch GPU works. Previous 'ON HOLD — needs nvcc' notes are stale. LEAP-VO and DPV-SLAM++ are unblocked. MASt3R-SLAM still blocked on Py3.11.
+
+**NEXT: Stage VIO** — benchmark VIO (visual-inertial) systems on MCLab × enhancement matrix, mirroring the Stage 1+2 mono-VO matrix. Tier-1 candidates: ORB-SLAM3 mono-inertial (Docker, CPU), VINS-Fusion (Docker, CPU), DM-VIO (native CUDA, now unblocked). Optional: SVIn2 (UW-domain), DPV-SLAM++ (newly unblocked, learning SLAM+IMU).
+
+Results tracked in `results/experiment_log.json` (36 entries).
 View: `python scripts/show_results.py --table`."
