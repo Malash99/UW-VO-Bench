@@ -23,6 +23,7 @@ results/*
 .vscode/
 .idea/
 *.swp
+.claude/
 
 # OS
 Thumbs.db
