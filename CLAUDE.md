@@ -41,7 +41,9 @@
 - Save logs, metrics, and plots for every experiment
 
 ### Rule 6: EXPERIMENT ID ALLOCATION (multi-agent safety)
-Multiple Claude agents may run in parallel. Each model owns a 10-ID block; check README "Experiment ID Allocation" table before claiming new IDs and update it in the same commit. Reserved blocks: 008–009 DPVO, 010–019 DROID-SLAM, 020–029 ORB-SLAM3. **Never overwrite an existing ID** — `generate_paper_assets.py` keys by ID and collisions silently corrupt paper tables.
+Multiple Claude agents may run in parallel. Each model owns a 10-ID block; check the README "Experiment ID Allocation" table before claiming new IDs and update it in the same commit. **Never overwrite an existing ID** — `generate_paper_assets.py` keys by ID and collisions silently corrupt paper tables.
+
+Currently reserved (see README for full table): 010–019 DROID-SLAM, 020–029 DPVO, 030–039 Stage 3 scale recovery, **040–049 ORB-SLAM3, 050–059 VINS-Fusion, 060–069 DM-VIO, 070–079 SVIn2, 080–089 DPV-SLAM++** (Stage VIO).
 
 ---
 

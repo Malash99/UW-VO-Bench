@@ -45,14 +45,19 @@ To prevent ID collisions when multiple Claude agents run experiments in parallel
 | exp_001          | TartanVO — TartanAir Ocean | done |
 | exp_002, exp_002b | TartanVO — NTNU Dumbbell   | done |
 | exp_003, exp_003b | TartanVO — NTNU MCLab (raw / UW calib) | done |
-| exp_004a–c       | TartanVO + Z-constraint / EKF (Stage 3) | done |
+| exp_004a–e       | TartanVO + Z-constraint / EKF / pressure scale (Stage 3) | done |
 | exp_005          | ReAqROVIO ceiling reference | done |
 | exp_006a–c       | TartanVO + classical enhancement (Stage 2) | done |
 | exp_007a, c, d   | TartanVO + learning enhancement (Stage 2) | done |
-| **exp_010–exp_019** | **DROID-SLAM** | in progress |
-| **exp_020–exp_029** | **DPVO** (concurrent agent) | in progress |
-| exp_030–exp_039  | Reserved for ORB-SLAM3 | pending |
-| exp_040+         | Future models (LEAP-VO, OpenVINS, SVIn2, …) | pending |
+| exp_010–exp_019  | DROID-SLAM | done (010–016 used) |
+| exp_020–exp_029  | DPVO | done (020–026 used) |
+| exp_030–exp_039  | Stage 3 metric scale recovery (pressure-Z, cross-model, EKF retry) | done (030–034 used) |
+| **exp_040–exp_049** | **ORB-SLAM3 mono-inertial** (Stage VIO — classical baseline) | **reserved — VIO branch** |
+| **exp_050–exp_059** | **VINS-Fusion mono+IMU** (Stage VIO — classical optimization) | **reserved — VIO branch** |
+| **exp_060–exp_069** | **DM-VIO** (Stage VIO — learning-aided) | **reserved — VIO branch** |
+| **exp_070–exp_079** | **SVIn2** (Stage VIO — UW-specific) | **reserved — VIO branch** |
+| **exp_080–exp_089** | **DPV-SLAM++** (Stage VIO — learning SLAM+IMU) | **reserved — VIO branch** |
+| exp_090+         | Future / Stage 4 (agentic adaptive selection) | pending |
 
 Rule: when starting a new model, claim the next free block of 10 IDs and update this table in the same commit. **Do not reuse or overwrite IDs already in `experiment_log.json`** — `generate_paper_assets.py` keys results by ID, so collisions silently corrupt paper tables.
 
