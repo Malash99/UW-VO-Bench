@@ -25,8 +25,9 @@ sys.path.insert(0, TARTANVO_DIR)
 from src.datasets.ntnu_bench import NTNUSequence
 from src.evaluation.metrics import compute_ate, compute_rpe, poses_to_positions, umeyama_alignment
 from src.utils.trajectory import plot_trajectory, quat_to_pose_matrix
+from src.utils.paths import ntnu_data_root
 
-NTNU_DATA = os.path.join(PROJECT_ROOT, "data", "ntnu", "dumbbell")
+NTNU_DATA = str(ntnu_data_root() / "dumbbell")
 RESULTS_DIR = os.path.join(PROJECT_ROOT, "results", "tartanvo_ntnu")
 
 

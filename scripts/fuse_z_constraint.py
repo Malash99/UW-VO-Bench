@@ -33,8 +33,9 @@ from scipy.spatial.transform import Rotation
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from src.evaluation.metrics import compute_ate, compute_rpe, poses_to_positions, umeyama_alignment
 from src.utils.trajectory import quat_to_pose_matrix
+from src.utils.paths import ntnu_data_root
 
-DATA_ROOT    = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/data/ntnu"
+DATA_ROOT    = str(ntnu_data_root())
 DEFAULT_PRED_ROOT = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/results/tartanvo_mclab_undistorted"
 DEFAULT_OUT_ROOT  = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/results/fusion_z"
 PRED_ROOT    = DEFAULT_PRED_ROOT  # legacy global, overridden by CLI

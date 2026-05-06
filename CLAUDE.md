@@ -72,9 +72,22 @@ Multiple Claude agents may run in parallel. Each model owns a 10-ID block; check
 - **Depth:** `depth_left/` (reference only, not used for monocular VO)
 - **Intrinsics:** fx=fy=320, cx=320, cy=240 (pinhole, no distortion)
 
+### Dataset Storage Convention (canonical)
+
+**All extracted underwater datasets — and any future extracted dataset — live under `E:\NTNTU DATASET\`.** Raw `.bag` sources also live there (under `subset-mclab/`). Scripts read this root from `configs/paths.yaml::ntnu_data_root` via `src.utils.paths.ntnu_data_root()` — **never hardcode the path**. Moving the data to a different drive is a one-line yaml edit; no scripts need changing.
+
+```
+E:\NTNTU DATASET\
+├── dumbbell\           # extracted Dumbbell images + GT + sensors
+├── mclab_1\            # extracted MCLab seq 1 images + GT + sensors + enhanced variants
+├── mclab_2\            # extracted MCLab seq 2 (same)
+├── subset-mclab\       # raw .bag files + ReAqROVIO baseline .tum (input to extraction)
+└── calibrations\       # Kalibr air + water intrinsics/extrinsics
+```
+
 ### NTNU Underwater — Dumbbell (real underwater, extracted)
 - **Raw source:** `D:/Operation Younas/0 Yonis Ops/younisOps/Dataset/Raw_Dataset/Dumbbell path/`
-- **Extracted to:** `data/ntnu/dumbbell/` (6058 PNG frames, timestamps, GT)
+- **Extracted to:** `E:\NTNTU DATASET\dumbbell\` (6058 PNG frames, timestamps, GT)
 - **Images:** 720x540 mono8 (grayscale), very dark, low texture
 - **GT:** `qualisys_ariel_odom_traj_8_id6.tum` — TUM format, 10595 poses at 50Hz
 - **Matched:** 4515 of 6058 images matched to GT within 50ms
@@ -82,8 +95,8 @@ Multiple Claude agents may run in parallel. Each model owns a 10-ID block; check
 - **Lighting issue:** Low external light + low onboard LED → poor feature extraction
 
 ### NTNU Underwater — MCLab Pool (real underwater, EXTRACTED)
-- **Download location:** `E:/NTNTU DATASET/`
-- **Extracted to:** `data/ntnu/mclab_1/` and `data/ntnu/mclab_2/`
+- **Download location:** `E:\NTNTU DATASET\subset-mclab\` (raw .bags + baseline .tum)
+- **Extracted to:** `E:\NTNTU DATASET\mclab_1\` and `E:\NTNTU DATASET\mclab_2\`
 - **Source:** HuggingFace `ntnu-arl/underwater-datasets` (subset-mclab)
 - **Status:** Downloaded (29 GB) + extracted to PNG
 - **Trajectories:**
@@ -301,12 +314,12 @@ UW-VO-Bench/
 **Dumbbell:** 6058 frames from 6 ROS bag CSVs → PNG files
 - Script: `scripts/extract_ntnu.py`
 - Source: CSV with raw bytes (`alphasense_driver_ros-cam0.csv`)
-- Output: `data/ntnu/dumbbell/images/*.png` + `timestamps.txt` + `groundtruth.tum`
+- Output: `E:\NTNTU DATASET\dumbbell\images\*.png` + `timestamps.txt` + `groundtruth.tum`
 
 **MCLab:** 15,528 frames from 2 ROS bags → PNG files
 - Script: `scripts/extract_ntnu_mclab.py`
 - Source: ROS bag files (`mclab_1.bag`, `mclab_2.bag`) via `rosbags` library
-- Output: `data/ntnu/mclab_{1,2}/images/*.png` + `timestamps.txt` + `groundtruth.tum`
+- Output: `E:\NTNTU DATASET\mclab_{1,2}\images\*.png` + `timestamps.txt` + `groundtruth.tum`
 
 ---
 

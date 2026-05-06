@@ -25,8 +25,11 @@ import sys
 from pathlib import Path
 from tqdm import tqdm
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from src.utils.paths import ntnu_data_root
+
 MCLAB_ROOT = "E:/NTNTU DATASET/subset-mclab"
-OUTPUT_ROOT = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/data/ntnu"
+OUTPUT_ROOT = str(ntnu_data_root())
 
 BAGS = {
     "mclab_1": {

@@ -1,7 +1,10 @@
 # Dataset paths - update these for your system
 tartanair_root: "D:/Operation Younas/4 dinoVo/Operation-710/data/tartanair"
 euroc_root: "D:/Operation Younas/4 dinoVo/Operation-710/data/euroc"
-# ntnu_root: "path/to/ntnu/underwater"  # TODO: download later
+
+# Canonical home for ALL extracted underwater datasets (and raw .bag sources).
+# Read in code via src.utils.paths.ntnu_data_root() — never hardcode this path.
+ntnu_data_root: "E:/NTNTU DATASET"
 
 # TartanAir camera intrinsics (default for all environments)
 tartanair_intrinsics:
