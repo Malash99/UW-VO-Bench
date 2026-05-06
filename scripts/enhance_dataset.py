@@ -1,8 +1,9 @@
 """
 Offline learning-based underwater image enhancement for Stage 2 benchmark.
 
-Reads frames from data/ntnu/<seq>/images/ and writes enhanced frames to
-data/ntnu/<seq>/images_<method>/, plus timing.json with per-frame ms.
+Reads frames from <ntnu_data_root>/<seq>/images/ and writes enhanced frames to
+<ntnu_data_root>/<seq>/images_<method>/, plus timing.json with per-frame ms.
+The data root resolves via configs/paths.yaml::ntnu_data_root.
 
 Methods (more added incrementally):
     funiegan        FUnIE-GAN (Islam 2020) — exp_007a
@@ -29,7 +30,10 @@ import torch.nn.functional as F
 from PIL import Image
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DATA_ROOT = PROJECT_ROOT / "data" / "ntnu"
+sys.path.insert(0, str(PROJECT_ROOT))
+from src.utils.paths import ntnu_data_root
+
+DATA_ROOT = ntnu_data_root()
 SEQUENCES = ["mclab_1", "mclab_2"]
 
 

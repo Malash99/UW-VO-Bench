@@ -13,7 +13,8 @@ class NTNUSequence:
     Loads a single NTNU underwater trajectory for benchmarking.
 
     Usage:
-        seq = NTNUSequence("data/ntnu/dumbbell")
+        from src.utils.paths import ntnu_data_root
+        seq = NTNUSequence(str(ntnu_data_root() / "dumbbell"))
         for i in range(len(seq)):
             img_path = seq.get_image_path(i)
         gt_poses = seq.get_gt_poses()
