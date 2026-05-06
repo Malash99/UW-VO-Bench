@@ -45,8 +45,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.evaluation.metrics import (compute_ate, trajectory_length,
                                      umeyama_alignment, umeyama_alignment_se3)
+from src.utils.paths import ntnu_data_root
 
-DATA_ROOT = ROOT / "data" / "ntnu"
+DATA_ROOT = ntnu_data_root()
 SEAWATER_RHO = 1025.0
 G = 9.81
 
