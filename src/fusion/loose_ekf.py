@@ -122,14 +122,42 @@ class LooseCoupledEKF:
         self.P = np.eye(15) * 0.01     # 15x15 covariance (orientation as 3-vec in error state)
         self._initialized = False
 
-    def initialize(self, p0: np.ndarray, q0: np.ndarray, v0: np.ndarray = None):
+    def initialize(self, p0: np.ndarray, q0: np.ndarray, v0: np.ndarray = None,
+                   ba0: np.ndarray = None, bg0: np.ndarray = None):
         self.x[:3]  = p0
         self.x[3:6] = v0 if v0 is not None else np.zeros(3)
         self.x[6:10] = quat_norm(q0)
-        self.x[10:13] = np.zeros(3)
-        self.x[13:16] = np.zeros(3)
+        self.x[10:13] = ba0 if ba0 is not None else np.zeros(3)
+        self.x[13:16] = bg0 if bg0 is not None else np.zeros(3)
         self.P = np.eye(15) * 0.01
         self._initialized = True
+
+    @staticmethod
+    def static_bias_estimate(accel_static: np.ndarray, gyro_static: np.ndarray,
+                             gravity_world: np.ndarray = None,
+                             R_world_imu: np.ndarray = None):
+        """Estimate accel/gyro biases from a stationary IMU window.
+
+        Args:
+            accel_static: (M, 3) accel samples in IMU frame (m/s^2)
+            gyro_static: (M, 3) gyro samples in IMU frame (rad/s)
+            gravity_world: world-frame gravity (default [0, 0, 9.81])
+            R_world_imu: (3, 3) world<-IMU rotation; if None, assume IMU is
+                gravity-aligned at rest (identity).
+
+        Returns: (ba, bg) each (3,)
+        """
+        if gravity_world is None:
+            gravity_world = np.array([0., 0., 9.81])
+        if R_world_imu is None:
+            R_world_imu = np.eye(3)
+        # When stationary, accel reads -gravity (in IMU frame, with bias):
+        #   accel_meas = R_imu_world @ (-gravity_world) + ba
+        # so ba = mean(accel_meas) + R_imu_world @ gravity_world
+        ba = accel_static.mean(axis=0) + R_world_imu.T @ gravity_world
+        # Gyro bias: just mean (no rotation needed)
+        bg = gyro_static.mean(axis=0)
+        return ba, bg
 
     # ── IMU propagation ──────────────────────────────────────
 
@@ -197,12 +225,17 @@ class LooseCoupledEKF:
 
     # ── VO measurement update ────────────────────────────────
 
-    def update_vo_absolute(self, p_vo: np.ndarray, q_vo: np.ndarray):
+    def update_vo_absolute(self, p_vo: np.ndarray, q_vo: np.ndarray,
+                           translation_only: bool = False):
         """
         Update with absolute position + orientation from VO.
 
         p_vo : (3,) position in world frame (from accumulated TartanVO poses)
         q_vo : (4,) quaternion [qx qy qz qw] in world frame
+        translation_only : if True, skip the orientation update (for cases
+            where VO rotation is more reliable than the EKF prior, or when
+            R_rot is hard to tune — e.g. monocular UW VO has good rotation
+            but the gyro/accel bias drift makes the IMU rotation prior weak).
         """
         if not self._initialized:
             return
@@ -223,6 +256,11 @@ class LooseCoupledEKF:
         # Joseph form covariance update
         I_KH = np.eye(15) - K_p @ H_p
         self.P = I_KH @ self.P @ I_KH.T + K_p @ R_meas_p @ K_p.T
+
+        if translation_only:
+            # Hard-snap orientation to VO (treat VO rotation as truth)
+            self.x[6:10] = quat_norm(q_vo)
+            return
 
         # ── Orientation update ────────────────────────────────
         H_r = np.zeros((3, 15))

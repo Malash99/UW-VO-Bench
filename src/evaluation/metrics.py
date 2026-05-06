@@ -57,26 +57,63 @@ def umeyama_alignment(pred_positions: np.ndarray, gt_positions: np.ndarray):
     return s, R, t, aligned
 
 
+def umeyama_alignment_se3(pred_positions: np.ndarray, gt_positions: np.ndarray):
+    """
+    SE(3) Umeyama alignment: find R, t (no scale) that minimize
+        ||gt - (R @ pred + t)||^2
+
+    Use this when scale is meaningful (e.g. after pressure-anchored scale recovery)
+    so the metric does not absorb scale errors. Returns the same shape as
+    umeyama_alignment() with s=1.0 hardcoded.
+    """
+    assert pred_positions.shape == gt_positions.shape
+    n = pred_positions.shape[0]
+
+    mu_pred = pred_positions.mean(axis=0)
+    mu_gt = gt_positions.mean(axis=0)
+
+    pred_c = pred_positions - mu_pred
+    gt_c = gt_positions - mu_gt
+
+    H = pred_c.T @ gt_c / n
+    U, S, Vt = np.linalg.svd(H)
+    d = np.linalg.det(Vt.T @ U.T)
+    D = np.diag([1, 1, d])
+    R = Vt.T @ D @ U.T
+
+    t = mu_gt - R @ mu_pred
+    aligned = pred_positions @ R.T + t
+
+    return 1.0, R, t, aligned
+
+
 def trajectory_length(positions: np.ndarray) -> float:
     """Compute total arc length of a trajectory (N, 3)."""
     return float(np.linalg.norm(np.diff(positions, axis=0), axis=1).sum())
 
 
-def compute_ate(pred_positions: np.ndarray, gt_positions: np.ndarray, align: bool = True):
+def compute_ate(pred_positions: np.ndarray, gt_positions: np.ndarray,
+                align: bool = True, scale_align: bool = True):
     """
     Compute Absolute Trajectory Error (ATE).
 
     Args:
         pred_positions: (N, 3) predicted positions
         gt_positions: (N, 3) ground truth positions
-        align: if True, apply Sim(3) Umeyama alignment first
+        align: if True, apply Umeyama alignment first
+        scale_align: if True (default), use Sim(3) (scale, R, t). If False, use SE(3)
+            (R, t only, scale fixed at 1.0). Pass False after metric-scale recovery
+            so the metric does not absorb residual scale errors.
 
     Returns:
         dict with rmse, mean, median, std, scale, relative_ate_pct, trajectory_length_m,
              aligned_positions
     """
     if align:
-        s, R, t, aligned = umeyama_alignment(pred_positions, gt_positions)
+        if scale_align:
+            s, R, t, aligned = umeyama_alignment(pred_positions, gt_positions)
+        else:
+            s, R, t, aligned = umeyama_alignment_se3(pred_positions, gt_positions)
     else:
         s = 1.0
         aligned = pred_positions

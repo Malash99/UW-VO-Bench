@@ -87,9 +87,12 @@ def relative_poses_from_absolute(poses_7: np.ndarray):
     return rels, mats
 
 
-def run_ekf(seq: str, R_pos: float, R_rot: float, out_dir: str) -> dict:
+def run_ekf(seq: str, R_pos: float, R_rot: float, out_dir: str,
+            translation_only: bool = False, static_bias: bool = False,
+            static_window_s: float = 1.0) -> dict:
     print(f"\n{'='*60}")
-    print(f"Loose EKF: {seq}  R_pos={R_pos}  R_rot={R_rot}")
+    print(f"Loose EKF: {seq}  R_pos={R_pos}  R_rot={R_rot}  "
+          f"trans_only={translation_only}  static_bias={static_bias}")
     print(f"{'='*60}")
 
     pred   = load_pred_poses(seq)
@@ -124,7 +127,24 @@ def run_ekf(seq: str, R_pos: float, R_rot: float, out_dir: str) -> dict:
     )
 
     q0 = pred[0, 3:7]  # qx qy qz qw
-    ekf.initialize(p0=pred[0, :3], q0=q0, v0=np.zeros(3))
+
+    # Optional: estimate accel/gyro bias from a stationary window before t0
+    ba0 = None; bg0 = None
+    if static_bias:
+        t0_img = img_ts[0]
+        mask = (imu_ts >= t0_img - static_window_s) & (imu_ts < t0_img)
+        if mask.sum() > 20:
+            accel_static = np.column_stack([imu_ax[mask], imu_ay[mask], imu_az[mask]])
+            gyro_static = np.column_stack([imu_wx[mask], imu_wy[mask], imu_wz[mask]])
+            ba0, bg0 = LooseCoupledEKF.static_bias_estimate(
+                accel_static, gyro_static,
+                gravity_world=np.array([0., 0., 9.81]),
+                R_world_imu=Rotation.from_quat(q0).as_matrix(),
+            )
+            print(f"  static bias init: ba={ba0}  bg={bg0}  (n={mask.sum()})")
+        else:
+            print(f"  static bias init: insufficient samples ({mask.sum()}) before t0; using zeros")
+    ekf.initialize(p0=pred[0, :3], q0=q0, v0=np.zeros(3), ba0=ba0, bg0=bg0)
 
     ekf_poses_7 = [pred[0].copy()]
 
@@ -167,7 +187,7 @@ def run_ekf(seq: str, R_pos: float, R_rot: float, out_dir: str) -> dict:
         next_frame = frame_idx + 1
         p_vo = pred[next_frame, :3]
         q_vo = pred[next_frame, 3:7]   # qx qy qz qw
-        ekf.update_vo_absolute(p_vo, q_vo)
+        ekf.update_vo_absolute(p_vo, q_vo, translation_only=translation_only)
 
         ekf_poses_7.append(ekf.pose_7)
 
@@ -269,15 +289,25 @@ def main():
                         help="VO position measurement noise std (m)")
     parser.add_argument("--R_rot", type=float, default=0.02,
                         help="VO rotation measurement noise std (rad)")
+    parser.add_argument("--no-rotation-update", action="store_true",
+                        help="exp_034 fix: skip orientation update (VO rotation hard-snap), "
+                             "test the hypothesis that monocular VO rotation is more reliable "
+                             "than EKF prior on this dataset")
+    parser.add_argument("--static-bias-init", action="store_true",
+                        help="exp_034 fix: estimate accel/gyro bias from 1s of stationary "
+                             "IMU samples before first frame")
+    parser.add_argument("--out-dir", default=OUT_ROOT)
     args = parser.parse_args()
 
     seqs = ["mclab_1", "mclab_2"] if args.seq == "all" else [args.seq]
-    out_dir = OUT_ROOT
+    out_dir = args.out_dir
     os.makedirs(out_dir, exist_ok=True)
 
     all_results = []
     for seq in seqs:
-        all_results.append(run_ekf(seq, args.R_pos, args.R_rot, out_dir))
+        all_results.append(run_ekf(seq, args.R_pos, args.R_rot, out_dir,
+                                   translation_only=args.no_rotation_update,
+                                   static_bias=args.static_bias_init))
 
     print(f"\n{'='*60}")
     print("Summary — Loose EKF")
