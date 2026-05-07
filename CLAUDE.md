@@ -99,6 +99,22 @@ E:\NTNTU DATASET\
 ### NTNU Underwater — MCLab Pool (real underwater, EXTRACTED)
 - **Download location:** `E:\NTNTU DATASET\subset-mclab\` (raw .bags + baseline .tum)
 - **Extracted to:** `E:\NTNTU DATASET\mclab_1\` and `E:\NTNTU DATASET\mclab_2\`
+
+#### Per-camera extraction state (verified 2026-05-07)
+
+| Camera | Calibration | Topic | Extracted? | Where |
+|---|---|---|---|---|
+| **cam0** (front, stereo-left) | air + water | `/alphasense_driver_ros/cam0` | **YES** (mono8 PNG) | `E:\NTNTU DATASET\<seq>\images\*.png` (used for ALL benchmarking) |
+| **cam1** (front, stereo-right) | air + water | `/alphasense_driver_ros/cam1` | NO | still inside `.bag` on `E:\NTNTU DATASET\subset-mclab\<seq>\<seq>.bag`. Needed only for stereo-inertial fallback if mono-inertial fails. ~30 min extract via `scripts/extract_ntnu_mclab.py` (modify `CAMERA_TOPIC`). |
+| **cam2** (top) | air only | — | NO | same .bag |
+| **cam3** (right) | air only | — | NO | same .bag |
+| **cam4** (left) | air only | — | NO | same .bag |
+
+Pre-computed enhancement variants of cam0 also live alongside `images/`:
+- `images_funiegan/`, `images_semiuir/`, `images_ushape/` — pre-applied learning enhancement (Stage 2)
+- Classical enhancements (CLAHE, HE+denoise, CLAHE+sharpen) are applied at run-time in each VO/VIO wrapper, NOT pre-materialized (saves disk).
+
+**Sensor data alongside cam0 (already extracted):** `imu_alphasense.csv` (200 Hz), `imu_pixhawk.csv` (50 Hz), `barometer.csv`, `rangefinder.csv`, `groundtruth.tum`.
 - **Source:** HuggingFace `ntnu-arl/underwater-datasets` (subset-mclab)
 - **Status:** Downloaded (29 GB) + extracted to PNG
 - **Trajectories:**
