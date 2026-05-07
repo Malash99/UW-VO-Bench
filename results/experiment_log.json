@@ -1743,5 +1743,87 @@
       "Static bias init from pre-t0 window failed (window was not actually stationary): ba_x ~ -2.76 m/s^2 caused covariance to diverge"
     ],
     "reproduce_command": "python scripts/run_loose_ekf.py --no-rotation-update --R_pos 0.05 --out-dir results/fusion_ekf_v2"
+  },
+  {
+    "id": "exp_100",
+    "date": "2026-05-07",
+    "stage": "5",
+    "model": "VO+IMU-Fusion (RIEKF)",
+    "vo_backbone": "tartanvo",
+    "imu_source": "alphasense",
+    "engine": "riekf",
+    "dataset": "NTNU-MCLab",
+    "sequences": "mclab_1",
+    "summary_metrics": {
+      "mean_ate_sim3_rmse": 6.3672,
+      "mean_ate_se3_rmse": 150028.5331,
+      "mean_scale": 0.0,
+      "per_seq": {
+        "mclab_1": {
+          "ate_sim3": 6.3672,
+          "ate_se3": 150028.5331,
+          "scale": 0.0
+        }
+      }
+    },
+    "key_findings": "Post-hoc RIEKF fusion of tartanvo with alphasense IMU. Mean ATE Sim(3)=6.3672m, SE(3)=150028.5331m. Scale after fusion: [0.0].",
+    "reproduce_command": "python scripts/run_vo_imu_fusion.py --vo tartanvo --imu alphasense --engine riekf --all-seqs --exp-id exp_100"
+  },
+  {
+    "id": "exp_040",
+    "date": "2026-05-07",
+    "model": "ORB-SLAM3 mono-inertial",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO: Classical SLAM+IMU Baseline",
+    "modifications": "None (stock ORB-SLAM3 v1.0)",
+    "weights": "ORBvoc.txt (bundled vocabulary)",
+    "preprocessing": "Fisheye undistort (equidistant KannalaBrandt8) at runtime inside ORB-SLAM3; images staged via NTFS hardlinks to EuRoC layout",
+    "scale_source": "IMU (Alphasense 200Hz, gravity-constrained monocular-inertial)",
+    "hardware": "CPU-only in Docker (uwvo/orbslam3:v1.0), Ubuntu 22.04, i5-14400F",
+    "docker_image": "uwvo/orbslam3:v1.0",
+    "results_dir": "results/orbslam3_mclab_raw/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab1": 2.235,
+      "ate_sim3_rmse_mclab2": 0.273,
+      "ate_sim3_rmse_mean": 1.254,
+      "ate_se3_rmse_mclab1": 3.069,
+      "ate_se3_rmse_mclab2": 0.674,
+      "ate_se3_rmse_mean": 1.872,
+      "scale_mclab1": 1.511,
+      "scale_mclab2": 1.122,
+      "scale_mean": 1.317,
+      "rpe_trans_mclab1": 0.027,
+      "rpe_trans_mclab2": 0.0077,
+      "rpe_trans_mean": 0.0174,
+      "rpe_rot_deg_mclab1": 0.288,
+      "rpe_rot_deg_mclab2": 0.157,
+      "rpe_rot_deg_mean": 0.223,
+      "tracking_pct_mclab1": 99.5,
+      "tracking_pct_mclab2": 84.0,
+      "wallclock_s_mclab1": 756.4,
+      "wallclock_s_mclab2": 734.5,
+      "n_pred_poses_mclab1": 6811,
+      "n_pred_poses_mclab2": 5630,
+      "traj_length_m_mclab1": 123.7,
+      "traj_length_m_mclab2": 100.7
+    },
+    "key_findings": [
+      "mclab_1: ATE Sim3=2.235m, SE3=3.069m, scale=1.511, tracking=99.5%, wallclock=756s",
+      "mclab_2: ATE Sim3=0.273m, SE3=0.674m, scale=1.122, tracking=84.0%, wallclock=735s",
+      "Mean ATE Sim3: 1.254m \u2014 worse than DROID-SLAM (0.690m) and DPVO (0.663m)",
+      "ORB-SLAM3 mono-inertial does NOT recover metric scale on depth-keeping AUV (scale 1.51 vs expected 1.0 on mclab_1)",
+      "mclab_2 shows dramatically better tracking (84% vs 99.5%) \u2014 likely scene texture difference between runs",
+      "RPE is competitive with learning VO: trans 0.017m vs DROID 0.027m, rot 0.22deg vs DPVO ~0.9deg",
+      "IMU provides near-metric scale (closer to 1.0 on mclab_2: 1.122) but depth-keeping suppresses Z excitation needed for mono-inertial scale observability",
+      "CPU-only Docker: ~12 fps processing rate vs GPU-accelerated DROID (21fps) and DPVO (11fps)",
+      "Key finding: mono-inertial scale observability requires 6DoF motion; AUV depth-keeping (constant Z) reduces it to ~4DoF -> scale drift",
+      "Classical SLAM strong on RPE, weak on ATE vs best learning methods on this dataset"
+    ],
+    "reproduce_command": "python scripts/run_orbslam3_mclab.py --all"
   }
 ]

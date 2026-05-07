@@ -470,9 +470,9 @@ Before setting up each model:
 
 ---
 
-## Current Status (updated 2026-05-02)
+## Current Status (updated 2026-05-07)
 
-### COMPLETED experiments (31 in `results/experiment_log.json`)
+### COMPLETED experiments (38 in `results/experiment_log.json`)
 
 **Stage 1 — Raw Benchmark:**
 - exp_001 — TartanVO on 12 TartanAir Ocean trajectories (mean ATE 1.04m, scale 1.0)
@@ -517,7 +517,10 @@ Before setting up each model:
 - exp_025 — DPVO + U-Shape (mean ATE 0.630m)
 - exp_026 — DPVO + Semi-UIR (mean ATE 0.722m)
 
-### Cross-model leaderboard (mean mclab_1+2 ATE, best variant per model)
+**Stage VIO — ORB-SLAM3 mono-inertial (Classical SLAM+IMU):**
+- exp_040 — **ORB-SLAM3 mono-inertial raw** on MCLab (mclab_1 Sim3 2.235m, mclab_2 Sim3 0.273m, mean 1.254m). Scale 1.511/1.122. IMU does NOT fix scale on depth-keeping AUV. **CANONICAL ORB-SLAM3 BASELINE.**
+
+### Cross-model leaderboard (mean mclab_1+2 ATE Sim3, best variant per model)
 
 | Method | mclab_1 | mclab_2 | Mean | Exp |
 |---|---|---|---|---|
@@ -525,6 +528,7 @@ Before setting up each model:
 | DPVO + U-Shape | 0.791 | 0.469 | 0.630 | exp_025 |
 | DROID-SLAM raw | 0.954 | 0.425 | 0.690 | exp_010 |
 | DPVO raw | 0.791 | 0.534 | 0.663 | exp_020 |
+| ORB-SLAM3 mono-inertial raw | 2.235 | 0.273 | 1.254 | exp_040 |
 | TartanVO + HE+Denoise | ~2.2 | ~1.9 | 2.21 | exp_006b |
 | ReAqROVIO (VIO ceiling) | 0.000 | 0.000 | 0.000 | exp_005 |
 
@@ -543,26 +547,31 @@ Root causes:
 
 Script: `scripts/dynamic_scale_correction.py` — results in `results/scale_corrected/`
 
-### NEXT — ORB-SLAM3 via Docker (Model 7, mandatory classical baseline)
+### ORB-SLAM3 mono-inertial — DONE (exp_040, 2026-05-07)
 
-ORB-SLAM3 is required for the paper: learning VO vs classical SLAM comparison. Pure C++, no GPU needed, runs CPU-only in Docker.
+**Results:**
+| Seq | ATE Sim3 | ATE SE3 | Scale | Tracking | Wallclock |
+|---|---|---|---|---|---|
+| mclab_1 | 2.235m | 3.069m | 1.511 | 99.5% | 756s |
+| mclab_2 | 0.273m | 0.674m | 1.122 | 84.0% | 735s |
+| **Mean** | **1.254m** | **1.872m** | **1.317** | — | — |
 
+**Key finding:** Mono-inertial does NOT recover metric scale reliably on depth-keeping AUV. MCLab AUV holds constant Z; 6DoF IMU excitation needed for scale observability is absent → scale drift (mclab_1 scale=1.51). Compare: DROID-SLAM via loop closure achieves scale=1.19.
+
+**Setup:** `uwvo/orbslam3:v1.0` (Ubuntu 22.04, Pangolin v0.6, KannalaBrandt8 UW config). Images staged via NTFS hardlinks (EuRoC layout). Custom `/usr/local/bin/with-xvfb` replaces `xvfb-run` (which hangs in containers on SIGUSR1).
+
+**NEXT: ORB-SLAM3 enhancement matrix (exp_041–046)**
 ```bash
-# 1. Start Docker Desktop (user action — launch from Start Menu)
-# 2. Pull image
-docker pull ghcr.io/urbste/orb_slam3:latest
-# 3. Write MCLab YAML config + wrapper script
-# 4. Full run on mclab_1+2 -> exp_030/031 (or check experiment ID table)
+python scripts/run_orbslam3_mclab.py --all --images-subdir images_clahe
+python scripts/run_orbslam3_mclab.py --all --images-subdir images_hedenoise
+python scripts/run_orbslam3_mclab.py --all --images-subdir images_clahesharpen
+python scripts/run_orbslam3_mclab.py --all --images-subdir images_funiegan
+python scripts/run_orbslam3_mclab.py --all --images-subdir images_ushape
+python scripts/run_orbslam3_mclab.py --all --images-subdir images_semiuir
 ```
+After matrix: VINS-Fusion (Docker, CPU-only), then DM-VIO.
 
-**Pending tasks:**
-- Start Docker Desktop
-- Find/build working ORB-SLAM3 Docker image
-- Write MCLab YAML config (UW intrinsics + ORB params)
-- Write `scripts/run_orbslam3_mclab.py` wrapper
-- Run on mclab_1+2 and TartanAir ocean
-
-### Pending after ORB-SLAM3
+### Pending
 - LEAP-VO, DPV-SLAM++ — **unblocked** (nvcc 12.8 + sm_120 + lietorch all verified 2026-05-07). Run when needed.
 - MASt3R-SLAM — still blocked on Python 3.11 (host runs 3.13). Would need a separate venv.
 - Stage 4: Agentic adaptive selection across all methods
@@ -574,22 +583,22 @@ docker pull ghcr.io/urbste/orb_slam3:latest
 "UW-VO-Bench project in `D:\Operation Younas\4 dinoVo\UW-VO-Bench\`.
 GitHub: https://github.com/Malash99/UW-VO-Bench. **Active branch: `VIO`** (Stage VIO milestone).
 
-36 experiments completed. **Current best: DROID-SLAM + Semi-UIR (exp_016, mean ATE 0.478m).**
+38 experiments completed. **Current best: DROID-SLAM + Semi-UIR (exp_016, mean ATE 0.478m).**
 
-Three mono-VO models benchmarked across raw + 6 enhancements each:
+Mono-VO models benchmarked (Stage 1+2, raw + 6 enhancements each):
 - TartanVO (exp_001–007d): best 2.21m (HE+Denoise), baseline 2.22m (exp_003b)
 - DROID-SLAM (exp_010–016): best 0.478m (Semi-UIR), baseline 0.690m (exp_010)
 - DPVO (exp_020–026): best 0.630m (U-Shape), baseline 0.663m (exp_020)
 
-Stage 3 metric-scale recovery attempted (exp_030–034, exploratory):
-- Pressure-Z replacement: clean win on TartanVO mclab_1 (3.39m→2.07m), negative on DROID/DPVO (overwrites real data when baseline scale gap is small).
-- Cross-model fusion + EKF retries: documented, not yet promoted to paper assets.
+VIO systems benchmarked (Stage VIO, exp_040+):
+- ORB-SLAM3 mono-inertial (exp_040): mean ATE Sim3=1.254m, scale 1.317 — IMU does NOT fix scale on depth-keeping AUV. CANONICAL classical baseline.
 
 **Datasets:** `E:\NTNTU DATASET\` is the canonical home for ALL extracted underwater data (dumbbell, mclab_1, mclab_2). Resolved in code via `src.utils.paths.ntnu_data_root()` — never hardcode the path.
 
-**GPU stack (verified 2026-05-07):** RTX 5060 Ti sm_120, driver 591.86, nvcc 12.8, PyTorch nightly cu132 with sm_120 in arch list, lietorch GPU works. Previous 'ON HOLD — needs nvcc' notes are stale. LEAP-VO and DPV-SLAM++ are unblocked. MASt3R-SLAM still blocked on Py3.11.
+**GPU stack (verified 2026-05-07):** RTX 5060 Ti sm_120, driver 591.86, nvcc 12.8, PyTorch nightly cu132 with sm_120 in arch list, lietorch GPU works.
 
-**NEXT: Stage VIO** — benchmark VIO (visual-inertial) systems on MCLab × enhancement matrix, mirroring the Stage 1+2 mono-VO matrix. Tier-1 candidates: ORB-SLAM3 mono-inertial (Docker, CPU), VINS-Fusion (Docker, CPU), DM-VIO (native CUDA, now unblocked). Optional: SVIn2 (UW-domain), DPV-SLAM++ (newly unblocked, learning SLAM+IMU).
+**NEXT: ORB-SLAM3 enhancement matrix (exp_041–046)**, then VINS-Fusion Docker build.
+`python scripts/run_orbslam3_mclab.py --all --images-subdir images_clahe` (repeat for each of 6 enhancements)
 
-Results tracked in `results/experiment_log.json` (36 entries).
+Results tracked in `results/experiment_log.json` (38 entries).
 View: `python scripts/show_results.py --table`."
