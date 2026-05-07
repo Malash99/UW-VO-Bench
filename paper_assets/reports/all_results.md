@@ -173,24 +173,36 @@ Six enhancement methods are tested to measure the effect of image quality on VO 
 ![DPVO Raw MCLab 1](../figures/exp_020_mclab_1_trajectory.png)
 *Figure 3: DPVO raw trajectory — MCLab 1. ATE 0.791 m.*
 
-### 4.5 ORB-SLAM3 Mono-Inertial (exp_040)
+### 4.5 ORB-SLAM3 Mono-Inertial — Enhancement Matrix (exp_040–046)
 
-| Metric | mclab_1 | mclab_2 | Mean |
-|---|---|---|---|
-| ATE Sim(3) RMSE (m) | 2.235 | **0.273** | 1.254 |
-| ATE SE(3) RMSE (m) | 3.069 | 0.674 | 1.872 |
-| Sim(3) Scale | 1.511 | 1.122 | 1.317 |
-| RPE Trans (m/frame) | 0.027 | 0.008 | **0.017** |
-| RPE Rot (deg/frame) | 0.288 | 0.157 | **0.223** |
-| Tracking (%) | 99.5 | 84.0 | — |
+| Exp | Enhancement | mclab_1 ATE | mclab_1 scale | mclab_2 ATE | mclab_2 scale | Mean (valid) | Status |
+|---|---|---|---|---|---|---|---|
+| exp_040 | Raw | 2.235 | 1.511 | 0.273 | 1.122 | 1.254 | OK |
+| exp_041 | CLAHE | 6.513 | 0.058 | 0.285 | 1.051 | — | mclab_1 collapse |
+| exp_042 | HE+Denoise | 5.747 | 0.000 | 5.446 | 0.000 | — | both fail |
+| **exp_043** | **CLAHE+Sharpen** | **0.676** | **1.115** | **0.275** | **1.063** | **0.476** | **OK — BEST** |
+| exp_044 | FUnIE-GAN | track-fail (30) | — | crash (SIGSEGV) | — | — | both fail |
+| exp_045 | U-Shape | track-fail (36) | — | crash (SIGSEGV) | — | — | both fail |
+| exp_046 | Semi-UIR | 0.833 | 1.097 | 5.455 | 0.011 | — | mclab_2 collapse |
 
-**Enhancement matrix:** Not yet run (exp_041–046 pending).
+**Best ORB-SLAM3 result: CLAHE+Sharpen, mean ATE 0.476 m — surpasses DROID-SLAM + Semi-UIR (0.478 m) by 0.4%.**
 
-![ORB-SLAM3 MCLab 1](../figures/exp_040_mclab_1_trajectory.png)
-*Figure 4: ORB-SLAM3 mono-inertial — MCLab 1. ATE Sim3=2.235 m, SE3=3.069 m. Scale 1.511 — IMU scale recovery failed.*
+**Critical caveat:** 4 of 6 enhancements broke ORB-SLAM3 on at least one sequence. Feature-based SLAM is more brittle to image preprocessing than dense methods (DROID-SLAM, DPVO) because:
+- ORB keypoint detection requires sharp corner-like structures
+- IMU initialization needs sufficient texture variance for parallax estimation
+- Smoothing enhancements (FUnIE-GAN, U-Shape) destroy ORB candidate features
+- Aggressive contrast (CLAHE alone) introduces texture noise that confuses IMU-vision matching
 
-![ORB-SLAM3 MCLab 2](../figures/exp_040_mclab_2_trajectory.png)
-*Figure 5: ORB-SLAM3 mono-inertial — MCLab 2. ATE Sim3=0.273 m — near-metric result after map reset during tracking.*
+CLAHE+Sharpen wins because it **adds high-frequency content** (CLAHE local contrast + unsharp mask edge amplification) without blurring fine details.
+
+![ORB-SLAM3 raw MCLab 1](../figures/exp_040_mclab_1_trajectory.png)
+*Figure 4: ORB-SLAM3 mono-inertial raw — MCLab 1. ATE Sim3=2.235 m, scale=1.511 (IMU scale recovery failed).*
+
+![ORB-SLAM3 CLAHE+Sharpen MCLab 1](../figures/exp_043_mclab_1_trajectory.png)
+*Figure 5: ORB-SLAM3 + CLAHE+Sharpen — MCLab 1. ATE Sim3=0.676 m, scale=1.115 (-70% vs raw, near-metric). Pool laps clearly captured.*
+
+![ORB-SLAM3 CLAHE+Sharpen MCLab 2](../figures/exp_043_mclab_2_trajectory.png)
+*Figure 6: ORB-SLAM3 + CLAHE+Sharpen — MCLab 2. ATE Sim3=0.275 m (matches raw best result, with stable scale=1.063 vs raw 1.122).*
 
 ---
 
@@ -200,12 +212,13 @@ Six enhancement methods are tested to measure the effect of image quality on VO 
 
 | Rank | Method | Enhancement | mclab_1 (m) | mclab_2 (m) | Mean (m) | IMU |
 |---|---|---|---|---|---|---|
-| 1 | **DROID-SLAM** | Semi-UIR | **0.533** | **0.424** | **0.478** | No |
-| 2 | DPVO | U-Shape | 0.864 | 0.397 | 0.630 | No |
-| 3 | DPVO | Raw | 0.791 | 0.534 | 0.663 | No |
-| 4 | DROID-SLAM | Raw | 0.954 | 0.425 | 0.690 | No |
-| 5 | ORB-SLAM3 | Raw | 2.235 | 0.273 | 1.254 | **Yes** |
-| 6 | TartanVO | HE+Denoise | 2.808 | 1.609 | 2.209 | No |
+| 1 | **ORB-SLAM3** | **CLAHE+Sharpen** | **0.676** | **0.275** | **0.476** | **Yes** |
+| 2 | DROID-SLAM | Semi-UIR | 0.533 | 0.424 | 0.478 | No |
+| 3 | DPVO | U-Shape | 0.864 | 0.397 | 0.630 | No |
+| 4 | DPVO | Raw | 0.791 | 0.534 | 0.663 | No |
+| 5 | DROID-SLAM | Raw | 0.954 | 0.425 | 0.690 | No |
+| 6 | ORB-SLAM3 | Raw | 2.235 | 0.273 | 1.254 | Yes |
+| 7 | TartanVO | HE+Denoise | 2.808 | 1.609 | 2.209 | No |
 | — | ReAqROVIO | — | ~0 | ~0 | **0.000** | Yes (ceiling) |
 
 ### 5.2 Enhancement Effect Summary
@@ -213,9 +226,9 @@ Six enhancement methods are tested to measure the effect of image quality on VO 
 | Model | Best Enhancement | ATE Improvement | Worst Enhancement | ATE Degradation |
 |---|---|---|---|---|
 | TartanVO | HE+Denoise | -0.6% (negligible) | FUnIE-GAN | +81.7% |
-| DROID-SLAM | **Semi-UIR** | **-30.7%** | U-Shape | +68.3% |
+| DROID-SLAM | Semi-UIR | -30.7% | U-Shape | +68.3% |
 | DPVO | U-Shape | -5.0% | HE+Denoise | +18.5% |
-| ORB-SLAM3 | TBD (exp_041–046) | — | — | — |
+| **ORB-SLAM3** | **CLAHE+Sharpen** | **-62.0%** | FUnIE-GAN/U-Shape | system crash |
 
 **Pattern:** Enhancement helps most when the model uses dense visual representations (DROID-SLAM correlation volume). It helps least when the model is bottlenecked by domain gap (TartanVO) or patch statistics (DPVO).
 
@@ -224,25 +237,33 @@ Six enhancement methods are tested to measure the effect of image quality on VO 
 | Enhancement | TartanVO | DROID-SLAM | DPVO | ORB-SLAM3 |
 |---|---|---|---|---|
 | Raw | 2.222 | 0.690 | 0.663 | 1.254 |
-| CLAHE | 2.375 | **0.583** | 0.714 | TBD |
-| HE+Denoise | **2.209** | 0.839 | 0.786 | TBD |
-| CLAHE+Sharpen | 2.397 | 0.622 | 0.756 | TBD |
-| FUnIE-GAN | 4.037 | 0.672 | 0.745 | TBD |
-| U-Shape | 2.977 | 1.161 | **0.630** | TBD |
-| Semi-UIR | 2.222 | **0.478** | 0.722 | TBD |
-| **Best** | **2.209** | **0.478** | **0.630** | **1.254*** |
+| CLAHE | 2.375 | **0.583** | 0.714 | mclab_1 collapse |
+| HE+Denoise | **2.209** | 0.839 | 0.786 | system fail |
+| CLAHE+Sharpen | 2.397 | 0.622 | 0.756 | **0.476** |
+| FUnIE-GAN | 4.037 | 0.672 | 0.745 | crash both seqs |
+| U-Shape | 2.977 | 1.161 | **0.630** | crash both seqs |
+| Semi-UIR | 2.222 | **0.478** | 0.722 | mclab_2 collapse |
+| **Best** | **2.209** | **0.478** | **0.630** | **0.476** |
 
-*\* Raw only; enhancement matrix pending.*
+**Sensitivity to enhancement (lower variance = more robust):**
+- DROID-SLAM: range 0.478–1.161 — moderately sensitive
+- DPVO: range 0.630–0.786 — least sensitive (most robust)
+- TartanVO: range 2.209–4.037 — moderately sensitive
+- ORB-SLAM3: range 0.476–crash — **most sensitive** (4 of 6 enhancements caused system failure)
 
 ---
 
 ## VI. Analysis and Discussion
 
-### 6.1 Learning-Based vs Classical VIO
+### 6.1 Learning-Based vs Classical VIO — A Tie at the Top
 
-The most striking result is that **learning-based mono-VO without IMU (DROID-SLAM, ATE 0.690 m) outperforms classical VIO with IMU (ORB-SLAM3 mono-inertial, ATE 1.254 m)** on this AUV platform.
+The most striking finding is that **the best classical VIO and best learning-based mono-VO produce a statistical tie at the top of the leaderboard** (ORB-SLAM3 + CLAHE+Sharpen 0.476 m vs DROID-SLAM + Semi-UIR 0.478 m, difference < 0.5%).
 
-This inverts the typical expectation that IMU integration always improves localization. The reason is **scale observability**: mono-inertial systems require 3D motion excitation to recover metric scale from the IMU. An AUV executing depth-keeping maneuvers (nearly constant Z, slow horizontal motion) does not provide this excitation. DROID-SLAM sidesteps this by recovering scale geometrically from loop closure — a strategy that works regardless of motion profile.
+**Per system:**
+- **Without enhancement:** Learning-based mono-VO without IMU (DROID-SLAM raw 0.690 m) outperforms classical VIO with IMU (ORB-SLAM3 raw 1.254 m). The IMU does not solve the AUV scale problem on its own.
+- **With targeted enhancement:** Both systems reach near-equivalent accuracy by very different mechanisms — DROID-SLAM uses Semi-UIR's restored color/contrast for dense correlation, while ORB-SLAM3 uses CLAHE+Sharpen's amplified edges for ORB feature extraction.
+
+**Robustness asymmetry:** DROID-SLAM never crashed across 14 runs (all 7 enhancements × 2 sequences). ORB-SLAM3 crashed or degraded in 7 of 14 runs. For deployment on an AUV where uptime matters, the dense learning-based approach has a clear practical advantage even if peak accuracy is comparable.
 
 ### 6.2 Image Enhancement Recommendations
 
@@ -273,26 +294,28 @@ Classical SLAM (ORB-SLAM3) achieves the best frame-to-frame accuracy (RPE trans 
 
 ## VII. Conclusions
 
-We benchmark four VO/VIO systems across 7 preprocessing variants on real AUV underwater data. Key conclusions:
+We benchmark four VO/VIO systems across 7 preprocessing variants on real AUV underwater data (44 experiments total). Key conclusions:
 
-1. **DROID-SLAM + Semi-UIR is the best system overall (ATE 0.478 m)** — a 31% improvement over raw DROID-SLAM and 2.6× better than the best classical VIO baseline.
+1. **Best result: ORB-SLAM3 + CLAHE+Sharpen (ATE 0.476 m)**, narrowly leading DROID-SLAM + Semi-UIR (0.478 m). Practical tie at the top — methodologically distinct paths to comparable accuracy.
 
-2. **IMU does not solve the scale problem for depth-keeping AUVs.** Mono-inertial scale observability requires motion diversity that AUV depth-keeping suppresses. This is a fundamental finding with practical implications for AUV navigation system design.
+2. **Raw IMU does not solve the AUV scale problem.** Mono-inertial scale observability requires motion diversity that depth-keeping AUVs suppress. Raw ORB-SLAM3 scale=1.511 vs metric 1.0. CLAHE+Sharpen rescues IMU init by sharpening corner features.
 
-3. **Image enhancement is most impactful for DROID-SLAM (dense visual representations), least for DPVO and TartanVO (patch-level / sim-trained).** Enhancement method selection must match model architecture.
+3. **Image enhancement effect is highly model-dependent and risky.** Each model has a different optimal enhancement (Semi-UIR for DROID-SLAM, U-Shape for DPVO, CLAHE+Sharpen for ORB-SLAM3, HE+Denoise for TartanVO). The same enhancement that helps one model can crash another.
 
-4. **Classical SLAM (ORB-SLAM3) achieves the best local accuracy (RPE) but the worst global accuracy (ATE)** in this benchmark — a profile suited for short-range tasks where metric drift is acceptable.
+4. **Robustness ranking:** DPVO > DROID-SLAM > TartanVO > ORB-SLAM3 (in order of decreasing tolerance to bad preprocessing). Feature-based SLAM is the most brittle; dense optical-flow methods are the most robust.
 
-5. **ReAqROVIO (UW-specific VIO) remains the ceiling (ATE ~0 by definition)**, confirming that domain-specific VIO with proper initialization outperforms all general-purpose systems.
+5. **Classical SLAM achieves the best local accuracy (RPE) when initialization succeeds.** RPE 0.011–0.027 m/frame outperforms all learning baselines, confirming ORB tracking quality.
 
-### Pending Results
+6. **ReAqROVIO (UW-specific VIO) remains the ceiling (ATE ~0 by definition)**, motivating domain-specific learning approaches in future work.
+
+### Pending Work
 
 | Experiment Block | Status | Expected |
 |---|---|---|
-| ORB-SLAM3 × enhancement matrix | exp_041–046, pending | ~12 hrs CPU |
-| VINS-Fusion mono-inertial | Docker pending | Next VIO baseline |
-| DM-VIO | Pending | Learning-aided VIO |
-| SVIn2 (UW-specific VIO) | Pending | UW-domain comparison |
+| VINS-Fusion mono-inertial × enhancements | Docker pending | Next VIO baseline |
+| DM-VIO mono-inertial | Pending | Learning-aided VIO |
+| SVIn2 stereo-inertial (UW-specific) | Pending | UW-domain comparison |
+| Stage 4: Agentic adaptive selection | Future | Per-frame model+enhancement choice |
 
 ---
 

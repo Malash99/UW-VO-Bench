@@ -1833,5 +1833,233 @@
       ]
     },
     "paper_table_note": "Report BOTH ATE Sim3 (scale absorbed, comparable to mono-VO) and ATE SE3 (true metric, IMU claimed to fix scale). SE3 ATE of 3.069m on mclab_1 shows metric scale is wrong; Sim3 ATE of 2.235m shows trajectory shape is also poor. Compare: DROID-SLAM Sim3 ATE 0.954m on mclab_1 with no IMU."
+  },
+  {
+    "id": "exp_046",
+    "date": "2026-05-07",
+    "model": "ORB-SLAM3 mono-inertial + Semi-UIR (Huang CVPR 2023)",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to ORB-SLAM3; Semi-UIR pre-applied to images",
+    "weights": "ORBvoc.txt (bundled vocabulary)",
+    "preprocessing": "Pre-enhanced images_semiuir/ + KannalaBrandt8 fisheye undistortion at runtime",
+    "scale_source": "IMU (Alphasense) \u2014 same as exp_040 raw baseline",
+    "hardware": "CPU-only Docker uwvo/orbslam3:v1.0",
+    "results_dir": "results/orbslam3_mclab_semiuir/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab1": 0.833,
+      "ate_sim3_rmse_mclab2": 5.455,
+      "ate_sim3_rmse_mean": 3.144,
+      "ate_se3_rmse_mclab1": 1.013,
+      "ate_se3_rmse_mclab2": 203.472,
+      "scale_mclab1": 1.097,
+      "scale_mclab2": 0.011,
+      "rpe_trans_mclab1": 0.0116,
+      "rpe_trans_mclab2": 0.5883,
+      "rpe_rot_deg_mclab1": 0.158,
+      "rpe_rot_deg_mclab2": 0.237,
+      "tracking_pct_mclab1": 99.5,
+      "tracking_pct_mclab2": 85.0,
+      "wallclock_s_mclab1": 1029,
+      "wallclock_s_mclab2": 899,
+      "docker_exit_mclab2": 139
+    },
+    "key_findings": [
+      "mclab_1: ATE Sim3=0.833m (-63% vs raw exp_040 2.235m), scale 1.097 (near-metric, vs raw 1.511)",
+      "mclab_2: ATE Sim3=5.455m (CATASTROPHIC vs raw exp_040 0.273m), scale 0.011, SE3=203m, docker exited with SIGSEGV (139)",
+      "Mean ATE: 3.144m \u2014 worse than raw on average due to mclab_2 failure",
+      "Asymmetric outcome: Semi-UIR enhanced ORB-SLAM3 dramatically on mclab_1 but broke initialization on mclab_2",
+      "Hypothesis: Semi-UIR removes texture in low-texture regions of mclab_2 (more uniform pool walls), causing IMU init to fail then crash",
+      "Best ORB-SLAM3 result so far on mclab_1, but unstable on mclab_2 \u2192 not a reliable enhancement choice"
+    ],
+    "reproduce_command": "python scripts/run_orbslam3_mclab.py --all --images-subdir images_semiuir"
+  },
+  {
+    "id": "exp_041",
+    "date": "2026-05-07",
+    "model": "ORB-SLAM3 mono-inertial + CLAHE",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to ORB-SLAM3; CLAHE pre-applied (or runtime)",
+    "weights": "ORBvoc.txt (bundled vocabulary)",
+    "preprocessing": "Pre-enhanced images_clahe/ + KannalaBrandt8 fisheye undistortion at runtime",
+    "scale_source": "IMU (Alphasense)",
+    "hardware": "CPU-only Docker uwvo/orbslam3:v1.0",
+    "results_dir": "results/orbslam3_mclab_clahe/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab_1": 6.513,
+      "ate_se3_rmse_mclab_1": 16.586,
+      "scale_mclab_1": 0.058,
+      "rpe_trans_mclab_1": 0.2022,
+      "rpe_rot_deg_mclab_1": 0.181,
+      "tracking_pct_mclab_1": 99.5,
+      "n_pred_poses_mclab_1": 6874,
+      "ate_sim3_rmse_mclab_2": 0.285,
+      "ate_se3_rmse_mclab_2": 0.398,
+      "scale_mclab_2": 1.051,
+      "rpe_trans_mclab_2": 0.0165,
+      "rpe_rot_deg_mclab_2": 0.161,
+      "tracking_pct_mclab_2": 85.8,
+      "n_pred_poses_mclab_2": 6354
+    },
+    "key_findings": [
+      "mclab_1: ATE Sim3=6.513m, scale=0.058, tracking=99.5%, n_poses=6874",
+      "mclab_2: ATE Sim3=0.285m, scale=1.051, tracking=85.8%, n_poses=6354"
+    ],
+    "reproduce_command": "python scripts/run_orbslam3_mclab.py --all --images-subdir images_clahe"
+  },
+  {
+    "id": "exp_042",
+    "date": "2026-05-07",
+    "model": "ORB-SLAM3 mono-inertial + HE+Denoise",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to ORB-SLAM3; HE+Denoise pre-applied (or runtime)",
+    "weights": "ORBvoc.txt (bundled vocabulary)",
+    "preprocessing": "Pre-enhanced images_hedenoise/ + KannalaBrandt8 fisheye undistortion at runtime",
+    "scale_source": "IMU (Alphasense)",
+    "hardware": "CPU-only Docker uwvo/orbslam3:v1.0",
+    "results_dir": "results/orbslam3_mclab_hedenoise/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab_1": 5.747,
+      "ate_se3_rmse_mclab_1": 173632.425,
+      "scale_mclab_1": 0.0,
+      "rpe_trans_mclab_1": 110.6265,
+      "rpe_rot_deg_mclab_1": 0.609,
+      "tracking_pct_mclab_1": 99.5,
+      "n_pred_poses_mclab_1": 6723,
+      "ate_sim3_rmse_mclab_2": 5.446,
+      "ate_se3_rmse_mclab_2": 66444.281,
+      "scale_mclab_2": 0.0,
+      "rpe_trans_mclab_2": 64.0871,
+      "rpe_rot_deg_mclab_2": 0.348,
+      "tracking_pct_mclab_2": 83.8,
+      "n_pred_poses_mclab_2": 5582
+    },
+    "key_findings": [
+      "mclab_1: ATE Sim3=5.747m, scale=0.000, tracking=99.5%, n_poses=6723",
+      "mclab_2: ATE Sim3=5.446m, scale=0.000, tracking=83.8%, n_poses=5582"
+    ],
+    "reproduce_command": "python scripts/run_orbslam3_mclab.py --all --images-subdir images_hedenoise"
+  },
+  {
+    "id": "exp_043",
+    "date": "2026-05-07",
+    "model": "ORB-SLAM3 mono-inertial + CLAHE+Sharpen",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to ORB-SLAM3; CLAHE+Sharpen pre-applied (or runtime)",
+    "weights": "ORBvoc.txt (bundled vocabulary)",
+    "preprocessing": "Pre-enhanced images_clahesharpen/ + KannalaBrandt8 fisheye undistortion at runtime",
+    "scale_source": "IMU (Alphasense)",
+    "hardware": "CPU-only Docker uwvo/orbslam3:v1.0",
+    "results_dir": "results/orbslam3_mclab_clahesharpen/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab_1": 0.676,
+      "ate_se3_rmse_mclab_1": 0.947,
+      "scale_mclab_1": 1.115,
+      "rpe_trans_mclab_1": 0.0212,
+      "rpe_rot_deg_mclab_1": 0.405,
+      "tracking_pct_mclab_1": 99.4,
+      "n_pred_poses_mclab_1": 5296,
+      "ate_sim3_rmse_mclab_2": 0.275,
+      "ate_se3_rmse_mclab_2": 0.44,
+      "scale_mclab_2": 1.063,
+      "rpe_trans_mclab_2": 0.0141,
+      "rpe_rot_deg_mclab_2": 0.231,
+      "tracking_pct_mclab_2": 85.6,
+      "n_pred_poses_mclab_2": 6276
+    },
+    "key_findings": [
+      "mclab_1: ATE Sim3=0.676m, scale=1.115, tracking=99.4%, n_poses=5296",
+      "mclab_2: ATE Sim3=0.275m, scale=1.063, tracking=85.6%, n_poses=6276"
+    ],
+    "reproduce_command": "python scripts/run_orbslam3_mclab.py --all --images-subdir images_clahesharpen"
+  },
+  {
+    "id": "exp_044",
+    "date": "2026-05-07",
+    "model": "ORB-SLAM3 mono-inertial + FUnIE-GAN (Islam RA-L 2020)",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to ORB-SLAM3; FUnIE-GAN (Islam RA-L 2020) pre-applied (or runtime)",
+    "weights": "ORBvoc.txt (bundled vocabulary)",
+    "preprocessing": "Pre-enhanced images_funiegan/ + KannalaBrandt8 fisheye undistortion at runtime",
+    "scale_source": "IMU (Alphasense)",
+    "hardware": "CPU-only Docker uwvo/orbslam3:v1.0",
+    "results_dir": "results/orbslam3_mclab_funiegan/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab_1": 0.006,
+      "ate_se3_rmse_mclab_1": 0.04,
+      "scale_mclab_1": 0.249,
+      "rpe_trans_mclab_1": 0.0174,
+      "rpe_rot_deg_mclab_1": 0.279,
+      "tracking_pct_mclab_1": 96.7,
+      "n_pred_poses_mclab_1": 30,
+      "mclab_2_status": "FAIL \u2014 no trajectory file (docker SIGSEGV)"
+    },
+    "key_findings": [
+      "mclab_1: TRACKING FAILURE \u2014 only 30 poses out of ~7000 frames; ORB-SLAM3 lost tracking immediately",
+      "mclab_2: ORB-SLAM3 crashed (SIGSEGV) \u2014 no trajectory output"
+    ],
+    "reproduce_command": "python scripts/run_orbslam3_mclab.py --all --images-subdir images_funiegan"
+  },
+  {
+    "id": "exp_045",
+    "date": "2026-05-07",
+    "model": "ORB-SLAM3 mono-inertial + U-Shape (Peng 2023)",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to ORB-SLAM3; U-Shape (Peng 2023) pre-applied (or runtime)",
+    "weights": "ORBvoc.txt (bundled vocabulary)",
+    "preprocessing": "Pre-enhanced images_ushape/ + KannalaBrandt8 fisheye undistortion at runtime",
+    "scale_source": "IMU (Alphasense)",
+    "hardware": "CPU-only Docker uwvo/orbslam3:v1.0",
+    "results_dir": "results/orbslam3_mclab_ushape/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab_1": 0.006,
+      "ate_se3_rmse_mclab_1": 0.108,
+      "scale_mclab_1": 0.166,
+      "rpe_trans_mclab_1": 0.0432,
+      "rpe_rot_deg_mclab_1": 0.437,
+      "tracking_pct_mclab_1": 97.2,
+      "n_pred_poses_mclab_1": 36,
+      "mclab_2_status": "FAIL \u2014 no trajectory file (docker SIGSEGV)"
+    },
+    "key_findings": [
+      "mclab_1: TRACKING FAILURE \u2014 only 36 poses out of ~7000 frames; ORB-SLAM3 lost tracking immediately",
+      "mclab_2: ORB-SLAM3 crashed (SIGSEGV) \u2014 no trajectory output"
+    ],
+    "reproduce_command": "python scripts/run_orbslam3_mclab.py --all --images-subdir images_ushape"
   }
 ]
