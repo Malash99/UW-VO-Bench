@@ -7,6 +7,16 @@ Building toward a journal paper (IEEE RA-L / Ocean Engineering).
 
 ---
 
+## Stage 5 report (2026-05-08) — Post-hoc VO+IMU fusion
+
+**Status: DONE.** Full IEEE-formatted report at **[`paper_assets/stage5_imu_fusion.md`](paper_assets/stage5_imu_fusion.md)** with 5 figures in `paper_assets/figures/stage5/`.
+
+**TL;DR.** Two principled IMU-fusion methods (RI-EKF on $\mathrm{SE}_2(3)$, direct IMU scale extraction) **fail structurally** on AUV depth-keeping motion — Martinelli 2014 unobservability. Same root cause as exp_040 ORB-SLAM3 mono-inertial scale failure. Pivoted to **depth-anchored fusion** (barometer-Z replacement) which works for poor-scale VO: TartanVO mclab_1 −47.7%, mclab_2 −26.4%; degrades near-metric DPVO/DROID-SLAM. Gyro yaw correction degrades all VOs.
+
+> Future agents: do NOT re-attempt recursive VO+IMU fusion on this dataset — it is mathematically unobservable (planar motion + no gravity sweep), not a tunable problem. Read the report first.
+
+---
+
 ## Models Benchmarked
 
 | Priority | Model | Type | Paper | IMU | Status |
@@ -57,7 +67,9 @@ To prevent ID collisions when multiple Claude agents run experiments in parallel
 | **exp_060–exp_069** | **DM-VIO** (Stage VIO — learning-aided) | **reserved — VIO branch** |
 | **exp_070–exp_079** | **SVIn2** (Stage VIO — UW-specific) | **reserved — VIO branch** |
 | exp_080–exp_089  | DPV-SLAM (loop-closure variant of DPVO — Stage 1+2 extension, NOT VIO) | reserved |
-| exp_090+         | Future / Stage 4 (agentic adaptive selection) | pending |
+| **exp_100–exp_119** | **Stage 5 IMU-fusion attempts (RI-EKF, direct-scale)** — negative results | **done — exp_100; see `paper_assets/stage5_imu_fusion.md`** |
+| **exp_120–exp_129** | **Stage 5 depth-anchored fusion** (barometer-Z + optional gyro yaw) | **done — exp_120–125** |
+| exp_130+         | Future / Stage 4 (agentic adaptive selection) | pending |
 
 Rule: when starting a new model, claim the next free block of 10 IDs and update this table in the same commit. **Do not reuse or overwrite IDs already in `experiment_log.json`** — `generate_paper_assets.py` keys results by ID, so collisions silently corrupt paper tables.
 

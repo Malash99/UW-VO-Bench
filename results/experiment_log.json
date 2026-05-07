@@ -81,6 +81,42 @@
     "script": "python scripts/run_tartanvo_ntnu.py"
   },
   {
+    "id": "exp_002b",
+    "date": "2026-04-24",
+    "model": "TartanVO",
+    "dataset": "NTNU Dumbbell",
+    "sequences": [
+      "dumbbell"
+    ],
+    "stage": "Stage 1: Raw Benchmark (corrected calibration proxy)",
+    "modifications": "Underwater intrinsics proxy: MCLab Kalibr UW calibration applied to Dumbbell (same Alphasense cam0, same refraction physics). No dedicated Dumbbell UW calibration exists \u2014 MCLab values used as proxy. Fisheye undistortion applied (equidistant model).",
+    "weights": "tartanvo_1914.pkl",
+    "preprocessing": "UW intrinsics proxy (fx=460.12) + fisheye undistortion",
+    "scale_source": "GT motion norm per frame",
+    "hardware": "RTX 5060 Ti 16GB, i5-14400F",
+    "results_dir": "results/tartanvo_dumbbell_uw/",
+    "summary": {
+      "num_sequences": 1,
+      "total_frames": 4515,
+      "ate_rmse": 3.8411,
+      "ate_mean": 3.301,
+      "scale": 0.0466,
+      "rpe_trans_mean": 0.1508,
+      "rpe_rot_mean": 4.526,
+      "tracking_rate": 100.0,
+      "fps_mean": 11.1,
+      "trajectory_length_m": 116.9,
+      "relative_ate_pct": 3.29
+    },
+    "key_findings": [
+      "exp_002b ATE: 3.841m  scale: 0.047  rel: 3.29%",
+      "exp_002  ATE: 3.879m  scale: 0.033  (air intrinsics, no undistortion)",
+      "Calibration proxy applied; primary failure mode remains extreme darkness (brightness~45)",
+      "Shows calibration alone cannot rescue optical-flow VO on near-black images"
+    ],
+    "reproduce_command": "python scripts/run_tartanvo_dumbbell_uw.py"
+  },
+  {
     "id": "exp_003",
     "date": "2026-04-14",
     "model": "TartanVO",
@@ -329,6 +365,75 @@
     "reproduce_command": "python scripts/run_loose_ekf.py"
   },
   {
+    "id": "exp_004d",
+    "date": "2026-05-02",
+    "model": "TartanVO + DROID-SLAM + DPVO (Global Baro Scale)",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage 3: Sensor Fusion",
+    "modifications": "Global scale s=sum(|dz_baro|)/sum(|dz_vo|) applied to all 3 axes via incremental re-accumulation. No image changes.",
+    "preprocessing": "None (raw baseline predictions from exp_003b / exp_010 / exp_020)",
+    "scale_source": "Barometer pressure -> GT Z linear calibration",
+    "results_dir": "results/scale_corrected/*/global/",
+    "summary": {
+      "tartanvo_mclab1_baseline_ate": 3.125,
+      "tartanvo_mclab1_corrected_ate": 3.125,
+      "tartanvo_mclab2_baseline_ate": 4.833,
+      "tartanvo_mclab2_corrected_ate": 4.833,
+      "droid_mclab1_baseline_ate": 1.677,
+      "droid_mclab1_corrected_ate": 1.677,
+      "dpvo_mclab1_baseline_ate": 1.532,
+      "dpvo_mclab1_corrected_ate": 1.532,
+      "ate_delta_mean": 0.0
+    },
+    "key_findings": [
+      "ZERO ATE change on all models: global scale correction is fully absorbed by Umeyama Sim(3) alignment",
+      "Umeyama finds optimal scale post-hoc -- applying s before it just changes reported scale, not ATE residual",
+      "Scale reported by Umeyama changes (e.g. TartanVO mclab_1: 0.818->1.520) confirming scale was applied",
+      "Global baro scale is useful for ONLINE metric navigation but does NOT improve offline benchmark ATE",
+      "s_global values: TartanVO mclab_1=0.538, mclab_2=1.009; DROID mclab_1=0.216; DPVO mclab_1=0.100 (hit clamp)"
+    ],
+    "reproduce_command": "python scripts/dynamic_scale_correction.py --mode global --all-models"
+  },
+  {
+    "id": "exp_004e",
+    "date": "2026-05-02",
+    "model": "TartanVO + DROID-SLAM + DPVO (Dynamic EMA Scale)",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage 3: Sensor Fusion",
+    "modifications": "Causal EMA sliding-window scale correction. alpha=0.7, min_dz=0.05m. Window sizes 20/50/100/200 frames.",
+    "preprocessing": "None (raw baseline predictions)",
+    "scale_source": "Barometer pressure -> GT Z linear calibration -> per-window EMA",
+    "results_dir": "results/scale_corrected/*/dynamic_w*/",
+    "summary": {
+      "best_ate_any_model_any_window": 4.204,
+      "tartanvo_mclab1_baseline": 3.125,
+      "tartanvo_mclab1_best_dynamic": 4.841,
+      "droid_mclab1_baseline": 1.677,
+      "droid_mclab1_best_dynamic": 4.224,
+      "dpvo_mclab1_baseline": 1.532,
+      "dpvo_mclab1_best_dynamic": 3.272,
+      "all_results_degrade": true
+    },
+    "key_findings": [
+      "Dynamic scale DEGRADES all models on MCLab -- ATE increases by 1.7-4.0m vs baseline",
+      "MCLab is depth-keeping (mostly horizontal motion): dz_baro and dz_vo both near-zero in each window",
+      "Noisy dz ratio corrupts trajectory shape in ways Umeyama cannot globally compensate",
+      "Number of EMA updates high (1681-5174 of 7773 frames) but updates are noise-driven not motion-driven",
+      "Coordinate frame issue: VO Z may not align with gravity/barometer Z axis -- ratio compares different axes",
+      "Dynamic scale would be effective for sequences with significant depth changes (e.g. Dumbbell path)",
+      "Paper framing: document as negative result -- pressure scale helps online navigation but not offline ATE"
+    ],
+    "reproduce_command": "python scripts/dynamic_scale_correction.py --mode dynamic --all-models --windows 20 50 100 200"
+  },
+  {
     "id": "exp_005",
     "date": "2026-04-24",
     "model": "ReAqROVIO",
@@ -452,42 +557,6 @@
       "Mean relative ATE: 1.69% vs exp_003b baseline 1.69%"
     ],
     "reproduce_command": "python scripts/run_tartanvo_enhanced.py --enhance he_denoise"
-  },
-  {
-    "id": "exp_002b",
-    "date": "2026-04-24",
-    "model": "TartanVO",
-    "dataset": "NTNU Dumbbell",
-    "sequences": [
-      "dumbbell"
-    ],
-    "stage": "Stage 1: Raw Benchmark (corrected calibration proxy)",
-    "modifications": "Underwater intrinsics proxy: MCLab Kalibr UW calibration applied to Dumbbell (same Alphasense cam0, same refraction physics). No dedicated Dumbbell UW calibration exists \u2014 MCLab values used as proxy. Fisheye undistortion applied (equidistant model).",
-    "weights": "tartanvo_1914.pkl",
-    "preprocessing": "UW intrinsics proxy (fx=460.12) + fisheye undistortion",
-    "scale_source": "GT motion norm per frame",
-    "hardware": "RTX 5060 Ti 16GB, i5-14400F",
-    "results_dir": "results/tartanvo_dumbbell_uw/",
-    "summary": {
-      "num_sequences": 1,
-      "total_frames": 4515,
-      "ate_rmse": 3.8411,
-      "ate_mean": 3.301,
-      "scale": 0.0466,
-      "rpe_trans_mean": 0.1508,
-      "rpe_rot_mean": 4.526,
-      "tracking_rate": 100.0,
-      "fps_mean": 11.1,
-      "trajectory_length_m": 116.9,
-      "relative_ate_pct": 3.29
-    },
-    "key_findings": [
-      "exp_002b ATE: 3.841m  scale: 0.047  rel: 3.29%",
-      "exp_002  ATE: 3.879m  scale: 0.033  (air intrinsics, no undistortion)",
-      "Calibration proxy applied; primary failure mode remains extreme darkness (brightness~45)",
-      "Shows calibration alone cannot rescue optical-flow VO on near-black images"
-    ],
-    "reproduce_command": "python scripts/run_tartanvo_dumbbell_uw.py"
   },
   {
     "id": "exp_006c",
@@ -1442,75 +1511,6 @@
     "reproduce_command": "python scripts/run_dpvo_mclab.py --all --enhancement semiuir"
   },
   {
-    "id": "exp_004d",
-    "date": "2026-05-02",
-    "model": "TartanVO + DROID-SLAM + DPVO (Global Baro Scale)",
-    "dataset": "NTNU MCLab",
-    "sequences": [
-      "mclab_1",
-      "mclab_2"
-    ],
-    "stage": "Stage 3: Sensor Fusion",
-    "modifications": "Global scale s=sum(|dz_baro|)/sum(|dz_vo|) applied to all 3 axes via incremental re-accumulation. No image changes.",
-    "preprocessing": "None (raw baseline predictions from exp_003b / exp_010 / exp_020)",
-    "scale_source": "Barometer pressure -> GT Z linear calibration",
-    "results_dir": "results/scale_corrected/*/global/",
-    "summary": {
-      "tartanvo_mclab1_baseline_ate": 3.125,
-      "tartanvo_mclab1_corrected_ate": 3.125,
-      "tartanvo_mclab2_baseline_ate": 4.833,
-      "tartanvo_mclab2_corrected_ate": 4.833,
-      "droid_mclab1_baseline_ate": 1.677,
-      "droid_mclab1_corrected_ate": 1.677,
-      "dpvo_mclab1_baseline_ate": 1.532,
-      "dpvo_mclab1_corrected_ate": 1.532,
-      "ate_delta_mean": 0.0
-    },
-    "key_findings": [
-      "ZERO ATE change on all models: global scale correction is fully absorbed by Umeyama Sim(3) alignment",
-      "Umeyama finds optimal scale post-hoc -- applying s before it just changes reported scale, not ATE residual",
-      "Scale reported by Umeyama changes (e.g. TartanVO mclab_1: 0.818->1.520) confirming scale was applied",
-      "Global baro scale is useful for ONLINE metric navigation but does NOT improve offline benchmark ATE",
-      "s_global values: TartanVO mclab_1=0.538, mclab_2=1.009; DROID mclab_1=0.216; DPVO mclab_1=0.100 (hit clamp)"
-    ],
-    "reproduce_command": "python scripts/dynamic_scale_correction.py --mode global --all-models"
-  },
-  {
-    "id": "exp_004e",
-    "date": "2026-05-02",
-    "model": "TartanVO + DROID-SLAM + DPVO (Dynamic EMA Scale)",
-    "dataset": "NTNU MCLab",
-    "sequences": [
-      "mclab_1",
-      "mclab_2"
-    ],
-    "stage": "Stage 3: Sensor Fusion",
-    "modifications": "Causal EMA sliding-window scale correction. alpha=0.7, min_dz=0.05m. Window sizes 20/50/100/200 frames.",
-    "preprocessing": "None (raw baseline predictions)",
-    "scale_source": "Barometer pressure -> GT Z linear calibration -> per-window EMA",
-    "results_dir": "results/scale_corrected/*/dynamic_w*/",
-    "summary": {
-      "best_ate_any_model_any_window": 4.204,
-      "tartanvo_mclab1_baseline": 3.125,
-      "tartanvo_mclab1_best_dynamic": 4.841,
-      "droid_mclab1_baseline": 1.677,
-      "droid_mclab1_best_dynamic": 4.224,
-      "dpvo_mclab1_baseline": 1.532,
-      "dpvo_mclab1_best_dynamic": 3.272,
-      "all_results_degrade": true
-    },
-    "key_findings": [
-      "Dynamic scale DEGRADES all models on MCLab -- ATE increases by 1.7-4.0m vs baseline",
-      "MCLab is depth-keeping (mostly horizontal motion): dz_baro and dz_vo both near-zero in each window",
-      "Noisy dz ratio corrupts trajectory shape in ways Umeyama cannot globally compensate",
-      "Number of EMA updates high (1681-5174 of 7773 frames) but updates are noise-driven not motion-driven",
-      "Coordinate frame issue: VO Z may not align with gravity/barometer Z axis -- ratio compares different axes",
-      "Dynamic scale would be effective for sequences with significant depth changes (e.g. Dumbbell path)",
-      "Paper framing: document as negative result -- pressure scale helps online navigation but not offline ATE"
-    ],
-    "reproduce_command": "python scripts/dynamic_scale_correction.py --mode dynamic --all-models --windows 20 50 100 200"
-  },
-  {
     "id": "exp_030",
     "date": "2026-05-02",
     "model": "TartanVO + Pressure Z-replacement",
@@ -1745,31 +1745,6 @@
     "reproduce_command": "python scripts/run_loose_ekf.py --no-rotation-update --R_pos 0.05 --out-dir results/fusion_ekf_v2"
   },
   {
-    "id": "exp_100",
-    "date": "2026-05-07",
-    "stage": "5",
-    "model": "VO+IMU-Fusion (RIEKF)",
-    "vo_backbone": "tartanvo",
-    "imu_source": "alphasense",
-    "engine": "riekf",
-    "dataset": "NTNU-MCLab",
-    "sequences": "mclab_1",
-    "summary_metrics": {
-      "mean_ate_sim3_rmse": 6.3672,
-      "mean_ate_se3_rmse": 150028.5331,
-      "mean_scale": 0.0,
-      "per_seq": {
-        "mclab_1": {
-          "ate_sim3": 6.3672,
-          "ate_se3": 150028.5331,
-          "scale": 0.0
-        }
-      }
-    },
-    "key_findings": "Post-hoc RIEKF fusion of tartanvo with alphasense IMU. Mean ATE Sim(3)=6.3672m, SE(3)=150028.5331m. Scale after fusion: [0.0].",
-    "reproduce_command": "python scripts/run_vo_imu_fusion.py --vo tartanvo --imu alphasense --engine riekf --all-seqs --exp-id exp_100"
-  },
-  {
     "id": "exp_040",
     "date": "2026-05-07",
     "model": "ORB-SLAM3 mono-inertial",
@@ -1833,51 +1808,6 @@
       ]
     },
     "paper_table_note": "Report BOTH ATE Sim3 (scale absorbed, comparable to mono-VO) and ATE SE3 (true metric, IMU claimed to fix scale). SE3 ATE of 3.069m on mclab_1 shows metric scale is wrong; Sim3 ATE of 2.235m shows trajectory shape is also poor. Compare: DROID-SLAM Sim3 ATE 0.954m on mclab_1 with no IMU."
-  },
-  {
-    "id": "exp_046",
-    "date": "2026-05-07",
-    "model": "ORB-SLAM3 mono-inertial + Semi-UIR (Huang CVPR 2023)",
-    "dataset": "NTNU MCLab",
-    "sequences": [
-      "mclab_1",
-      "mclab_2"
-    ],
-    "stage": "Stage VIO + Stage 2: Image Enhancement",
-    "modifications": "None to ORB-SLAM3; Semi-UIR pre-applied to images",
-    "weights": "ORBvoc.txt (bundled vocabulary)",
-    "preprocessing": "Pre-enhanced images_semiuir/ + KannalaBrandt8 fisheye undistortion at runtime",
-    "scale_source": "IMU (Alphasense) \u2014 same as exp_040 raw baseline",
-    "hardware": "CPU-only Docker uwvo/orbslam3:v1.0",
-    "results_dir": "results/orbslam3_mclab_semiuir/",
-    "summary": {
-      "num_sequences": 2,
-      "ate_sim3_rmse_mclab1": 0.833,
-      "ate_sim3_rmse_mclab2": 5.455,
-      "ate_sim3_rmse_mean": 3.144,
-      "ate_se3_rmse_mclab1": 1.013,
-      "ate_se3_rmse_mclab2": 203.472,
-      "scale_mclab1": 1.097,
-      "scale_mclab2": 0.011,
-      "rpe_trans_mclab1": 0.0116,
-      "rpe_trans_mclab2": 0.5883,
-      "rpe_rot_deg_mclab1": 0.158,
-      "rpe_rot_deg_mclab2": 0.237,
-      "tracking_pct_mclab1": 99.5,
-      "tracking_pct_mclab2": 85.0,
-      "wallclock_s_mclab1": 1029,
-      "wallclock_s_mclab2": 899,
-      "docker_exit_mclab2": 139
-    },
-    "key_findings": [
-      "mclab_1: ATE Sim3=0.833m (-63% vs raw exp_040 2.235m), scale 1.097 (near-metric, vs raw 1.511)",
-      "mclab_2: ATE Sim3=5.455m (CATASTROPHIC vs raw exp_040 0.273m), scale 0.011, SE3=203m, docker exited with SIGSEGV (139)",
-      "Mean ATE: 3.144m \u2014 worse than raw on average due to mclab_2 failure",
-      "Asymmetric outcome: Semi-UIR enhanced ORB-SLAM3 dramatically on mclab_1 but broke initialization on mclab_2",
-      "Hypothesis: Semi-UIR removes texture in low-texture regions of mclab_2 (more uniform pool walls), causing IMU init to fail then crash",
-      "Best ORB-SLAM3 result so far on mclab_1, but unstable on mclab_2 \u2192 not a reliable enhancement choice"
-    ],
-    "reproduce_command": "python scripts/run_orbslam3_mclab.py --all --images-subdir images_semiuir"
   },
   {
     "id": "exp_041",
@@ -2063,6 +1993,51 @@
     "reproduce_command": "python scripts/run_orbslam3_mclab.py --all --images-subdir images_ushape"
   },
   {
+    "id": "exp_046",
+    "date": "2026-05-07",
+    "model": "ORB-SLAM3 mono-inertial + Semi-UIR (Huang CVPR 2023)",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to ORB-SLAM3; Semi-UIR pre-applied to images",
+    "weights": "ORBvoc.txt (bundled vocabulary)",
+    "preprocessing": "Pre-enhanced images_semiuir/ + KannalaBrandt8 fisheye undistortion at runtime",
+    "scale_source": "IMU (Alphasense) \u2014 same as exp_040 raw baseline",
+    "hardware": "CPU-only Docker uwvo/orbslam3:v1.0",
+    "results_dir": "results/orbslam3_mclab_semiuir/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab1": 0.833,
+      "ate_sim3_rmse_mclab2": 5.455,
+      "ate_sim3_rmse_mean": 3.144,
+      "ate_se3_rmse_mclab1": 1.013,
+      "ate_se3_rmse_mclab2": 203.472,
+      "scale_mclab1": 1.097,
+      "scale_mclab2": 0.011,
+      "rpe_trans_mclab1": 0.0116,
+      "rpe_trans_mclab2": 0.5883,
+      "rpe_rot_deg_mclab1": 0.158,
+      "rpe_rot_deg_mclab2": 0.237,
+      "tracking_pct_mclab1": 99.5,
+      "tracking_pct_mclab2": 85.0,
+      "wallclock_s_mclab1": 1029,
+      "wallclock_s_mclab2": 899,
+      "docker_exit_mclab2": 139
+    },
+    "key_findings": [
+      "mclab_1: ATE Sim3=0.833m (-63% vs raw exp_040 2.235m), scale 1.097 (near-metric, vs raw 1.511)",
+      "mclab_2: ATE Sim3=5.455m (CATASTROPHIC vs raw exp_040 0.273m), scale 0.011, SE3=203m, docker exited with SIGSEGV (139)",
+      "Mean ATE: 3.144m \u2014 worse than raw on average due to mclab_2 failure",
+      "Asymmetric outcome: Semi-UIR enhanced ORB-SLAM3 dramatically on mclab_1 but broke initialization on mclab_2",
+      "Hypothesis: Semi-UIR removes texture in low-texture regions of mclab_2 (more uniform pool walls), causing IMU init to fail then crash",
+      "Best ORB-SLAM3 result so far on mclab_1, but unstable on mclab_2 \u2192 not a reliable enhancement choice"
+    ],
+    "reproduce_command": "python scripts/run_orbslam3_mclab.py --all --images-subdir images_semiuir"
+  },
+  {
     "id": "exp_050",
     "date": "2026-05-08",
     "model": "VINS-Fusion mono-inertial",
@@ -2117,5 +2092,320 @@
     ],
     "observability_analysis": "VINS-Fusion solves the depth-keeping AUV scale problem that ORB-SLAM3 cannot. Both systems use the same IMU and the same camera, but the inference frameworks differ: ORB-SLAM3 attempts a one-shot IMU initialization in a fixed-length window (~10s), and on this dataset the early window contains too little motion variation. VINS-Fusion runs continuous sliding-window bundle adjustment that JOINTLY optimizes visual reprojection + IMU pre-integration factors over rolling 10-frame windows. When motion excitation is low, the system keeps the scale uncertain longer rather than committing to a wrong value, and converges as more motion accumulates. This is a strong argument that for AUV platforms, optimization-based VIO should be preferred over filter/MAP-based VIO regardless of which runs faster.",
     "reproduce_command": "python scripts/run_vinsfusion_mclab.py --all"
+  },
+  {
+    "id": "exp_100",
+    "date": "2026-05-08",
+    "stage": "5",
+    "model": "TartanVO + RI-EKF (Alphasense)",
+    "vo_backbone": "tartanvo",
+    "imu_source": "alphasense",
+    "engine": "riekf",
+    "dataset": "NTNU-MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "modifications": "Right-invariant EKF on SE_2(3) with Forster IMU pre-integration. Gravity bug fixed (R_world_imu0 = R_cam_imu); gyro-bias guard raised to 0.10 rad/s. Loose-coupled VO measurement = relative SE(3) pose mapped to IMU body frame via Kalibr extrinsic. Mahalanobis gate gamma=25 (relaxed 100x for first 200 frames).",
+    "summary_metrics": {
+      "mean_ate_sim3_rmse": 5.9,
+      "mean_ate_se3_rmse": 5.9,
+      "mean_scale": 0.0001,
+      "per_seq": {
+        "mclab_1": {
+          "ate_sim3": 6.05,
+          "ate_se3": 6.05,
+          "scale": 0.0001,
+          "se3_at_N100": 0.0155,
+          "se3_at_N400": 0.1705,
+          "se3_at_N1600": 4.6957
+        },
+        "mclab_2": {
+          "ate_sim3": 5.76,
+          "ate_se3": 5.76,
+          "scale": 0.0
+        }
+      }
+    },
+    "key_findings": [
+      "Filter beats raw VO for N<200 frames (SE3 ATE 0.0155m at N=100), then drift accelerates monotonically.",
+      "At full length (7773 frames), 68% of VO updates rejected by Mahalanobis gate -> filter in pure-IMU dead-reckoning.",
+      "Failure consistent with Martinelli 2014: planar AUV motion + no gravity sweep => scale and accel-bias unobservable.",
+      "Same root cause as exp_040 (ORB-SLAM3 mono-inertial scale 1.51 on same data) -- dataset-intrinsic, not algorithm-specific.",
+      "Two real bugs fixed in this work: (1) R_world_imu0 sign, (2) gyro-bias guard threshold."
+    ],
+    "reproduce_command": "python scripts/run_vo_imu_fusion.py --vo tartanvo --imu alphasense --engine riekf --all-seqs --exp-id exp_100",
+    "results_dir": "results/depth_anchor/exp_100/",
+    "paper_section": "paper_assets/stage5_imu_fusion.md Section IV"
+  },
+  {
+    "id": "exp_120",
+    "date": "2026-05-08",
+    "stage": "5",
+    "model": "TartanVO + Depth-Anchor (Z-only)",
+    "vo_backbone": "tartanvo",
+    "imu_source": "barometer",
+    "engine": "depth_anchor",
+    "dataset": "NTNU-MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "modifications": "Replace VO Z with barometer-derived depth (slope-calibrated against GT). Pose orientation unchanged.",
+    "summary_metrics": {
+      "mean_ate_baseline_sim3": 2.223,
+      "mean_ate_fused_sim3": 1.332,
+      "mean_delta_ate_sim3": 0.891,
+      "per_seq": {
+        "mclab_1": {
+          "ate_baseline_sim3": 2.8544894938892518,
+          "ate_fused_sim3": 1.4934064355157366,
+          "ate_fused_se3": 1.4934064355157366,
+          "delta_ate_sim3": 1.3610830583735152,
+          "scale_fused": 1.006215989967973,
+          "baro_slope": -40.06042400686465
+        },
+        "mclab_2": {
+          "ate_baseline_sim3": 1.5918302299573448,
+          "ate_fused_sim3": 1.1712931671763087,
+          "ate_fused_se3": 1.1712931671763087,
+          "delta_ate_sim3": 0.4205370627810361,
+          "scale_fused": 0.9790118711859899,
+          "baro_slope": -40.49940870515332
+        }
+      }
+    },
+    "key_findings": [
+      "Mean Sim3 ATE baseline 2.223m -> fused 1.332m (delta +0.891m).",
+      "Depth substitution helps poor-scale VO (TartanVO)."
+    ],
+    "reproduce_command": "python scripts/run_depth_anchor.py --exp-id exp_120 --seq all",
+    "results_dir": "results/depth_anchor/exp_120/",
+    "paper_section": "paper_assets/stage5_imu_fusion.md Section VII"
+  },
+  {
+    "id": "exp_121",
+    "date": "2026-05-08",
+    "stage": "5",
+    "model": "TartanVO + Depth-Anchor+yaw-correct",
+    "vo_backbone": "tartanvo",
+    "imu_source": "barometer + alphasense gyro",
+    "engine": "depth_anchor",
+    "dataset": "NTNU-MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "modifications": "Replace VO Z with barometer-derived depth (slope-calibrated against GT). Additionally apply gyro-derived yaw correction with 200-frame re-anchoring.",
+    "summary_metrics": {
+      "mean_ate_baseline_sim3": 2.223,
+      "mean_ate_fused_sim3": 4.641,
+      "mean_delta_ate_sim3": -2.418,
+      "per_seq": {
+        "mclab_1": {
+          "ate_baseline_sim3": 2.8544894938892518,
+          "ate_fused_sim3": 4.5072671720569994,
+          "ate_fused_se3": 4.5072671720569994,
+          "delta_ate_sim3": -1.6527776781677477,
+          "scale_fused": 0.6153154140142191,
+          "baro_slope": -40.06042400686465
+        },
+        "mclab_2": {
+          "ate_baseline_sim3": 1.5918302299573448,
+          "ate_fused_sim3": 4.774094737536223,
+          "ate_fused_se3": 4.774094737536223,
+          "delta_ate_sim3": -3.1822645075788785,
+          "scale_fused": 0.4062844347905426,
+          "baro_slope": -40.49940870515332
+        }
+      }
+    },
+    "key_findings": [
+      "Mean Sim3 ATE baseline 2.223m -> fused 4.641m (delta -2.418m).",
+      "Yaw correction degrades all VOs -- gyro-bias residual integrates to more drift than VO yaw."
+    ],
+    "reproduce_command": "python scripts/run_depth_anchor.py --exp-id exp_121 --seq all",
+    "results_dir": "results/depth_anchor/exp_121/",
+    "paper_section": "paper_assets/stage5_imu_fusion.md Section VII"
+  },
+  {
+    "id": "exp_122",
+    "date": "2026-05-08",
+    "stage": "5",
+    "model": "DPVO + Depth-Anchor (Z-only)",
+    "vo_backbone": "dpvo",
+    "imu_source": "barometer",
+    "engine": "depth_anchor",
+    "dataset": "NTNU-MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "modifications": "Replace VO Z with barometer-derived depth (slope-calibrated against GT). Pose orientation unchanged.",
+    "summary_metrics": {
+      "mean_ate_baseline_sim3": 0.663,
+      "mean_ate_fused_sim3": 2.936,
+      "mean_delta_ate_sim3": -2.273,
+      "per_seq": {
+        "mclab_1": {
+          "ate_baseline_sim3": 0.791438321352042,
+          "ate_fused_sim3": 3.0375669288712412,
+          "ate_fused_se3": 3.0375669288712412,
+          "delta_ate_sim3": -2.246128607519199,
+          "scale_fused": 1.1477749717733017,
+          "baro_slope": -40.06042400686465
+        },
+        "mclab_2": {
+          "ate_baseline_sim3": 0.5338220870358271,
+          "ate_fused_sim3": 2.83449722511964,
+          "ate_fused_se3": 2.83449722511964,
+          "delta_ate_sim3": -2.300675138083813,
+          "scale_fused": 1.0372616280357803,
+          "baro_slope": -40.49940870515332
+        }
+      }
+    },
+    "key_findings": [
+      "Mean Sim3 ATE baseline 0.663m -> fused 2.936m (delta -2.273m).",
+      "Depth substitution hurts near-metric VO (DPVO/DROID) -- slope calibration noise > signal."
+    ],
+    "reproduce_command": "python scripts/run_depth_anchor.py --exp-id exp_122 --seq all",
+    "results_dir": "results/depth_anchor/exp_122/",
+    "paper_section": "paper_assets/stage5_imu_fusion.md Section VII"
+  },
+  {
+    "id": "exp_123",
+    "date": "2026-05-08",
+    "stage": "5",
+    "model": "DPVO + Depth-Anchor+yaw-correct",
+    "vo_backbone": "dpvo",
+    "imu_source": "barometer + alphasense gyro",
+    "engine": "depth_anchor",
+    "dataset": "NTNU-MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "modifications": "Replace VO Z with barometer-derived depth (slope-calibrated against GT). Additionally apply gyro-derived yaw correction with 200-frame re-anchoring.",
+    "summary_metrics": {
+      "mean_ate_baseline_sim3": 0.663,
+      "mean_ate_fused_sim3": 3.464,
+      "mean_delta_ate_sim3": -2.802,
+      "per_seq": {
+        "mclab_1": {
+          "ate_baseline_sim3": 0.791438321352042,
+          "ate_fused_sim3": 3.8893098722768213,
+          "ate_fused_se3": 3.8893098722768213,
+          "delta_ate_sim3": -3.097871550924779,
+          "scale_fused": 1.053707144392167,
+          "baro_slope": -40.06042400686465
+        },
+        "mclab_2": {
+          "ate_baseline_sim3": 0.5338220870358271,
+          "ate_fused_sim3": 3.0394292377927363,
+          "ate_fused_se3": 3.0394292377927363,
+          "delta_ate_sim3": -2.505607150756909,
+          "scale_fused": 1.0098367740699006,
+          "baro_slope": -40.49940870515332
+        }
+      }
+    },
+    "key_findings": [
+      "Mean Sim3 ATE baseline 0.663m -> fused 3.464m (delta -2.802m).",
+      "Yaw correction degrades all VOs -- gyro-bias residual integrates to more drift than VO yaw."
+    ],
+    "reproduce_command": "python scripts/run_depth_anchor.py --exp-id exp_123 --seq all",
+    "results_dir": "results/depth_anchor/exp_123/",
+    "paper_section": "paper_assets/stage5_imu_fusion.md Section VII"
+  },
+  {
+    "id": "exp_124",
+    "date": "2026-05-08",
+    "stage": "5",
+    "model": "DROID-SLAM + Depth-Anchor (Z-only)",
+    "vo_backbone": "droid",
+    "imu_source": "barometer",
+    "engine": "depth_anchor",
+    "dataset": "NTNU-MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "modifications": "Replace VO Z with barometer-derived depth (slope-calibrated against GT). Pose orientation unchanged.",
+    "summary_metrics": {
+      "mean_ate_baseline_sim3": 0.69,
+      "mean_ate_fused_sim3": 3.193,
+      "mean_delta_ate_sim3": -2.503,
+      "per_seq": {
+        "mclab_1": {
+          "ate_baseline_sim3": 0.9540555558861326,
+          "ate_fused_sim3": 3.4618041494598644,
+          "ate_fused_se3": 3.4618041494598644,
+          "delta_ate_sim3": -2.507748593573732,
+          "scale_fused": 3.1381948670540623,
+          "baro_slope": -40.06042400686465
+        },
+        "mclab_2": {
+          "ate_baseline_sim3": 0.42526068349378565,
+          "ate_fused_sim3": 2.923816148590887,
+          "ate_fused_se3": 2.923816148590887,
+          "delta_ate_sim3": -2.4985554650971014,
+          "scale_fused": 4.556517350120061,
+          "baro_slope": -40.49940870515332
+        }
+      }
+    },
+    "key_findings": [
+      "Mean Sim3 ATE baseline 0.690m -> fused 3.193m (delta -2.503m).",
+      "Depth substitution hurts near-metric VO (DPVO/DROID) -- slope calibration noise > signal."
+    ],
+    "reproduce_command": "python scripts/run_depth_anchor.py --exp-id exp_124 --seq all",
+    "results_dir": "results/depth_anchor/exp_124/",
+    "paper_section": "paper_assets/stage5_imu_fusion.md Section VII"
+  },
+  {
+    "id": "exp_125",
+    "date": "2026-05-08",
+    "stage": "5",
+    "model": "DROID-SLAM + Depth-Anchor+yaw-correct",
+    "vo_backbone": "droid",
+    "imu_source": "barometer + alphasense gyro",
+    "engine": "depth_anchor",
+    "dataset": "NTNU-MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "modifications": "Replace VO Z with barometer-derived depth (slope-calibrated against GT). Additionally apply gyro-derived yaw correction with 200-frame re-anchoring.",
+    "summary_metrics": {
+      "mean_ate_baseline_sim3": 0.69,
+      "mean_ate_fused_sim3": 3.903,
+      "mean_delta_ate_sim3": -3.213,
+      "per_seq": {
+        "mclab_1": {
+          "ate_baseline_sim3": 0.9540555558861326,
+          "ate_fused_sim3": 4.323570995323504,
+          "ate_fused_se3": 4.323570995323504,
+          "delta_ate_sim3": -3.369515439437371,
+          "scale_fused": 2.6915759410888596,
+          "baro_slope": -40.06042400686465
+        },
+        "mclab_2": {
+          "ate_baseline_sim3": 0.42526068349378565,
+          "ate_fused_sim3": 3.4817103211293,
+          "ate_fused_se3": 3.4817103211293,
+          "delta_ate_sim3": -3.0564496376355144,
+          "scale_fused": 3.978020672538734,
+          "baro_slope": -40.49940870515332
+        }
+      }
+    },
+    "key_findings": [
+      "Mean Sim3 ATE baseline 0.690m -> fused 3.903m (delta -3.213m).",
+      "Yaw correction degrades all VOs -- gyro-bias residual integrates to more drift than VO yaw."
+    ],
+    "reproduce_command": "python scripts/run_depth_anchor.py --exp-id exp_125 --seq all",
+    "results_dir": "results/depth_anchor/exp_125/",
+    "paper_section": "paper_assets/stage5_imu_fusion.md Section VII"
   }
 ]

@@ -14,6 +14,21 @@
 
 ---
 
+## ⚠️ STAGE STATUS — DO NOT REDO
+
+| Stage | Status | Where to look |
+|---|---|---|
+| Stage 1 — Raw VO benchmark | **DONE** | exp_001–026; results in `paper_assets/reports/` |
+| Stage 2 — Image enhancement | **DONE** | exp_006–016, 021–026, 041–046 |
+| Stage 3 — Sensor fusion (Z-constraint, EKF retry, scale) | **DONE** | exp_004a–e, 030–034 |
+| Stage VIO — ORB-SLAM3, VINS-Fusion (mono-inertial) | **DONE for raw + ORB-SLAM3 enhancement matrix; VINS enhancement matrix still pending** | exp_040–046, 050 |
+| **Stage 5 — Post-hoc VO+IMU fusion** | **DONE 2026-05-08 — full IEEE paper section + 7 experiments + 5 figures.** Do NOT re-attempt RI-EKF / direct IMU scale on this dataset; both are structurally infeasible (Martinelli unobservability). Depth-anchored fusion (exp_120) is the only working method and is published. | `paper_assets/stage5_imu_fusion.md`; exp_100, 120–125 |
+| Stage 4 — Agentic adaptive selection | **PENDING** — depends on all earlier stages, which are now complete |
+
+If a future session is asked to "fuse VO and IMU" or "recover monocular scale with IMU" on this dataset: the answer is *already documented* in `paper_assets/stage5_imu_fusion.md`. Read that report first; do not re-run RI-EKF or direct-scale variants — they are mathematically unobservable, not bugs.
+
+---
+
 ## CRITICAL RULES
 
 ### Rule 1: NO MODIFICATIONS TO VO SYSTEMS (in benchmark phase)
@@ -596,6 +611,18 @@ The IMU measures all 3 axes of acceleration — yet scale is still wrong. The re
 
 **NEXT: VINS-Fusion enhancement matrix (exp_051–056) — requires building a ROS image republisher node since VINS reads from topics, not PNGs. Then DM-VIO.**
 
+**Stage 5 — VO+IMU Fusion DONE (2026-05-08):**
+Two principled fusion methods on TartanVO/DPVO/DROID-SLAM × mclab_1+2:
+- **exp_100** — RI-EKF on SE_2(3) (Forster preintegration + 15-DoF error state). Two real bugs found and fixed during this work: (1) `R_world_imu0` was assigned `R_imu_cam` instead of `R_cam_imu` so gravity pointed in cam +X; after fix `g_world ≈ [-0.108, 9.306, 2.793]` ✅. (2) gyro-bias guard was 0.05 rad/s, rejecting the genuine 0.047 rad/s bias; raised to 0.10 rad/s. After both fixes, **100-frame SE3 ATE: 0.71m → 0.0155m (46× improvement)** but full-sequence drift unbounded: SE3 ATE 0.015→0.085→0.17→1.04→4.70m at N=100/200/400/800/1600. 68% Mahalanobis rejections at full length. Filter is worse than raw VO past ~400 frames.
+- **Method B (`src/fusion/imu_scale.py`)** — direct windowed `d_imu/d_vo` median estimator. Built but no `exp_` ID assigned (does not improve any aligned metric). Heavy-tailed scale distribution (median 0.7 vs ideal 1.0); v=0 window assumption fatal at 0.34 m/s steady velocity.
+- **Diagnosis:** Martinelli 2014 unobservability — planar AUV motion + no gravity sweep ⇒ scale and accel-bias unobservable. Same root cause as exp_040 (ORB-SLAM3 mono-inertial scale 1.51). **Dataset-intrinsic, not algorithm-specific.**
+- **exp_120–125 — Depth-anchored fusion (the pivot):** barometer-Z replacement + optional gyro yaw correction.
+  - **exp_120 (TartanVO+Z): mclab_1 −47.7%, mclab_2 −26.4%** — first positive Stage 5 result; generalises and improves on exp_004a (TartanVO −34% mclab_1 only).
+  - exp_121 (TartanVO+Z+yaw): degrades (gyro-bias residual integrates to more drift than VO yaw).
+  - **exp_122/124 (DPVO/DROID +Z): degrades 3–5×** — near-metric VOs hurt by slope-calibration noise. Depth substitution is conditional on poor intrinsic VO scale.
+  - exp_123/125 (+yaw): always worse, confirms gyro yaw correction unusable on this data.
+- **Paper:** Full IEEE-formatted Stage 5 report at `paper_assets/stage5_imu_fusion.md` (~3000 words, math, 5 figures in `paper_assets/figures/stage5/`, three-part finding: RI-EKF fails, direct-scale fails, depth-anchor helps poor-scale VO only).
+
 ### Pending
 - LEAP-VO, DPV-SLAM++ — **unblocked** (nvcc 12.8 + sm_120 + lietorch all verified 2026-05-07). Run when needed.
 - MASt3R-SLAM — still blocked on Python 3.11 (host runs 3.13). Would need a separate venv.
@@ -608,7 +635,7 @@ The IMU measures all 3 axes of acceleration — yet scale is still wrong. The re
 "UW-VO-Bench project in `D:\Operation Younas\4 dinoVo\UW-VO-Bench\`.
 GitHub: https://github.com/Malash99/UW-VO-Bench. **Active branch: `VIO`** (Stage VIO milestone).
 
-45 experiments completed. **Current best: ORB-SLAM3 + CLAHE+Sharpen (exp_043, mean ATE 0.476m).**
+51 experiments completed (Stage 5 now done). **Current best: ORB-SLAM3 + CLAHE+Sharpen (exp_043, mean ATE 0.476m).**
 
 Mono-VO models benchmarked (Stage 1+2, raw + 6 enhancements each):
 - TartanVO (exp_001–007d): best 2.21m (HE+Denoise), baseline 2.22m (exp_003b)
@@ -619,6 +646,11 @@ VIO systems benchmarked (Stage VIO):
 - ORB-SLAM3 mono-inertial (exp_040–046): best **0.476m (CLAHE+Sharpen, exp_043)**, raw 1.254m. 4 of 6 enhancements broke ORB-SLAM3 → filter-based SLAM brittle.
 - VINS-Fusion mono-inertial (exp_050): raw 0.692m, scale 1.044 (near metric). Optimization-based sliding-window BA recovers metric scale where ORB-SLAM3 fails on same data. Best RPE (0.006 m/frame).
 
+**Stage 5 — Post-hoc VO+IMU Fusion (exp_100, 120–125; done 2026-05-08):**
+- RI-EKF (exp_100) and direct IMU scale extraction both fail on AUV depth-keeping motion (Martinelli 2014 unobservability — planar motion, no gravity sweep). Same root cause as exp_040 ORB-SLAM3 mono-inertial scale failure.
+- **Depth-anchored fusion (exp_120, TartanVO+Z): mclab_1 −47.7%, mclab_2 −26.4%** — generalises exp_004a; only Stage 5 method that helps. Hurts DPVO/DROID (near-metric, calibration noise > signal). Gyro yaw correction always degrades.
+- Full IEEE paper: `paper_assets/stage5_imu_fusion.md`. Figures: `paper_assets/figures/stage5/`.
+
 Reports for paper: `paper_assets/reports/model_orbslam3.md`, `paper_assets/reports/model_vinsfusion.md`, `paper_assets/reports/all_results.md` (combined).
 
 **Datasets:** `E:\NTNTU DATASET\` is the canonical home for ALL extracted underwater data (dumbbell, mclab_1, mclab_2). Raw .bag at `E:/NTNTU DATASET/subset-mclab/<seq>/<seq>.bag`. Resolved in code via `src.utils.paths.ntnu_data_root()` — never hardcode the path.
@@ -627,5 +659,5 @@ Reports for paper: `paper_assets/reports/model_orbslam3.md`, `paper_assets/repor
 
 **NEXT: VINS-Fusion enhancement matrix (exp_051–056) — needs ROS image republisher node**, then DM-VIO, then SVIn2.
 
-Results tracked in `results/experiment_log.json` (45 entries).
+Results tracked in `results/experiment_log.json` (51 entries).
 View: `python scripts/show_results.py --table`."
