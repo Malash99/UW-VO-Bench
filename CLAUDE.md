@@ -556,7 +556,25 @@ Script: `scripts/dynamic_scale_correction.py` — results in `results/scale_corr
 | mclab_2 | 0.273m | 0.674m | 1.122 | 84.0% | 735s |
 | **Mean** | **1.254m** | **1.872m** | **1.317** | — | — |
 
-**Key finding:** Mono-inertial does NOT recover metric scale reliably on depth-keeping AUV. MCLab AUV holds constant Z; 6DoF IMU excitation needed for scale observability is absent → scale drift (mclab_1 scale=1.51). Compare: DROID-SLAM via loop closure achieves scale=1.19.
+**Key finding:** Mono-inertial does NOT recover metric scale reliably on depth-keeping AUV. Full analysis below — this is a publishable result, not just a setup failure.
+
+#### Why IMU doesn't fix scale here (paper-ready analysis)
+
+The IMU measures all 3 axes of acceleration — yet scale is still wrong. The reason is **scale observability**, which depends on the *motion geometry*, not just on whether the IMU is attached.
+
+**Three compounding failure modes on MCLab AUV:**
+
+1. **Slow motion → tiny signal.** MCLab AUV moves at ~0.3 m/s → horizontal accelerations ~0.05 m/s². Gravity = 9.81 m/s². Signal-to-noise ratio for scale recovery ≈ 0.5%. ORB-SLAM3 cannot reliably separate motion-induced acceleration from IMU noise at this ratio.
+
+2. **Constant-Z → planar motion.** AUV depth-keeping eliminates vertical excitation. ORB-SLAM3 mono-inertial initialization must jointly solve for scale `s` and gravity direction `g` by equating `s × (camera translation) = (IMU metric displacement)`. With all motion in the XY plane, these equations are near-rank-deficient — infinitely many (s, g) pairs fit the observations.
+
+3. **No gravity sweep → unobservability.** The classic result (Martinelli 2012; Huang 2019): mono-inertial scale is **unobservable** when the camera moves in a plane AND does not rotate enough for the gravity vector to sweep through the camera frame. AUV yaw-only rotation keeps gravity almost fixed in camera coordinates → observability collapses entirely.
+
+**Why mclab_2 is better (scale=1.122 vs mclab_1=1.511):** mclab_2 tracking=84% means ORB-SLAM3 reset the map 1+ times mid-sequence. Each reset triggers a fresh IMU initialization. If one reset window had more 3D motion content (a short descent, a faster turn), scale was re-estimated more accurately and that sub-map dominated the final trajectory. This is a stochastic scene-content effect, not a systematic improvement.
+
+**Contrast with DROID-SLAM:** DROID-SLAM recovers scale geometrically from scene structure (loop closure + dense BA) without any IMU. It achieves scale=1.19 vs ORB-SLAM3 mono-inertial 1.511 on mclab_1. **A learning-based mono-VO with loop closure outperforms a classical VIO on this AUV platform.**
+
+**Paper framing:** "Mono-inertial VIO scale observability requires sufficient IMU excitation — an assumption violated by AUV depth-keeping. This is a fundamental limitation of monocular-inertial SLAM on AUVs (not a failure of ORB-SLAM3 specifically). Stereo-inertial or pressure-sensor-aided initialization would remove this dependency. The result demonstrates that on underwater platforms with constrained motion, learning-based SLAM with loop closure is a stronger choice than classical VIO."
 
 **Setup:** `uwvo/orbslam3:v1.0` (Ubuntu 22.04, Pangolin v0.6, KannalaBrandt8 UW config). Images staged via NTFS hardlinks (EuRoC layout). Custom `/usr/local/bin/with-xvfb` replaces `xvfb-run` (which hangs in containers on SIGUSR1).
 

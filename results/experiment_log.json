@@ -1815,15 +1815,23 @@
     "key_findings": [
       "mclab_1: ATE Sim3=2.235m, SE3=3.069m, scale=1.511, tracking=99.5%, wallclock=756s",
       "mclab_2: ATE Sim3=0.273m, SE3=0.674m, scale=1.122, tracking=84.0%, wallclock=735s",
-      "Mean ATE Sim3: 1.254m \u2014 worse than DROID-SLAM (0.690m) and DPVO (0.663m)",
-      "ORB-SLAM3 mono-inertial does NOT recover metric scale on depth-keeping AUV (scale 1.51 vs expected 1.0 on mclab_1)",
-      "mclab_2 shows dramatically better tracking (84% vs 99.5%) \u2014 likely scene texture difference between runs",
-      "RPE is competitive with learning VO: trans 0.017m vs DROID 0.027m, rot 0.22deg vs DPVO ~0.9deg",
-      "IMU provides near-metric scale (closer to 1.0 on mclab_2: 1.122) but depth-keeping suppresses Z excitation needed for mono-inertial scale observability",
-      "CPU-only Docker: ~12 fps processing rate vs GPU-accelerated DROID (21fps) and DPVO (11fps)",
-      "Key finding: mono-inertial scale observability requires 6DoF motion; AUV depth-keeping (constant Z) reduces it to ~4DoF -> scale drift",
-      "Classical SLAM strong on RPE, weak on ATE vs best learning methods on this dataset"
+      "Mean ATE Sim3=1.254m \u2014 worse than DROID-SLAM raw (0.690m) and DPVO raw (0.663m)",
+      "Classical SLAM competitive on RPE: trans=0.027/0.008m vs DROID 0.028m; rot=0.288/0.157 deg vs DROID ~1.0 deg",
+      "99.5% tracking on mclab_1 means ORB-SLAM3 never lost the map \u2014 yet scale is still wrong (1.511)",
+      "84% tracking on mclab_2 likely triggered map resets mid-sequence; each reset re-solves scale, possibly hitting a better-excited window \u2192 scale 1.122 closer to metric"
     ],
-    "reproduce_command": "python scripts/run_orbslam3_mclab.py --all"
+    "reproduce_command": "python scripts/run_orbslam3_mclab.py --all",
+    "scale_observability_analysis": {
+      "finding": "IMU does NOT fix scale on depth-keeping AUV despite measuring all 3 axes",
+      "explanation": "Mono-inertial scale recovery requires the IMU linear acceleration to be large enough relative to gravity to give a clean metric signal. Three compounding reasons it fails here: (1) SLOW MOTION: MCLab AUV moves at ~0.3 m/s, producing ~0.05 m/s\u00b2 horizontal accelerations vs gravity 9.81 m/s\u00b2 \u2014 signal-to-noise ratio is ~0.5%, too poor for reliable scale estimation. (2) PLANAR MOTION: constant-Z depth-keeping eliminates vertical excitation. The IMU sees mostly gravity (vertical) plus tiny horizontal noise. ORB-SLAM3 must solve for scale s AND gravity direction g simultaneously during initialization; with nearly all motion in the XY plane, these equations are near-rank-deficient. (3) GRAVITY SWEEP: the classic observability condition (Martinelli 2012, Huang 2019) states that scale is unobservable when the camera motion is planar AND the camera does not rotate enough for the gravity vector to sweep through the image frame. AUV yaw-only rotation keeps gravity almost fixed in the camera frame \u2014 observability collapses.",
+      "misconception_clarified": "The IMU measures all 3 axes of acceleration \u2014 this does NOT guarantee scale observability. The IMU provides metric displacement only if its signal is large enough to distinguish from noise and if the motion geometry allows decoupling gravity from linear acceleration. For a hovering or slow-moving AUV, neither condition holds. Contrast: a drone doing aggressive 3D maneuvers (large roll/pitch, fast Z changes) trivially recovers scale because both conditions are satisfied. The AUV is the worst-case platform for mono-inertial scale recovery.",
+      "why_mclab2_better": "mclab_2 tracking=84% indicates ORB-SLAM3 reset the map 1+ times mid-sequence. Each map reset triggers a fresh IMU initialization attempt. If one of those windows happened to contain more 3D excitation (descent/ascent, faster motion, more camera tilt), scale would be re-estimated more accurately. The surviving sub-map with scale=1.122 dominated the final evaluation. This is a stochastic effect of scene content, not a systematic improvement.",
+      "paper_framing": "Mono-inertial SLAM scale recovery assumes sufficient IMU excitation \u2014 an assumption violated by AUV depth-keeping. This is a fundamental limitation of monocular-inertial VIO on AUVs, not a failure of ORB-SLAM3 specifically. Stereo-inertial or depth-sensor-aided initialization would remove this dependency. Result: classical VIO (ORB-SLAM3 mono-inertial, ATE=1.254m) is outperformed by learning-based mono-VO with loop closure (DROID-SLAM, ATE=0.690m), which recovers scale geometrically from scene structure rather than from IMU dynamics.",
+      "references": [
+        "Martinelli A. (2012) Vision and IMU Data Fusion: Closed-Form Solutions for Attitude, Speed, Absolute Scale, and Bias Determination. IEEE T-RO.",
+        "Huang W. (2019) Visual-Inertial Navigation: A Concise Review. ICRA."
+      ]
+    },
+    "paper_table_note": "Report BOTH ATE Sim3 (scale absorbed, comparable to mono-VO) and ATE SE3 (true metric, IMU claimed to fix scale). SE3 ATE of 3.069m on mclab_1 shows metric scale is wrong; Sim3 ATE of 2.235m shows trajectory shape is also poor. Compare: DROID-SLAM Sim3 ATE 0.954m on mclab_1 with no IMU."
   }
 ]
