@@ -1,0 +1,85 @@
+%YAML:1.0
+
+# ============================================================================
+# ORB-SLAM3 mono-inertial settings for NTNU MCLab (cam0 + Alphasense IMU).
+#
+# Calibration sources (E:\NTNTU DATASET\calibrations\cam0_cam1_stereo\):
+#   intrinsics_water/camchain-stereo-intrinsics-underwater.yaml   -> Camera1.*
+#   extrinsics_air/camchain-imucam-stereo-extrinsics-air.yaml     -> IMU.T_b_c1
+#   extrinsics_air/imu0_alphasense_noise.yaml                     -> IMU.Noise*
+#
+# Notes:
+# - KannalaBrandt8 = equidistant fisheye (matches Kalibr's `equidistant` model).
+# - IMU.T_b_c1 in ORB-SLAM3 = camera->body transform (p_body = T_b_c1 * p_cam).
+#   Kalibr provides T_cam_imu (the inverse); IMU.T_b_c1 below is the inverse
+#   of the air-frame T_cam_imu Kalibr matrix. Camera-IMU rigid mount geometry
+#   is unaffected by water; only the optical path changes (handled by water
+#   intrinsics above).
+# - timeshift_cam_imu = 1.766 ms (Kalibr) — currently unused by ORB-SLAM3
+#   mono-inertial; documented here for reference.
+# ============================================================================
+
+File.version: "1.0"
+
+Camera.type: "KannalaBrandt8"
+
+# Cam0 intrinsics — UNDERWATER Kalibr calibration (refraction-aware)
+Camera1.fx: 460.1163446727443
+Camera1.fy: 460.4372977453345
+Camera1.cx: 357.8825573770236
+Camera1.cy: 266.43728860156045
+
+# Equidistant distortion coefficients (k1..k4)
+Camera1.k1: 0.04816514299784573
+Camera1.k2: 0.17073599872294060
+Camera1.k3: -0.30080163056061726
+Camera1.k4: 0.47220233022405056
+
+Camera.width: 720
+Camera.height: 540
+Camera.fps: 20
+Camera.RGB: 0     # 0 = grayscale (Alphasense cam0 is mono8)
+
+# ----------------------------------------------------------------------------
+# IMU (camera-to-body) extrinsics. body = IMU frame.
+# T_b_c1 = inverse of Kalibr T_cam_imu (cam0).
+# ----------------------------------------------------------------------------
+IMU.T_b_c1: !!opencv-matrix
+   rows: 4
+   cols: 4
+   dt: f
+   data: [ 0.005745886,  0.005987170,  0.999965569,  0.048394787,
+           0.999983278,  0.000620632, -0.005749704,  0.047997812,
+          -0.000655035,  0.999981884, -0.005983503, -0.009770662,
+           0.0,          0.0,          0.0,          1.0 ]
+
+# Alphasense IMU noise (from Kalibr noise file)
+IMU.NoiseGyro: 5.87e-04   # rad / s^0.5    (gyroscope_noise_density)
+IMU.NoiseAcc:  1.86e-02   # m   / s^1.5    (accelerometer_noise_density)
+IMU.GyroWalk:  2.866e-03  # rad / s^1.5    (gyroscope_random_walk)
+IMU.AccWalk:   4.33e-03   # m   / s^2.5    (accelerometer_random_walk)
+IMU.Frequency: 200.0      # Hz
+
+# ----------------------------------------------------------------------------
+# ORB Extractor — defaults, may need tuning if features track poorly
+# in low-contrast underwater images. Lower iniThFAST/minThFAST helps.
+# ----------------------------------------------------------------------------
+ORBextractor.nFeatures: 1500
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+# ----------------------------------------------------------------------------
+# Viewer (irrelevant when running headless inside Docker, kept for completeness)
+# ----------------------------------------------------------------------------
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 0.9
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.08
+Viewer.CameraLineWidth: 3.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -0.7
+Viewer.ViewpointZ: -3.5
+Viewer.ViewpointF: 500.0

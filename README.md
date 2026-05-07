@@ -56,7 +56,7 @@ To prevent ID collisions when multiple Claude agents run experiments in parallel
 | **exp_050–exp_059** | **VINS-Fusion mono+IMU** (Stage VIO — classical optimization) | **reserved — VIO branch** |
 | **exp_060–exp_069** | **DM-VIO** (Stage VIO — learning-aided) | **reserved — VIO branch** |
 | **exp_070–exp_079** | **SVIn2** (Stage VIO — UW-specific) | **reserved — VIO branch** |
-| **exp_080–exp_089** | **DPV-SLAM++** (Stage VIO — learning SLAM+IMU) | **reserved — VIO branch** |
+| exp_080–exp_089  | DPV-SLAM (loop-closure variant of DPVO — Stage 1+2 extension, NOT VIO) | reserved |
 | exp_090+         | Future / Stage 4 (agentic adaptive selection) | pending |
 
 Rule: when starting a new model, claim the next free block of 10 IDs and update this table in the same commit. **Do not reuse or overwrite IDs already in `experiment_log.json`** — `generate_paper_assets.py` keys results by ID, so collisions silently corrupt paper tables.

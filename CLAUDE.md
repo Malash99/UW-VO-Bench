@@ -55,7 +55,7 @@ Currently reserved (see README for full table): 010–019 DROID-SLAM, 020–029 
 | 2 | DPVO | Learning VO | princeton-vl/DPVO | No | Medium (CUDA ext) | **DONE (exp_020–026)** |
 | 3 | DROID-SLAM | Learning SLAM | princeton-vl/DROID-SLAM | No | Medium (CUDA ext) | **DONE (exp_010–016)** |
 | 4 | LEAP-VO | Learning VO | chiaki530/leapvo | No | Medium (CUDA ext) | **UNBLOCKED — sm_120 + nvcc 12.8 verified 2026-05-07** |
-| 5 | DPV-SLAM++ | Learning SLAM+IMU | princeton-vl/DPV-SLAM | Yes | Same as DPVO | **UNBLOCKED — same as above** |
+| 5 | DPV-SLAM | Learning SLAM (loop closure) | princeton-vl/DPVO | No | Same as DPVO (`--opts LOOP_CLOSURE True`) | **UNBLOCKED — but NOT a VIO; lives inside DPVO repo, not a separate "DPV-SLAM++"** |
 | 6 | MASt3R-SLAM | Foundation SLAM | rmurai0610/MASt3R-SLAM | No | Medium (CUDA ext) | **BLOCKED — Py3.11 required, host runs 3.13** |
 | 7 | ORB-SLAM3 | Classical SLAM | UZ-SLAMLab/ORB_SLAM3 | Yes | Docker (CPU-only) | **NEXT — via Docker** |
 | 8 | OpenVINS | Classical VIO | rpng/open_vins | Yes | Hard (ROS) | Pending |

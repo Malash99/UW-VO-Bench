@@ -1,0 +1,10 @@
+.git
+.gitignore
+.gitmodules
+evaluation
+*.pdf
+*.md
+build/
+Thirdparty/*/build/
+# NOTE: Examples_old/ MUST be present — CMakeLists.txt references its sources
+# (stereo_inertial_euroc_old, stereo_inertial_tum_vi_old). Removing it breaks build.
