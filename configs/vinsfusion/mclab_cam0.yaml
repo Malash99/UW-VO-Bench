@@ -1,0 +1,25 @@
+%YAML:1.0
+---
+# NTNU MCLab cam0 — KANNALA_BRANDT (equidistant fisheye), underwater Kalibr.
+# Source: E:/NTNTU DATASET/calibrations/cam0_cam1_stereo/intrinsics_water/
+#
+# Mapping Kalibr → VINS-Fusion EquidistantCamera (camodocal):
+#   Kalibr k1 → VINS k2 (coeff of θ³)
+#   Kalibr k2 → VINS k3 (coeff of θ⁵)
+#   Kalibr k3 → VINS k4 (coeff of θ⁷)
+#   Kalibr k4 → VINS k5 (coeff of θ⁹)
+#   fx,fy   → mu, mv
+#   cx,cy   → u0, v0
+model_type: KANNALA_BRANDT
+camera_name: mclab_cam0_water
+image_width: 720
+image_height: 540
+projection_parameters:
+   k2: 0.04816514
+   k3: 0.17073599
+   k4: -0.30080163
+   k5: 0.47220233
+   mu: 460.1163
+   mv: 460.4372
+   u0: 357.8825
+   v0: 266.4372

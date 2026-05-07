@@ -33,8 +33,26 @@ COPY . $CATKIN_WS/src/VINS-Fusion/
 WORKDIR $CATKIN_WS
 
 RUN find $CATKIN_WS/src/VINS-Fusion -type f \
-        \( -name "*.sh" -o -name "*.txt" -o -name "*.yaml" -o -name "*.cmake" -o -name "*.cpp" -o -name "*.h" \) \
+        \( -name "*.sh" -o -name "*.txt" -o -name "*.yaml" -o -name "*.cmake" -o -name "*.cpp" -o -name "*.h" -o -name "*.cc" \) \
         -exec sed -i 's/\r$//' {} +
+
+# Patch source files for OpenCV 4 compatibility (Noetic ships OpenCV 4.2,
+# VINS-Fusion uses legacy CV_* C-API constants removed in OpenCV 4 main API
+# but still available via the *_c.h compat headers).
+# Approach: any .cpp/.cc/.h/.hpp that mentions a legacy CV_ constant gets:
+#   - prepended with the imgproc/calib3d/imgcodecs C-compat headers
+#   - CV_AA replaced with cv::LINE_AA (no C compat constant for this)
+#   - CV_LOAD_IMAGE_* replaced with cv::IMREAD_*
+RUN cd $CATKIN_WS/src/VINS-Fusion && \
+    grep -rlE 'CV_(GRAY|BGR|RGB|RETR|THRESH|CALIB_CB|TERMCRIT|SHAPE|CHAIN|AA|LOAD_IMAGE|FONT|FILLED|CAP_|ADAPTIVE_THRESH)' \
+        --include='*.cpp' --include='*.cc' --include='*.h' --include='*.hpp' | \
+    while read -r f; do \
+        sed -i '1i #include <opencv2/imgproc/types_c.h>\n#include <opencv2/imgproc/imgproc_c.h>\n#include <opencv2/calib3d/calib3d_c.h>\n#include <opencv2/imgcodecs/legacy/constants_c.h>' "$f" ; \
+        sed -i 's/\bCV_AA\b/cv::LINE_AA/g' "$f" ; \
+        sed -i 's/\bCV_LOAD_IMAGE_GRAYSCALE\b/cv::IMREAD_GRAYSCALE/g' "$f" ; \
+        sed -i 's/\bCV_LOAD_IMAGE_COLOR\b/cv::IMREAD_COLOR/g' "$f" ; \
+        sed -i 's/\bCV_LOAD_IMAGE_UNCHANGED\b/cv::IMREAD_UNCHANGED/g' "$f" ; \
+    done
 
 # Build with -j2 (memory cap)
 ENV TERM=xterm
