@@ -116,34 +116,37 @@ def run_vinsfusion(seq: str, images_subdir: str = "images"):
     run_out = RESULTS_ROOT / seq_run_label / seq
     run_out.mkdir(parents=True, exist_ok=True)
 
-    # Mode A: raw → bag replay
+    # Bag selection: raw → mclab_X.bag, enhancement → mclab_X_<enh>.bag (rewritten)
     if enh_label == "raw":
-        bag_path = BAG_ROOT / seq / f"{seq}.bag"
-        if not bag_path.exists():
-            print(f"FAIL: missing bag {bag_path}")
-            return None
-        cmd = [
-            "docker", "run", "--rm",
-            "-v", f"{bag_path.parent.as_posix()}:/data:ro",
-            "-v", f"{SETTINGS_HOST.as_posix()}:/cfg:ro",
-            "-v", f"{run_out.as_posix()}:/out",
-            "-w", "/out",
-            DOCKER_IMAGE,
-            "bash", "-c",
-            "source /opt/ros/noetic/setup.bash && "
-            "source /root/catkin_ws/devel/setup.bash && "
-            "roscore -p 11311 >/dev/null 2>&1 & sleep 2 && "
-            f"rosrun vins vins_node /cfg/MCLab_mono_inertial.yaml > /out/vins.log 2>&1 & "
-            "sleep 5 && "
-            "rostopic echo -p /vins_estimator/odometry > /out/odom.csv 2>/dev/null & "
-            f"sleep 1 && rosbag play -d 2 /data/{seq}.bag --clock --topics "
-            "/alphasense_driver_ros/cam0 /alphasense_driver_ros/imu && "
-            "sleep 5 && pkill -f vins_node; pkill -f rostopic; pkill -f roscore; "
-            "echo done"
-        ]
+        bag_name = f"{seq}.bag"
     else:
-        print(f"FAIL: enhancement mode for VINS-Fusion not yet implemented (need PNG publisher)")
+        bag_name = f"{seq}_{enh_label}.bag"
+    bag_path = BAG_ROOT / seq / bag_name
+    if not bag_path.exists():
+        print(f"FAIL: missing bag {bag_path}")
+        print(f"      For enhancement runs, first run: "
+              f"python scripts/rewrite_bag_with_enhanced.py --seq {seq} --enh {enh_label}")
         return None
+
+    cmd = [
+        "docker", "run", "--rm",
+        "-v", f"{bag_path.parent.as_posix()}:/data:ro",
+        "-v", f"{SETTINGS_HOST.as_posix()}:/cfg:ro",
+        "-v", f"{run_out.as_posix()}:/out",
+        "-w", "/out",
+        DOCKER_IMAGE,
+        "bash", "-c",
+        "source /opt/ros/noetic/setup.bash && "
+        "source /root/catkin_ws/devel/setup.bash && "
+        "roscore -p 11311 >/dev/null 2>&1 & sleep 2 && "
+        f"rosrun vins vins_node /cfg/MCLab_mono_inertial.yaml > /out/vins.log 2>&1 & "
+        "sleep 5 && "
+        "rostopic echo -p /vins_estimator/odometry > /out/odom.csv 2>/dev/null & "
+        f"sleep 1 && rosbag play -d 2 /data/{bag_name} --clock --topics "
+        "/alphasense_driver_ros/cam0 /alphasense_driver_ros/imu && "
+        "sleep 5 && pkill -f vins_node; pkill -f rostopic; pkill -f roscore; "
+        "echo done"
+    ]
 
     print("docker cmd:", " ".join(cmd[:6]) + " ...")
     sys.stdout.flush()
