@@ -449,6 +449,7 @@ cupy-cuda12x==14.0.1  # For PWC-Net correlation layer
 
 Kept (do not delete):
 - `uwvo/orbslam3:v1.0` — built locally from `external/ORB_SLAM3/Dockerfile` (Ubuntu 22.04 + OpenCV 4.5.4 + Pangolin v0.6 + ORB-SLAM3 v1.0 baked in). All ORB-SLAM3 runs use this image.
+- `uwvo/vinsfusion:v1.0` — built locally from `docker/vinsfusion/Dockerfile` (ros:noetic-perception + libceres-dev + VINS-Fusion baked in with OpenCV 4 compat patches). All VINS-Fusion runs use this image. ~6.5 GB.
 
 Removed (do not re-pull unless needed — both were dead-ends):
 - `jahaniam/orbslam3:latest` — Ubuntu 18.04 + OpenCV 3.2; ABI-incompatible with modern ORB-SLAM3 v1.0 (which requires OpenCV ≥ 4.4).
@@ -472,7 +473,7 @@ Before setting up each model:
 
 ## Current Status (updated 2026-05-07)
 
-### COMPLETED experiments (44 in `results/experiment_log.json`)
+### COMPLETED experiments (45 in `results/experiment_log.json`)
 
 **Stage 1 — Raw Benchmark:**
 - exp_001 — TartanVO on 12 TartanAir Ocean trajectories (mean ATE 1.04m, scale 1.0)
@@ -526,18 +527,22 @@ Before setting up each model:
 - exp_045 — ORB-SLAM3 + U-Shape (track failure mclab_1, SIGSEGV mclab_2)
 - exp_046 — ORB-SLAM3 + Semi-UIR (mclab_1 0.833m best for that seq, mclab_2 collapse)
 
+**Stage VIO — VINS-Fusion mono-inertial (Optimization-based VIO):**
+- exp_050 — **VINS-Fusion raw on MCLab (mean ATE 0.692m, scale 1.044 — NEAR METRIC)**. Optimization-based sliding-window BA correctly recovers metric scale where ORB-SLAM3 (filter MAP init) fails. Same hardware, 45% better. **CANONICAL VINS-Fusion BASELINE.** Best RPE in entire benchmark (0.006 m/frame).
+
 ### Cross-model leaderboard (mean mclab_1+2 ATE Sim3, best variant per model)
 
-| Method | mclab_1 | mclab_2 | Mean | Exp |
-|---|---|---|---|---|
-| **ORB-SLAM3 + CLAHE+Sharpen** | 0.676 | 0.275 | **0.476** | exp_043 |
-| DROID-SLAM + Semi-UIR | 0.533 | 0.424 | 0.478 | exp_016 |
-| DPVO + U-Shape | 0.791 | 0.469 | 0.630 | exp_025 |
-| DPVO raw | 0.791 | 0.534 | 0.663 | exp_020 |
-| DROID-SLAM raw | 0.954 | 0.425 | 0.690 | exp_010 |
-| ORB-SLAM3 mono-inertial raw | 2.235 | 0.273 | 1.254 | exp_040 |
-| TartanVO + HE+Denoise | ~2.2 | ~1.9 | 2.21 | exp_006b |
-| ReAqROVIO (VIO ceiling) | 0.000 | 0.000 | 0.000 | exp_005 |
+| Method | mclab_1 | mclab_2 | Mean | Scale | Exp |
+|---|---|---|---|---|---|
+| **ORB-SLAM3 + CLAHE+Sharpen** | 0.676 | 0.275 | **0.476** | 1.089 | exp_043 |
+| DROID-SLAM + Semi-UIR | 0.533 | 0.424 | 0.478 | 1.599 | exp_016 |
+| DPVO + U-Shape | 0.791 | 0.469 | 0.630 | 0.435 | exp_025 |
+| DPVO raw | 0.791 | 0.534 | 0.663 | 0.435 | exp_020 |
+| DROID-SLAM raw | 0.954 | 0.425 | 0.690 | 1.540 | exp_010 |
+| **VINS-Fusion raw** | 0.947 | 0.436 | 0.692 | **1.044** | exp_050 |
+| ORB-SLAM3 mono-inertial raw | 2.235 | 0.273 | 1.254 | 1.317 | exp_040 |
+| TartanVO + HE+Denoise | ~2.2 | ~1.9 | 2.21 | ~0.89 | exp_006b |
+| ReAqROVIO (VIO ceiling) | 0.000 | 0.000 | 0.000 | 1.0 | exp_005 |
 
 ### Scale correction finding (exp_004d/004e) — 2026-05-02
 
@@ -585,9 +590,11 @@ The IMU measures all 3 axes of acceleration — yet scale is still wrong. The re
 
 **Setup:** `uwvo/orbslam3:v1.0` (Ubuntu 22.04, Pangolin v0.6, KannalaBrandt8 UW config). Images staged via NTFS hardlinks (EuRoC layout). Custom `/usr/local/bin/with-xvfb` replaces `xvfb-run` (which hangs in containers on SIGUSR1).
 
-**ORB-SLAM3 enhancement matrix DONE (exp_041–046):** CLAHE+Sharpen (exp_043) is new benchmark leader (mean ATE 0.476m). 4 of 6 enhancements broke ORB-SLAM3 — feature-based SLAM is brittle to image preprocessing. Detailed report: `paper_assets/reports/model_orbslam3.md`.
+**ORB-SLAM3 enhancement matrix DONE (exp_041–046):** CLAHE+Sharpen (exp_043) is benchmark leader (mean ATE 0.476m). 4 of 6 enhancements broke ORB-SLAM3 — feature-based SLAM is brittle to image preprocessing. Detailed report: `paper_assets/reports/model_orbslam3.md`.
 
-**NEXT: VINS-Fusion (Docker, CPU-only) baseline + enhancement matrix (exp_050–056), then DM-VIO.**
+**VINS-Fusion raw baseline DONE (exp_050):** Mean ATE 0.692m, scale 1.044 (near metric). Optimization-based sliding-window BA solves the AUV scale problem that ORB-SLAM3 (filter MAP init) cannot. Best RPE in entire benchmark (0.006 m/frame). Detailed report: `paper_assets/reports/model_vinsfusion.md`.
+
+**NEXT: VINS-Fusion enhancement matrix (exp_051–056) — requires building a ROS image republisher node since VINS reads from topics, not PNGs. Then DM-VIO.**
 
 ### Pending
 - LEAP-VO, DPV-SLAM++ — **unblocked** (nvcc 12.8 + sm_120 + lietorch all verified 2026-05-07). Run when needed.
@@ -601,7 +608,7 @@ The IMU measures all 3 axes of acceleration — yet scale is still wrong. The re
 "UW-VO-Bench project in `D:\Operation Younas\4 dinoVo\UW-VO-Bench\`.
 GitHub: https://github.com/Malash99/UW-VO-Bench. **Active branch: `VIO`** (Stage VIO milestone).
 
-44 experiments completed. **Current best: ORB-SLAM3 + CLAHE+Sharpen (exp_043, mean ATE 0.476m).**
+45 experiments completed. **Current best: ORB-SLAM3 + CLAHE+Sharpen (exp_043, mean ATE 0.476m).**
 
 Mono-VO models benchmarked (Stage 1+2, raw + 6 enhancements each):
 - TartanVO (exp_001–007d): best 2.21m (HE+Denoise), baseline 2.22m (exp_003b)
@@ -609,15 +616,16 @@ Mono-VO models benchmarked (Stage 1+2, raw + 6 enhancements each):
 - DPVO (exp_020–026): best 0.630m (U-Shape), baseline 0.663m (exp_020)
 
 VIO systems benchmarked (Stage VIO):
-- ORB-SLAM3 mono-inertial (exp_040–046): best **0.476m (CLAHE+Sharpen, exp_043 — new leader)**, raw 1.254m. 4 of 6 enhancements broke ORB-SLAM3 → feature-based SLAM is brittle to preprocessing.
+- ORB-SLAM3 mono-inertial (exp_040–046): best **0.476m (CLAHE+Sharpen, exp_043)**, raw 1.254m. 4 of 6 enhancements broke ORB-SLAM3 → filter-based SLAM brittle.
+- VINS-Fusion mono-inertial (exp_050): raw 0.692m, scale 1.044 (near metric). Optimization-based sliding-window BA recovers metric scale where ORB-SLAM3 fails on same data. Best RPE (0.006 m/frame).
 
-Reports for paper: `paper_assets/reports/model_orbslam3.md` (per-model), `paper_assets/reports/all_results.md` (combined).
+Reports for paper: `paper_assets/reports/model_orbslam3.md`, `paper_assets/reports/model_vinsfusion.md`, `paper_assets/reports/all_results.md` (combined).
 
-**Datasets:** `E:\NTNTU DATASET\` is the canonical home for ALL extracted underwater data (dumbbell, mclab_1, mclab_2). Resolved in code via `src.utils.paths.ntnu_data_root()` — never hardcode the path.
+**Datasets:** `E:\NTNTU DATASET\` is the canonical home for ALL extracted underwater data (dumbbell, mclab_1, mclab_2). Raw .bag at `E:/NTNTU DATASET/subset-mclab/<seq>/<seq>.bag`. Resolved in code via `src.utils.paths.ntnu_data_root()` — never hardcode the path.
 
 **GPU stack (verified 2026-05-07):** RTX 5060 Ti sm_120, driver 591.86, nvcc 12.8, PyTorch nightly cu132 with sm_120 in arch list, lietorch GPU works.
 
-**NEXT: VINS-Fusion mono-inertial Docker build + matrix (exp_050–056)**, then DM-VIO.
+**NEXT: VINS-Fusion enhancement matrix (exp_051–056) — needs ROS image republisher node**, then DM-VIO, then SVIn2.
 
-Results tracked in `results/experiment_log.json` (44 entries).
+Results tracked in `results/experiment_log.json` (45 entries).
 View: `python scripts/show_results.py --table`."

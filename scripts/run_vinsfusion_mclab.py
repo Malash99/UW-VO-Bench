@@ -62,32 +62,36 @@ def load_groundtruth(seq_dir: Path):
 
 
 def parse_vins_csv(path: Path):
-    """VINS-Fusion vio.csv columns: ts, x, y, z, qw, qx, qy, qz, vx, vy, vz."""
+    """VINS-Fusion vio.csv columns: ts(ns), x, y, z, qw, qx, qy, qz, vx, vy, vz.
+
+    Source: vins_estimator/src/utility/visualization.cpp (Estimator::printStatistics).
+    Timestamp is in nanoseconds (the C++ writes `dStamp * 1e9`); we convert to
+    seconds to match GT (TUM seconds).
+    """
     if not path.exists() or path.stat().st_size == 0:
         return None
     rows = []
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#") or line.startswith("ts"):
-                continue
-            parts = line.replace(",", " ").split()
-            if len(parts) < 8:
-                continue
-            try:
-                v = list(map(float, parts[:8]))
-                rows.append(v)
-            except ValueError:
-                continue
+    for line in path.read_text(errors="ignore").splitlines():
+        line = line.strip().rstrip(",")
+        if not line:
+            continue
+        parts = line.split(",")
+        if len(parts) < 8:
+            continue
+        try:
+            v = [float(x) for x in parts[:8]]
+            rows.append(v)
+        except ValueError:
+            continue
     if not rows:
         return None
     arr = np.array(rows)
-    # Convert qw,qx,qy,qz -> qx,qy,qz,qw (TUM convention used elsewhere in this repo)
-    arr_tum = np.column_stack([
+    arr[:, 0] /= 1e9  # ns -> s
+    # Cols: ts, x, y, z, qw, qx, qy, qz  → reorder to ts, x, y, z, qx, qy, qz, qw
+    return np.column_stack([
         arr[:, 0], arr[:, 1], arr[:, 2], arr[:, 3],
         arr[:, 5], arr[:, 6], arr[:, 7], arr[:, 4]
     ])
-    return arr_tum
 
 
 def match_to_gt(pred_ts, gt_ts, gt_poses, max_dt=0.05):
@@ -150,12 +154,13 @@ def run_vinsfusion(seq: str, images_subdir: str = "images"):
     elapsed = time.time() - t0
     print(f"docker exit={proc.returncode}, elapsed {elapsed:.1f}s; log: {log_path}")
 
-    odom_csv = run_out / "odom.csv"
-    if proc.returncode != 0 or not odom_csv.exists() or odom_csv.stat().st_size == 0:
-        print(f"FAIL: no odometry produced ({odom_csv}). Inspect {log_path}.")
+    # VINS-Fusion writes its own vio.csv via Estimator::printStatistics.
+    vio_csv = run_out / "vio.csv"
+    if proc.returncode != 0 or not vio_csv.exists() or vio_csv.stat().st_size == 0:
+        print(f"FAIL: no odometry produced ({vio_csv}). Inspect {log_path}.")
         return None
 
-    pred = parse_vins_csv(odom_csv)
+    pred = parse_vins_csv(vio_csv)
     if pred is None or pred.shape[0] < 10:
         print(f"FAIL: trajectory has {0 if pred is None else pred.shape[0]} poses.")
         return None
