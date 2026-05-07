@@ -38,5 +38,21 @@ RUN find . -type f \( -name "*.sh" -o -name "*.txt" -o -name "*.yaml" -o -name "
     && ./build.sh
 
 ENV ORB_SLAM3_ROOT=/opt/ORB_SLAM3
+
+# Pangolin's viewer thread needs an X display. xvfb-run hangs in containers
+# (waits on SIGUSR1 from Xvfb that doesn't always fire), so we use a tiny
+# custom wrapper that starts Xvfb, sleeps briefly, sets DISPLAY, and execs.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        xvfb \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN printf '%s\n' \
+    '#!/bin/sh' \
+    'Xvfb :99 -screen 0 1280x1024x24 -nolisten tcp >/dev/null 2>&1 &' \
+    'sleep 0.5' \
+    'export DISPLAY=:99' \
+    'exec "$@"' \
+    > /usr/local/bin/with-xvfb && chmod +x /usr/local/bin/with-xvfb
+
 WORKDIR /workspace
 CMD ["/bin/bash"]

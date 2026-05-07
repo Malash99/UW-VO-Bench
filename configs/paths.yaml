@@ -36,3 +36,23 @@ ntnu_mclab_intrinsics_underwater:
   height: 540
   distortion_model: equidistant
   distortion_coeffs: [0.04816514, 0.17073599, -0.30080163, 0.47220233]
+
+# IMU-camera extrinsics (cam0, air calibration).
+# Valid for water: the rigid mount doesn't change, only intrinsics do.
+# Source: E:/NTNTU DATASET/calibrations/cam0_cam1_stereo/extrinsics_air/camchain-imucam-stereo-extrinsics-air.yaml
+# T_cam_imu: transforms a point from IMU body frame to cam0 frame (Kalibr convention)
+ntnu_mclab_T_cam_imu:
+  - [0.00574588594214509,  0.9999832777219597,  -0.0006550352564456685, -0.04828147993677678]
+  - [0.005987169593925534, 0.000620632174701985,  0.9999818841438872,     0.009450948074592454]
+  - [0.9999655687047404,  -0.0057497036576725224, -0.005983503393123035, -0.04817561052281795]
+  - [0.0, 0.0, 0.0, 1.0]
+# t_cam = t_imu + timeshift
+ntnu_mclab_timeshift_cam_imu: 0.0017656238182069367
+
+# IMU noise parameters (Alphasense, from Kalibr calibration)
+ntnu_mclab_alphasense_noise:
+  accel_noise_density:  0.0186
+  accel_random_walk:    4.33e-3
+  gyro_noise_density:   5.87e-4
+  gyro_random_walk:     2.866e-3
+  update_rate_hz:       200.0

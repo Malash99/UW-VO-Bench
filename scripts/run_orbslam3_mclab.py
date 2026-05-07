@@ -69,7 +69,13 @@ def load_groundtruth(seq_dir: Path):
 
 
 def parse_orbslam_trajectory(path: Path):
-    """ORB-SLAM3 SaveTrajectoryEuRoC format: ts x y z qx qy qz qw (whitespace)."""
+    """ORB-SLAM3 SaveTrajectoryEuRoC format: ts x y z qx qy qz qw (whitespace).
+
+    NOTE: SaveTrajectoryEuRoC writes timestamps in *nanoseconds* (e.g.
+    1.725639495e+18) even though internally ORB-SLAM3 carries them as seconds
+    after LoadImages divides by 1e9. We convert back to seconds here so the
+    column lines up with the GT TUM file (which is in seconds).
+    """
     if not path.exists():
         return None
     arr = np.loadtxt(path)
@@ -77,7 +83,8 @@ def parse_orbslam_trajectory(path: Path):
         arr = arr[None, :]
     if arr.shape[1] != 8:
         raise ValueError(f"unexpected trajectory shape: {arr.shape}, expected (N, 8)")
-    return arr  # cols: ts, x, y, z, qx, qy, qz, qw
+    arr[:, 0] /= 1e9  # ns -> s
+    return arr  # cols: ts(s), x, y, z, qx, qy, qz, qw
 
 
 def match_to_gt(pred_ts, gt_ts, gt_poses, max_dt=0.05):
@@ -103,10 +110,12 @@ def run_orbslam3(seq: str, images_subdir: str = "images", max_frames: int | None
     stage_dir = stage_sequence(seq, images_subdir)
     ts_file = stage_dir / "timestamps.txt"
     if max_frames is not None:
-        # write a truncated timestamps file for smoke tests
+        # write a truncated timestamps file for smoke tests (force LF, ORB-SLAM3
+        # treats trailing \r as part of the filename and fails to find the PNG)
         full = ts_file.read_text().splitlines()
         ts_file_trunc = stage_dir / "timestamps_trunc.txt"
-        ts_file_trunc.write_text("\n".join(full[:max_frames]) + "\n")
+        with open(ts_file_trunc, "w", newline="") as f:
+            f.write("\n".join(full[:max_frames]) + "\n")
         ts_file = ts_file_trunc
 
     # 2. Output dir on host (we'll bind-mount this for ORB-SLAM3 to write into)
@@ -120,6 +129,9 @@ def run_orbslam3(seq: str, images_subdir: str = "images", max_frames: int | None
     nix_output = "/out"
 
     file_name_arg = "mclab"  # ORB-SLAM3 prepends f_/kf_ → f_mclab.txt, kf_mclab.txt
+    # /usr/local/bin/with-xvfb is a tiny wrapper baked into the image: it
+    # starts Xvfb on :99, sets DISPLAY, then execs the binary. Replaces the
+    # stock xvfb-run which hangs in containers waiting for SIGUSR1.
     cmd = [
         "docker", "run", "--rm",
         "-v", f"{stage_dir.as_posix()}:{nix_root}:ro",
@@ -127,6 +139,7 @@ def run_orbslam3(seq: str, images_subdir: str = "images", max_frames: int | None
         "-v", f"{run_out.as_posix()}:{nix_output}",
         "-w", nix_output,
         DOCKER_IMAGE,
+        "/usr/local/bin/with-xvfb",
         MONO_INERTIAL_BIN, VOCAB_IN_IMAGE, nix_settings,
         nix_root,                                  # path_to_sequence_folder
         f"{nix_root}/{ts_file.name}",              # path_to_times_file
