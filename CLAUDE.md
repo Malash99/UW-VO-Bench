@@ -429,6 +429,17 @@ cupy-cuda12x==14.0.1  # For PWC-Net correlation layer
 - DPVO + DROID-SLAM ran successfully (exp_010–016, exp_020–026)
 - Stable PyTorch ≤2.9.x does NOT support this GPU.
 
+## Docker images (Stage VIO)
+
+Kept (do not delete):
+- `uwvo/orbslam3:v1.0` — built locally from `external/ORB_SLAM3/Dockerfile` (Ubuntu 22.04 + OpenCV 4.5.4 + Pangolin v0.6 + ORB-SLAM3 v1.0 baked in). All ORB-SLAM3 runs use this image.
+
+Removed (do not re-pull unless needed — both were dead-ends):
+- `jahaniam/orbslam3:latest` — Ubuntu 18.04 + OpenCV 3.2; ABI-incompatible with modern ORB-SLAM3 v1.0 (which requires OpenCV ≥ 4.4).
+- `kolinguo/orbslam3:latest` — same root cause; also dependency-base only, no ORB-SLAM3 pre-built.
+
+When adding a new VIO system (VINS-Fusion, DM-VIO, SVIn2, etc.), prefer building from each project's source via a small Dockerfile in `external/<system>/Dockerfile`, baked locally as `uwvo/<system>:vX.Y`. Do not rely on third-party Docker Hub images unless they are clearly maintained and version-pinned to the OS / OpenCV combo we need.
+
 ---
 
 ## Communication Protocol
