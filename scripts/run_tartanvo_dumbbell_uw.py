@@ -34,8 +34,9 @@ from src.evaluation.metrics import (compute_ate, compute_rpe, poses_to_positions
                                      trajectory_length, umeyama_alignment)
 from src.utils.trajectory import plot_trajectory, quat_to_pose_matrix
 from src.utils.undistort import build_undistort_maps, undistort_image
+from src.utils.paths import ntnu_data_root
 
-DUMBBELL_DATA = os.path.join(PROJECT_ROOT, "data", "ntnu", "dumbbell")
+DUMBBELL_DATA = str(ntnu_data_root() / "dumbbell")
 RESULTS_DIR   = os.path.join(PROJECT_ROOT, "results", "tartanvo_dumbbell_uw")
 
 # MCLab underwater intrinsics used as proxy (same Alphasense cam0, same housing physics)

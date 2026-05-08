@@ -14,6 +14,23 @@
 
 ---
 
+## ⚠️ STAGE STATUS — DO NOT REDO
+
+| Stage | Status | Where to look |
+|---|---|---|
+| Stage 1 — Raw VO benchmark | **DONE** | exp_001–026; results in `paper_assets/reports/` |
+| Stage 2 — Image enhancement | **DONE** | exp_006–016, 021–026, 041–046 |
+| Stage 3 — Sensor fusion (Z-constraint, EKF retry, scale) | **DONE** | exp_004a–e, 030–034 |
+| Stage VIO — ORB-SLAM3, VINS-Fusion (mono-inertial) | **DONE for raw + ORB-SLAM3 enhancement matrix; VINS enhancement matrix still pending** | exp_040–046, 050 |
+| **Stage 5 — Post-hoc VO+IMU fusion** | **DONE 2026-05-08 — full IEEE paper section + 7 experiments + 5 figures.** Do NOT re-attempt RI-EKF / direct IMU scale on this dataset; both are structurally infeasible (Martinelli unobservability). Depth-anchored fusion (exp_120) is the only working method and is published. | `paper_assets/stage5_imu_fusion.md`; exp_100, 120–125 |
+| **Stage 6 — Foundation-model depth anchor (Depth Anything V2 / Marigold)** | **PLANNED.** Use a metric monocular depth foundation model as a scale anchor for frozen VO. Avoids the Martinelli unobservability that killed Stage 5 because scale comes from learned per-frame depth, not from a kinematic argument. ID block: **exp_140–149** (raw + per-VO sweep, both seqs). Brainstormed angles in `paper_assets/stage6_depth_anything_brainstorm.md` (to be written). | not started |
+| **Stage 7 — Stereo cam1 + stereo-inertial** | **PLANNED.** Extract cam1 from the .bag (~30 min, modify `scripts/extract_ntnu_mclab.py` topic to `/alphasense_driver_ros/cam1`). With Kalibr stereo baseline ~15 cm, run ORB-SLAM3 stereo-inertial / DROID stereo / VINS stereo. Lifts the planar-motion observability restriction physically. ID block: **exp_150–169** (3 stereo pipelines × 2 seqs ± enhancements). | not started |
+| Stage 4 — Agentic adaptive selection | **PENDING** — depends on Stages 5, 6, 7 (need scale-recovery toolkit before adaptive selection can choose between them) |
+
+If a future session is asked to "fuse VO and IMU" or "recover monocular scale with IMU" on this dataset: the answer is *already documented* in `paper_assets/stage5_imu_fusion.md`. Read that report first; do not re-run RI-EKF or direct-scale variants — they are mathematically unobservable, not bugs.
+
+---
+
 ## CRITICAL RULES
 
 ### Rule 1: NO MODIFICATIONS TO VO SYSTEMS (in benchmark phase)
@@ -41,7 +58,9 @@
 - Save logs, metrics, and plots for every experiment
 
 ### Rule 6: EXPERIMENT ID ALLOCATION (multi-agent safety)
-Multiple Claude agents may run in parallel. Each model owns a 10-ID block; check README "Experiment ID Allocation" table before claiming new IDs and update it in the same commit. Reserved blocks: 008–009 DPVO, 010–019 DROID-SLAM, 020–029 ORB-SLAM3. **Never overwrite an existing ID** — `generate_paper_assets.py` keys by ID and collisions silently corrupt paper tables.
+Multiple Claude agents may run in parallel. Each model owns a 10-ID block; check the README "Experiment ID Allocation" table before claiming new IDs and update it in the same commit. **Never overwrite an existing ID** — `generate_paper_assets.py` keys by ID and collisions silently corrupt paper tables.
+
+Currently reserved (see README for full table): 010–019 DROID-SLAM, 020–029 DPVO, 030–039 Stage 3 scale recovery, **040–049 ORB-SLAM3, 050–059 VINS-Fusion, 060–069 DM-VIO, 070–079 SVIn2, 080–089 DPV-SLAM++** (Stage VIO).
 
 ---
 
@@ -49,12 +68,12 @@ Multiple Claude agents may run in parallel. Each model owns a 10-ID block; check
 
 | Priority | Model | Type | GitHub | IMU? | Setup | Status |
 |----------|-------|------|--------|------|-------|--------|
-| 1 | TartanVO | Learning VO | castacks/tartanvo | No | Easy (Python) | **DONE** |
-| 2 | DPVO | Learning VO | princeton-vl/DPVO | No | Medium (CUDA ext) | **ON HOLD — needs nvcc** |
-| 3 | DROID-SLAM | Learning SLAM | princeton-vl/DROID-SLAM | No | Medium (CUDA ext) | **ON HOLD — needs nvcc** |
-| 4 | LEAP-VO | Learning VO | chiaki530/leapvo | No | Medium (CUDA ext) | **ON HOLD — needs nvcc** |
-| 5 | DPV-SLAM++ | Learning SLAM | princeton-vl/DPV-SLAM | No | Same as DPVO | **ON HOLD — needs nvcc** |
-| 6 | MASt3R-SLAM | Foundation SLAM | rmurai0610/MASt3R-SLAM | No | Medium (CUDA ext) | **ON HOLD — needs nvcc + Py3.11** |
+| 1 | TartanVO | Learning VO | castacks/tartanvo | No | Easy (Python) | **DONE (exp_001–007d)** |
+| 2 | DPVO | Learning VO | princeton-vl/DPVO | No | Medium (CUDA ext) | **DONE (exp_020–026)** |
+| 3 | DROID-SLAM | Learning SLAM | princeton-vl/DROID-SLAM | No | Medium (CUDA ext) | **DONE (exp_010–016)** |
+| 4 | LEAP-VO | Learning VO | chiaki530/leapvo | No | Medium (CUDA ext) | **UNBLOCKED — sm_120 + nvcc 12.8 verified 2026-05-07** |
+| 5 | DPV-SLAM | Learning SLAM (loop closure) | princeton-vl/DPVO | No | Same as DPVO (`--opts LOOP_CLOSURE True`) | **UNBLOCKED — but NOT a VIO; lives inside DPVO repo, not a separate "DPV-SLAM++"** |
+| 6 | MASt3R-SLAM | Foundation SLAM | rmurai0610/MASt3R-SLAM | No | Medium (CUDA ext) | **BLOCKED — Py3.11 required, host runs 3.13** |
 | 7 | ORB-SLAM3 | Classical SLAM | UZ-SLAMLab/ORB_SLAM3 | Yes | Docker (CPU-only) | **NEXT — via Docker** |
 | 8 | OpenVINS | Classical VIO | rpng/open_vins | Yes | Hard (ROS) | Pending |
 | 9 | ReAqROVIO | UW-specific VIO | ntnu-arl/reaqrovio | Yes | Hard (ROS) | **DONE (exp_005, used as GT source — ceiling reference)** |
@@ -72,9 +91,22 @@ Multiple Claude agents may run in parallel. Each model owns a 10-ID block; check
 - **Depth:** `depth_left/` (reference only, not used for monocular VO)
 - **Intrinsics:** fx=fy=320, cx=320, cy=240 (pinhole, no distortion)
 
+### Dataset Storage Convention (canonical)
+
+**All extracted underwater datasets — and any future extracted dataset — live under `E:\NTNTU DATASET\`.** Raw `.bag` sources also live there (under `subset-mclab/`). Scripts read this root from `configs/paths.yaml::ntnu_data_root` via `src.utils.paths.ntnu_data_root()` — **never hardcode the path**. Moving the data to a different drive is a one-line yaml edit; no scripts need changing.
+
+```
+E:\NTNTU DATASET\
+├── dumbbell\           # extracted Dumbbell images + GT + sensors
+├── mclab_1\            # extracted MCLab seq 1 images + GT + sensors + enhanced variants
+├── mclab_2\            # extracted MCLab seq 2 (same)
+├── subset-mclab\       # raw .bag files + ReAqROVIO baseline .tum (input to extraction)
+└── calibrations\       # Kalibr air + water intrinsics/extrinsics
+```
+
 ### NTNU Underwater — Dumbbell (real underwater, extracted)
 - **Raw source:** `D:/Operation Younas/0 Yonis Ops/younisOps/Dataset/Raw_Dataset/Dumbbell path/`
-- **Extracted to:** `data/ntnu/dumbbell/` (6058 PNG frames, timestamps, GT)
+- **Extracted to:** `E:\NTNTU DATASET\dumbbell\` (6058 PNG frames, timestamps, GT)
 - **Images:** 720x540 mono8 (grayscale), very dark, low texture
 - **GT:** `qualisys_ariel_odom_traj_8_id6.tum` — TUM format, 10595 poses at 50Hz
 - **Matched:** 4515 of 6058 images matched to GT within 50ms
@@ -82,8 +114,24 @@ Multiple Claude agents may run in parallel. Each model owns a 10-ID block; check
 - **Lighting issue:** Low external light + low onboard LED → poor feature extraction
 
 ### NTNU Underwater — MCLab Pool (real underwater, EXTRACTED)
-- **Download location:** `E:/NTNTU DATASET/`
-- **Extracted to:** `data/ntnu/mclab_1/` and `data/ntnu/mclab_2/`
+- **Download location:** `E:\NTNTU DATASET\subset-mclab\` (raw .bags + baseline .tum)
+- **Extracted to:** `E:\NTNTU DATASET\mclab_1\` and `E:\NTNTU DATASET\mclab_2\`
+
+#### Per-camera extraction state (verified 2026-05-07)
+
+| Camera | Calibration | Topic | Extracted? | Where |
+|---|---|---|---|---|
+| **cam0** (front, stereo-left) | air + water | `/alphasense_driver_ros/cam0` | **YES** (mono8 PNG) | `E:\NTNTU DATASET\<seq>\images\*.png` (used for ALL benchmarking) |
+| **cam1** (front, stereo-right) | air + water | `/alphasense_driver_ros/cam1` | NO | still inside `.bag` on `E:\NTNTU DATASET\subset-mclab\<seq>\<seq>.bag`. Needed only for stereo-inertial fallback if mono-inertial fails. ~30 min extract via `scripts/extract_ntnu_mclab.py` (modify `CAMERA_TOPIC`). |
+| **cam2** (top) | air only | — | NO | same .bag |
+| **cam3** (right) | air only | — | NO | same .bag |
+| **cam4** (left) | air only | — | NO | same .bag |
+
+Pre-computed enhancement variants of cam0 also live alongside `images/`:
+- `images_funiegan/`, `images_semiuir/`, `images_ushape/` — pre-applied learning enhancement (Stage 2)
+- Classical enhancements (CLAHE, HE+denoise, CLAHE+sharpen) are applied at run-time in each VO/VIO wrapper, NOT pre-materialized (saves disk).
+
+**Sensor data alongside cam0 (already extracted):** `imu_alphasense.csv` (200 Hz), `imu_pixhawk.csv` (50 Hz), `barometer.csv`, `rangefinder.csv`, `groundtruth.tum`.
 - **Source:** HuggingFace `ntnu-arl/underwater-datasets` (subset-mclab)
 - **Status:** Downloaded (29 GB) + extracted to PNG
 - **Trajectories:**
@@ -301,12 +349,12 @@ UW-VO-Bench/
 **Dumbbell:** 6058 frames from 6 ROS bag CSVs → PNG files
 - Script: `scripts/extract_ntnu.py`
 - Source: CSV with raw bytes (`alphasense_driver_ros-cam0.csv`)
-- Output: `data/ntnu/dumbbell/images/*.png` + `timestamps.txt` + `groundtruth.tum`
+- Output: `E:\NTNTU DATASET\dumbbell\images\*.png` + `timestamps.txt` + `groundtruth.tum`
 
 **MCLab:** 15,528 frames from 2 ROS bags → PNG files
 - Script: `scripts/extract_ntnu_mclab.py`
 - Source: ROS bag files (`mclab_1.bag`, `mclab_2.bag`) via `rosbags` library
-- Output: `data/ntnu/mclab_{1,2}/images/*.png` + `timestamps.txt` + `groundtruth.tum`
+- Output: `E:\NTNTU DATASET\mclab_{1,2}\images\*.png` + `timestamps.txt` + `groundtruth.tum`
 
 ---
 
@@ -388,7 +436,7 @@ pip install .
 
 ```
 # Core (shared across all models)
-torch>=2.0.0          # Using nightly cu128 for RTX 5060 Ti (sm_120)
+torch>=2.13.0.dev      # PyTorch nightly cu132 — required for RTX 5060 Ti sm_120 (Blackwell)
 torchvision>=0.15.0
 numpy>=1.24.0
 opencv-python>=4.8.0
@@ -406,8 +454,25 @@ cupy-cuda12x==14.0.1  # For PWC-Net correlation layer
 # DROID-SLAM: lietorch, custom CUDA kernels
 ```
 
-**RTX 5060 Ti Note:** Requires PyTorch nightly with CUDA 12.8 (sm_120 Blackwell).
-Stable PyTorch ≤2.9.x does NOT support this GPU.
+**RTX 5060 Ti / sm_120 Blackwell — toolchain (verified 2026-05-07):**
+- Driver: 591.86 (supports CUDA 13.1)
+- CUDA Toolkit: nvcc 12.8 + 13.2 both installed; `CUDA_PATH=v12.8` (active)
+- PyTorch: nightly `2.13.0.dev+cu132`, arch list includes `sm_120`
+- `lietorch`: imports + GPU SE3 ops execute on sm_120 (was the prior DPVO blocker)
+- DPVO + DROID-SLAM ran successfully (exp_010–016, exp_020–026)
+- Stable PyTorch ≤2.9.x does NOT support this GPU.
+
+## Docker images (Stage VIO)
+
+Kept (do not delete):
+- `uwvo/orbslam3:v1.0` — built locally from `external/ORB_SLAM3/Dockerfile` (Ubuntu 22.04 + OpenCV 4.5.4 + Pangolin v0.6 + ORB-SLAM3 v1.0 baked in). All ORB-SLAM3 runs use this image.
+- `uwvo/vinsfusion:v1.0` — built locally from `docker/vinsfusion/Dockerfile` (ros:noetic-perception + libceres-dev + VINS-Fusion baked in with OpenCV 4 compat patches). All VINS-Fusion runs use this image. ~6.5 GB.
+
+Removed (do not re-pull unless needed — both were dead-ends):
+- `jahaniam/orbslam3:latest` — Ubuntu 18.04 + OpenCV 3.2; ABI-incompatible with modern ORB-SLAM3 v1.0 (which requires OpenCV ≥ 4.4).
+- `kolinguo/orbslam3:latest` — same root cause; also dependency-base only, no ORB-SLAM3 pre-built.
+
+When adding a new VIO system (VINS-Fusion, DM-VIO, SVIn2, etc.), prefer building from each project's source via a small Dockerfile in `external/<system>/Dockerfile`, baked locally as `uwvo/<system>:vX.Y`. Do not rely on third-party Docker Hub images unless they are clearly maintained and version-pinned to the OS / OpenCV combo we need.
 
 ---
 
@@ -423,9 +488,9 @@ Before setting up each model:
 
 ---
 
-## Current Status (updated 2026-05-02)
+## Current Status (updated 2026-05-07)
 
-### COMPLETED experiments (31 in `results/experiment_log.json`)
+### COMPLETED experiments (51 in `results/experiment_log.json`)
 
 **Stage 1 — Raw Benchmark:**
 - exp_001 — TartanVO on 12 TartanAir Ocean trajectories (mean ATE 1.04m, scale 1.0)
@@ -470,16 +535,40 @@ Before setting up each model:
 - exp_025 — DPVO + U-Shape (mean ATE 0.630m)
 - exp_026 — DPVO + Semi-UIR (mean ATE 0.722m)
 
-### Cross-model leaderboard (mean mclab_1+2 ATE, best variant per model)
+**Stage VIO — ORB-SLAM3 mono-inertial (Classical SLAM+IMU):**
+- exp_040 — **ORB-SLAM3 mono-inertial raw** on MCLab (mean ATE 1.254m, scale 1.511/1.122). IMU does NOT fix scale on depth-keeping AUV. **CANONICAL ORB-SLAM3 BASELINE.**
+- exp_041 — ORB-SLAM3 + CLAHE (mclab_1 collapse 6.5m, mclab_2 OK 0.285m)
+- exp_042 — ORB-SLAM3 + HE+Denoise (both fail, scale=0)
+- exp_043 — **ORB-SLAM3 + CLAHE+Sharpen (mean ATE 0.476m — NEW BENCHMARK LEADER, beats DROID+Semi-UIR 0.478m)**
+- exp_044 — ORB-SLAM3 + FUnIE-GAN (track failure mclab_1, SIGSEGV mclab_2)
+- exp_045 — ORB-SLAM3 + U-Shape (track failure mclab_1, SIGSEGV mclab_2)
+- exp_046 — ORB-SLAM3 + Semi-UIR (mclab_1 0.833m best for that seq, mclab_2 collapse)
 
-| Method | mclab_1 | mclab_2 | Mean | Exp |
-|---|---|---|---|---|
-| **DROID-SLAM + Semi-UIR** | 0.533 | 0.424 | **0.478** | exp_016 |
-| DPVO + U-Shape | 0.791 | 0.469 | 0.630 | exp_025 |
-| DROID-SLAM raw | 0.954 | 0.425 | 0.690 | exp_010 |
-| DPVO raw | 0.791 | 0.534 | 0.663 | exp_020 |
-| TartanVO + HE+Denoise | ~2.2 | ~1.9 | 2.21 | exp_006b |
-| ReAqROVIO (VIO ceiling) | 0.000 | 0.000 | 0.000 | exp_005 |
+**Stage VIO — VINS-Fusion mono-inertial (Optimization-based VIO):**
+- exp_050 — **VINS-Fusion raw on MCLab (mean ATE 0.692m, scale 1.044 — NEAR METRIC)**. Optimization-based sliding-window BA correctly recovers metric scale where ORB-SLAM3 (filter MAP init) fails. Same hardware, 45% better. **CANONICAL VINS-Fusion BASELINE.** Best RPE in entire benchmark (0.006 m/frame).
+- exp_051 — VINS-Fusion + CLAHE (mclab_1 0.679m, mclab_2 0.335m, mean 0.507m — both near-metric, best classical enhancement)
+- exp_052 — VINS-Fusion + HE+Denoise (mclab_1 0.990m, mclab_2 0.581m, both near-metric)
+- exp_053 — VINS-Fusion + CLAHE+Sharpen (mclab_1 SCALE COLLAPSE — verified deterministic, mclab_2 0.251m scale 1.013 — best mclab_2 result)
+- exp_054 — VINS-Fusion + FUnIE-GAN (mclab_1 0.866m, mclab_2 SCALE COLLAPSE)
+- exp_055 — VINS-Fusion + U-Shape (mclab_1 SCALE COLLAPSE, mclab_2 1.146m)
+- exp_056 — VINS-Fusion + Semi-UIR (mclab_1 SCALE COLLAPSE, mclab_2 0.454m)
+
+**Key finding from VINS-Fusion enhancement matrix:** Learning enhancements (FUnIE-GAN, U-Shape, Semi-UIR) cause sequence-asymmetric scale collapse on VINS-Fusion — same root cause as ORB-SLAM3 failures (smoothed UW images destroy texture variance needed for IMU-vision joint optimization). **Both VIO architectures fail on learning-restored images for IMU init**, but VINS-Fusion fails more gracefully (degenerate scale, not SIGSEGV). Classical enhancements (CLAHE, HE+Denoise, CLAHE+Sharpen) preserve scale recovery on VINS-Fusion — CLAHE wins (mean 0.507m, -27% vs raw).
+
+### Cross-model leaderboard (mean mclab_1+2 ATE Sim3, best variant per model)
+
+| Method | mclab_1 | mclab_2 | Mean | Scale | Exp |
+|---|---|---|---|---|---|
+| **ORB-SLAM3 + CLAHE+Sharpen** | 0.676 | 0.275 | **0.476** | 1.089 | exp_043 |
+| DROID-SLAM + Semi-UIR | 0.533 | 0.424 | 0.478 | 1.599 | exp_016 |
+| **VINS-Fusion + CLAHE** | 0.679 | 0.335 | **0.507** | **1.022** | exp_051 |
+| DPVO + U-Shape | 0.791 | 0.469 | 0.630 | 0.435 | exp_025 |
+| DPVO raw | 0.791 | 0.534 | 0.663 | 0.435 | exp_020 |
+| DROID-SLAM raw | 0.954 | 0.425 | 0.690 | 1.540 | exp_010 |
+| VINS-Fusion raw | 0.947 | 0.436 | 0.692 | 1.044 | exp_050 |
+| ORB-SLAM3 mono-inertial raw | 2.235 | 0.273 | 1.254 | 1.317 | exp_040 |
+| TartanVO + HE+Denoise | ~2.2 | ~1.9 | 2.21 | ~0.89 | exp_006b |
+| ReAqROVIO (VIO ceiling) | 0.000 | 0.000 | 0.000 | 1.0 | exp_005 |
 
 ### Scale correction finding (exp_004d/004e) — 2026-05-02
 
@@ -496,28 +585,64 @@ Root causes:
 
 Script: `scripts/dynamic_scale_correction.py` — results in `results/scale_corrected/`
 
-### NEXT — ORB-SLAM3 via Docker (Model 7, mandatory classical baseline)
+### ORB-SLAM3 mono-inertial — DONE (exp_040, 2026-05-07)
 
-ORB-SLAM3 is required for the paper: learning VO vs classical SLAM comparison. Pure C++, no GPU needed, runs CPU-only in Docker.
+**Results:**
+| Seq | ATE Sim3 | ATE SE3 | Scale | Tracking | Wallclock |
+|---|---|---|---|---|---|
+| mclab_1 | 2.235m | 3.069m | 1.511 | 99.5% | 756s |
+| mclab_2 | 0.273m | 0.674m | 1.122 | 84.0% | 735s |
+| **Mean** | **1.254m** | **1.872m** | **1.317** | — | — |
 
-```bash
-# 1. Start Docker Desktop (user action — launch from Start Menu)
-# 2. Pull image
-docker pull ghcr.io/urbste/orb_slam3:latest
-# 3. Write MCLab YAML config + wrapper script
-# 4. Full run on mclab_1+2 -> exp_030/031 (or check experiment ID table)
-```
+**Key finding:** Mono-inertial does NOT recover metric scale reliably on depth-keeping AUV. Full analysis below — this is a publishable result, not just a setup failure.
 
-**Pending tasks:**
-- Start Docker Desktop
-- Find/build working ORB-SLAM3 Docker image
-- Write MCLab YAML config (UW intrinsics + ORB params)
-- Write `scripts/run_orbslam3_mclab.py` wrapper
-- Run on mclab_1+2 and TartanAir ocean
+#### Why IMU doesn't fix scale here (paper-ready analysis)
 
-### Pending after ORB-SLAM3
-- LEAP-VO, DPV-SLAM++, MASt3R-SLAM — all blocked on nvcc (CUDA Toolkit not installed)
-- MASt3R-SLAM also needs Python 3.11 (we're on 3.13)
+The IMU measures all 3 axes of acceleration — yet scale is still wrong. The reason is **scale observability**, which depends on the *motion geometry*, not just on whether the IMU is attached.
+
+**Three compounding failure modes on MCLab AUV:**
+
+1. **Slow motion → tiny signal.** MCLab AUV moves at ~0.3 m/s → horizontal accelerations ~0.05 m/s². Gravity = 9.81 m/s². Signal-to-noise ratio for scale recovery ≈ 0.5%. ORB-SLAM3 cannot reliably separate motion-induced acceleration from IMU noise at this ratio.
+
+2. **Constant-Z → planar motion.** AUV depth-keeping eliminates vertical excitation. ORB-SLAM3 mono-inertial initialization must jointly solve for scale `s` and gravity direction `g` by equating `s × (camera translation) = (IMU metric displacement)`. With all motion in the XY plane, these equations are near-rank-deficient — infinitely many (s, g) pairs fit the observations.
+
+3. **No gravity sweep → unobservability.** The classic result (Martinelli 2012; Huang 2019): mono-inertial scale is **unobservable** when the camera moves in a plane AND does not rotate enough for the gravity vector to sweep through the camera frame. AUV yaw-only rotation keeps gravity almost fixed in camera coordinates → observability collapses entirely.
+
+**Why mclab_2 is better (scale=1.122 vs mclab_1=1.511):** mclab_2 tracking=84% means ORB-SLAM3 reset the map 1+ times mid-sequence. Each reset triggers a fresh IMU initialization. If one reset window had more 3D motion content (a short descent, a faster turn), scale was re-estimated more accurately and that sub-map dominated the final trajectory. This is a stochastic scene-content effect, not a systematic improvement.
+
+**Contrast with DROID-SLAM:** DROID-SLAM recovers scale geometrically from scene structure (loop closure + dense BA) without any IMU. It achieves scale=1.19 vs ORB-SLAM3 mono-inertial 1.511 on mclab_1. **A learning-based mono-VO with loop closure outperforms a classical VIO on this AUV platform.**
+
+**Paper framing:** "Mono-inertial VIO scale observability requires sufficient IMU excitation — an assumption violated by AUV depth-keeping. This is a fundamental limitation of monocular-inertial SLAM on AUVs (not a failure of ORB-SLAM3 specifically). Stereo-inertial or pressure-sensor-aided initialization would remove this dependency. The result demonstrates that on underwater platforms with constrained motion, learning-based SLAM with loop closure is a stronger choice than classical VIO."
+
+**Setup:** `uwvo/orbslam3:v1.0` (Ubuntu 22.04, Pangolin v0.6, KannalaBrandt8 UW config). Images staged via NTFS hardlinks (EuRoC layout). Custom `/usr/local/bin/with-xvfb` replaces `xvfb-run` (which hangs in containers on SIGUSR1).
+
+**ORB-SLAM3 enhancement matrix DONE (exp_041–046):** CLAHE+Sharpen (exp_043) is benchmark leader (mean ATE 0.476m). 4 of 6 enhancements broke ORB-SLAM3 — feature-based SLAM is brittle to image preprocessing. Detailed report: `paper_assets/reports/model_orbslam3.md`.
+
+**VINS-Fusion enhancement matrix DONE (exp_050–056):** Best = CLAHE (mean 0.507m, scale 1.022, both seqs near-metric). Raw 0.692m. Learning enhancements all cause sequence-asymmetric scale collapse (same as ORB-SLAM3). VINS-Fusion fails more gracefully (degenerate scale, no SIGSEGV). 7 of 12 enhancement cells produce useful results vs ORB-SLAM3's 5 of 12 — VINS-Fusion is more enhancement-tolerant. Detailed report: `paper_assets/reports/model_vinsfusion.md`.
+
+**Stage VIO PAPER DRAFT READY (`paper_assets/reports/paper_vio_underwater.md`):** Full IEEE-formatted manuscript covering ORB-SLAM3 + VINS-Fusion (28 cells) on NTNU MCLab. Three findings: (1) architecture > hardware on AUV scale recovery, (2) enhancement is architecture-specific, (3) learning enhancements break classical mono-inertial VIO. Recommended deployment: VINS-Fusion + CLAHE.
+
+**NEXT (per user direction):** Two-paper plan:
+1. **MethodsX paper** — repackage current work as reproducible benchmark protocol (~70-80% accept odds). Action: make repo public, push Docker images, write protocol document.
+2. **Paper #2 — Foundation depth models for underwater monocular VO** — explore DepthAnything / Metric3D / Marigold on UW data as alternative scale source. Strong PhD foundation. ~6-10 weeks. Target Ocean Engineering / RAS / RA-L depending on results.
+
+**Skipping:** DM-VIO, SVIn2, Stage 4 agentic — diminishing returns vs the foundation-depth direction.
+
+**Stage 5 — VO+IMU Fusion DONE (2026-05-08):**
+Two principled fusion methods on TartanVO/DPVO/DROID-SLAM × mclab_1+2:
+- **exp_100** — RI-EKF on SE_2(3) (Forster preintegration + 15-DoF error state). Two real bugs found and fixed during this work: (1) `R_world_imu0` was assigned `R_imu_cam` instead of `R_cam_imu` so gravity pointed in cam +X; after fix `g_world ≈ [-0.108, 9.306, 2.793]` ✅. (2) gyro-bias guard was 0.05 rad/s, rejecting the genuine 0.047 rad/s bias; raised to 0.10 rad/s. After both fixes, **100-frame SE3 ATE: 0.71m → 0.0155m (46× improvement)** but full-sequence drift unbounded: SE3 ATE 0.015→0.085→0.17→1.04→4.70m at N=100/200/400/800/1600. 68% Mahalanobis rejections at full length. Filter is worse than raw VO past ~400 frames.
+- **Method B (`src/fusion/imu_scale.py`)** — direct windowed `d_imu/d_vo` median estimator. Built but no `exp_` ID assigned (does not improve any aligned metric). Heavy-tailed scale distribution (median 0.7 vs ideal 1.0); v=0 window assumption fatal at 0.34 m/s steady velocity.
+- **Diagnosis:** Martinelli 2014 unobservability — planar AUV motion + no gravity sweep ⇒ scale and accel-bias unobservable. Same root cause as exp_040 (ORB-SLAM3 mono-inertial scale 1.51). **Dataset-intrinsic, not algorithm-specific.**
+- **exp_120–125 — Depth-anchored fusion (the pivot):** barometer-Z replacement + optional gyro yaw correction.
+  - **exp_120 (TartanVO+Z): mclab_1 −47.7%, mclab_2 −26.4%** — first positive Stage 5 result; generalises and improves on exp_004a (TartanVO −34% mclab_1 only).
+  - exp_121 (TartanVO+Z+yaw): degrades (gyro-bias residual integrates to more drift than VO yaw).
+  - **exp_122/124 (DPVO/DROID +Z): degrades 3–5×** — near-metric VOs hurt by slope-calibration noise. Depth substitution is conditional on poor intrinsic VO scale.
+  - exp_123/125 (+yaw): always worse, confirms gyro yaw correction unusable on this data.
+- **Paper:** Full IEEE-formatted Stage 5 report at `paper_assets/stage5_imu_fusion.md` (~3000 words, math, 5 figures in `paper_assets/figures/stage5/`, three-part finding: RI-EKF fails, direct-scale fails, depth-anchor helps poor-scale VO only).
+
+### Pending
+- LEAP-VO, DPV-SLAM++ — **unblocked** (nvcc 12.8 + sm_120 + lietorch all verified 2026-05-07). Run when needed.
+- MASt3R-SLAM — still blocked on Python 3.11 (host runs 3.13). Would need a separate venv.
 - Stage 4: Agentic adaptive selection across all methods
 
 ---
@@ -525,20 +650,34 @@ docker pull ghcr.io/urbste/orb_slam3:latest
 ## Start Command (for new Claude sessions)
 
 "UW-VO-Bench project in `D:\Operation Younas\4 dinoVo\UW-VO-Bench\`.
-GitHub: https://github.com/Malash99/UW-VO-Bench (last commit: `7e86ab4`).
+GitHub: https://github.com/Malash99/UW-VO-Bench. **Active branch: `VIO`** (Stage VIO milestone).
 
-31 experiments completed. **Current best: DROID-SLAM + Semi-UIR (exp_016, mean ATE 0.478m).**
+51 experiments completed (Stage 5 now done). **Current best: ORB-SLAM3 + CLAHE+Sharpen (exp_043, mean ATE 0.476m).**
 
-Three models benchmarked across raw + 6 enhancements each:
+Mono-VO models benchmarked (Stage 1+2, raw + 6 enhancements each):
 - TartanVO (exp_001–007d): best 2.21m (HE+Denoise), baseline 2.22m (exp_003b)
 - DROID-SLAM (exp_010–016): best 0.478m (Semi-UIR), baseline 0.690m (exp_010)
 - DPVO (exp_020–026): best 0.630m (U-Shape), baseline 0.663m (exp_020)
 
-Sensor fusion attempted (exp_004a–e): Z-replacement helps mclab_1 (-34%), but barometer scale correction does not improve ATE — Umeyama absorbs global scale. Key finding documented.
+VIO systems benchmarked (Stage VIO):
+- ORB-SLAM3 mono-inertial (exp_040–046): best **0.476m (CLAHE+Sharpen, exp_043)**, raw 1.254m. 4 of 6 enhancements broke ORB-SLAM3 → filter-based SLAM brittle.
+- VINS-Fusion mono-inertial (exp_050): raw 0.692m, scale 1.044 (near metric). Optimization-based sliding-window BA recovers metric scale where ORB-SLAM3 fails on same data. Best RPE (0.006 m/frame).
 
-**NEXT: ORB-SLAM3 via Docker (classical baseline, mandatory for paper).**
-Read CLAUDE.md 'NEXT — ORB-SLAM3 via Docker' section for setup plan.
-Step 1: start Docker Desktop (launch from Start Menu).
+**Stage 5 — Post-hoc VO+IMU Fusion (exp_100, 120–125; done 2026-05-08):**
+- RI-EKF (exp_100) and direct IMU scale extraction both fail on AUV depth-keeping motion (Martinelli 2014 unobservability — planar motion, no gravity sweep). Same root cause as exp_040 ORB-SLAM3 mono-inertial scale failure.
+- **Depth-anchored fusion (exp_120, TartanVO+Z): mclab_1 −47.7%, mclab_2 −26.4%** — generalises exp_004a; only Stage 5 method that helps. Hurts DPVO/DROID (near-metric, calibration noise > signal). Gyro yaw correction always degrades.
+- Full IEEE paper: `paper_assets/stage5_imu_fusion.md`. Figures: `paper_assets/figures/stage5/`.
 
-Results tracked in `results/experiment_log.json` (31 entries).
+Reports for paper:
+- `paper_assets/reports/paper_vio_underwater.md` — **IEEE-formatted Stage VIO manuscript draft** (ORB-SLAM3 + VINS-Fusion, 28 cells, 6 figures, full IMRaD structure). Recommended starting point.
+- `paper_assets/reports/model_orbslam3.md`, `paper_assets/reports/model_vinsfusion.md` — per-model deep dives.
+- `paper_assets/reports/all_results.md` — combined leaderboard across all 5 systems.
+
+**Datasets:** `E:\NTNTU DATASET\` is the canonical home for ALL extracted underwater data (dumbbell, mclab_1, mclab_2). Raw .bag at `E:/NTNTU DATASET/subset-mclab/<seq>/<seq>.bag`. Resolved in code via `src.utils.paths.ntnu_data_root()` — never hardcode the path.
+
+**GPU stack (verified 2026-05-07):** RTX 5060 Ti sm_120, driver 591.86, nvcc 12.8, PyTorch nightly cu132 with sm_120 in arch list, lietorch GPU works.
+
+**NEXT: VINS-Fusion enhancement matrix (exp_051–056) — needs ROS image republisher node**, then DM-VIO, then SVIn2.
+
+Results tracked in `results/experiment_log.json` (51 entries).
 View: `python scripts/show_results.py --table`."

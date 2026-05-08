@@ -38,6 +38,7 @@ from src.evaluation.metrics import compute_ate, compute_rpe
 from src.utils.undistort import build_undistort_maps, undistort_image
 from src.utils.trajectory import quat_to_pose_matrix
 from src.utils.enhance import enhance_clahe, enhance_he_denoise, enhance_clahe_sharpen
+from src.utils.paths import ntnu_data_root
 
 
 # Enhancement registries
@@ -56,9 +57,10 @@ warnings.filterwarnings("ignore")
 DPVO_WEIGHTS = ROOT / "external" / "DPVO" / "dpvo.pth"
 DPVO_CONFIG  = ROOT / "external" / "DPVO" / "config" / "default.yaml"
 
+_NTNU_ROOT = ntnu_data_root()
 SEQUENCES = {
-    "mclab_1": ROOT / "data" / "ntnu" / "mclab_1",
-    "mclab_2": ROOT / "data" / "ntnu" / "mclab_2",
+    "mclab_1": _NTNU_ROOT / "mclab_1",
+    "mclab_2": _NTNU_ROOT / "mclab_2",
 }
 
 # Underwater Kalibr intrinsics (equidistant fisheye)

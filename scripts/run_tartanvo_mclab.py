@@ -33,10 +33,12 @@ from src.datasets.ntnu_bench import NTNUSequence
 from src.evaluation.metrics import compute_ate, compute_rpe, poses_to_positions, umeyama_alignment
 from src.utils.trajectory import plot_trajectory, quat_to_pose_matrix
 from src.utils.undistort import build_undistort_maps, undistort_image
+from src.utils.paths import ntnu_data_root
 
+_NTNU_ROOT = ntnu_data_root()
 MCLAB_DATA = {
-    "mclab_1": os.path.join(PROJECT_ROOT, "data", "ntnu", "mclab_1"),
-    "mclab_2": os.path.join(PROJECT_ROOT, "data", "ntnu", "mclab_2"),
+    "mclab_1": str(_NTNU_ROOT / "mclab_1"),
+    "mclab_2": str(_NTNU_ROOT / "mclab_2"),
 }
 
 
@@ -148,7 +150,7 @@ def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
                        images_subdir: str = "images", results_subdir: str = None):
     """Run TartanVO on one MCLab sequence.
 
-    images_subdir: data/ntnu/<seq>/<images_subdir>/ — used to point at enhanced
+    images_subdir: <ntnu_data_root>/<seq>/<images_subdir>/ — used to point at enhanced
         variants like 'images_funiegan'. Default 'images'.
     results_subdir: output dir name under results/. Defaults preserve the
         legacy names tartanvo_mclab[_undistorted].
@@ -273,7 +275,7 @@ def main():
                         help="Apply fisheye undistortion using underwater Kalibr intrinsics (exp_003b)")
     parser.add_argument("--max_frames", type=int, default=None)
     parser.add_argument("--images-subdir", default="images",
-                        help="Subdir under data/ntnu/<seq>/ holding frames "
+                        help="Subdir under <ntnu_data_root>/<seq>/ holding frames "
                              "(e.g. 'images_funiegan'). Default 'images'.")
     parser.add_argument("--results-subdir", default=None,
                         help="Output dir name under results/. Defaults preserve "

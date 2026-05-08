@@ -18,11 +18,14 @@ from pathlib import Path
 from tqdm import tqdm
 import shutil
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from src.utils.paths import ntnu_data_root
+
 csv.field_size_limit(sys.maxsize)
 
 # Paths
 NTNU_RAW = "D:/Operation Younas/0 Yonis Ops/younisOps/Dataset/Raw_Dataset/Dumbbell path"
-OUTPUT_DIR = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/data/ntnu/dumbbell"
+OUTPUT_DIR = str(ntnu_data_root() / "dumbbell")
 
 
 def extract_images_from_csv(csv_path: str, output_dir: str):

@@ -37,6 +37,7 @@ from scipy.interpolate import interp1d
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from src.evaluation.metrics import compute_ate, compute_rpe, poses_to_positions, umeyama_alignment
 from src.utils.trajectory import quat_to_pose_matrix
+from src.utils.paths import ntnu_data_root
 
 # ── Import loaders from existing fuse_z_constraint.py ────────────────────────
 _fuse_z = Path(__file__).parent / "fuse_z_constraint.py"
@@ -54,7 +55,7 @@ calibrate_sensor_to_gt    = _fz.calibrate_sensor_to_gt
 gt_poses_at_image_timestamps = _fz.gt_poses_at_image_timestamps
 
 # ── Constants ─────────────────────────────────────────────────────────────────
-DATA_ROOT    = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/data/ntnu"
+DATA_ROOT    = str(ntnu_data_root())
 RESULTS_ROOT = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/results"
 DEFAULT_OUT  = RESULTS_ROOT + "/scale_corrected"
 

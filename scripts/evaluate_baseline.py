@@ -24,14 +24,16 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from src.evaluation.metrics import compute_ate, compute_rpe, poses_to_positions, \
     trajectory_length, umeyama_alignment
 from src.utils.trajectory import quat_to_pose_matrix
+from src.utils.paths import ntnu_data_root
 
 BASELINE_FILES = {
     "mclab_1": "E:/NTNTU DATASET/subset-mclab/mclab_1/mclab_1_baseline.tum",
     "mclab_2": "E:/NTNTU DATASET/subset-mclab/mclab_2/mclab_2_baseline.tum",
 }
+_NTNU = ntnu_data_root()
 GT_FILES = {
-    "mclab_1": "D:/Operation Younas/4 dinoVo/UW-VO-Bench/data/ntnu/mclab_1/groundtruth.tum",
-    "mclab_2": "D:/Operation Younas/4 dinoVo/UW-VO-Bench/data/ntnu/mclab_2/groundtruth.tum",
+    "mclab_1": str(_NTNU / "mclab_1" / "groundtruth.tum"),
+    "mclab_2": str(_NTNU / "mclab_2" / "groundtruth.tum"),
 }
 OUT_DIR  = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/results/reaqrovio"
 LOG_FILE = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/results/experiment_log.json"

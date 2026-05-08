@@ -40,10 +40,12 @@ from src.evaluation.metrics import (compute_ate, compute_rpe, poses_to_positions
 from src.utils.trajectory import plot_trajectory, quat_to_pose_matrix
 from src.utils.undistort import build_undistort_maps, undistort_image
 from src.utils.enhance import ENHANCERS
+from src.utils.paths import ntnu_data_root
 
+_NTNU_ROOT = ntnu_data_root()
 MCLAB_DATA = {
-    "mclab_1": os.path.join(PROJECT_ROOT, "data", "ntnu", "mclab_1"),
-    "mclab_2": os.path.join(PROJECT_ROOT, "data", "ntnu", "mclab_2"),
+    "mclab_1": str(_NTNU_ROOT / "mclab_1"),
+    "mclab_2": str(_NTNU_ROOT / "mclab_2"),
 }
 
 # exp IDs for each method

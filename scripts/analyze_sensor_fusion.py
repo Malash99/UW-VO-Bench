@@ -33,7 +33,10 @@ from scipy.interpolate import interp1d
 from scipy.spatial.transform import Rotation
 from scipy.stats import pearsonr
 
-DATA_ROOT   = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/data/ntnu"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from src.utils.paths import ntnu_data_root
+
+DATA_ROOT   = str(ntnu_data_root())
 OUT_DIR     = "D:/Operation Younas/4 dinoVo/UW-VO-Bench/results/fusion_analysis"
 IMU_TIME_OFFSET = 0.0017656238  # camera timestamp = IMU timestamp + offset (Kalibr)
 

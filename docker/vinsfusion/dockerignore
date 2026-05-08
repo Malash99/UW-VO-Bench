@@ -1,0 +1,9 @@
+.git
+.gitignore
+.gitmodules
+support_files
+*.pdf
+*.md
+build/
+devel/
+camera_models/camera_calib_example/calibrationdata
