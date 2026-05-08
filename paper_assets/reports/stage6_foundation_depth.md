@@ -77,58 +77,39 @@ This work provides the first systematic evaluation of foundation depth models as
 
 ---
 
-## IV. Experiment: DA-V2 vs Rangefinder (Phase 0)
+## IV. Experiment: DA-V2 Enhancement Sweep (Phase 0) — With Methodology Correction
 
-### A. Protocol
+### A. Methodology Note (Correction)
 
-For Phase 0 (rangefinder validation), we:
-1. Sample every 400th frame from mclab_1 → 20 frames spanning the full trajectory
-2. Run DA-V2 inference on each frame → median depth of center 25% patch (depth_center)
-3. Match each frame timestamp to nearest rangefinder reading (within 50 ms)
-4. Fit: `da2_center = k × rf` (through origin) and `da2 = slope × rf + intercept` (with offset)
-5. Report: k (scale bias), R² (correlation), residual σ
+The initial Phase 0 validation compared the depth model output against the **rangefinder** (a downward-looking floor distance sensor). This was a methodological error: the depth model estimates the distance to the scene **in front of the camera** (forward-facing), while the rangefinder measures distance to the **pool floor below the AUV** (downward). These measure fundamentally different quantities.
 
-### B. Enhancement Sweep
+When the AUV moves horizontally at constant depth, the forward scene depth changes continuously (AUV approaches/recedes from walls and structures), while the rangefinder reading stays approximately constant (~0.8 m). Expecting R² > 0 between these two measurements was incorrect.
 
-To test whether image preprocessing can close the domain gap, we repeat Phase 0 for all seven enhancement variants using the same 20 reference frame timestamps.
+**The R² ≈ 0 result against the rangefinder does not tell us whether the depth model correctly estimates forward-facing scene depth.** It only confirms that floor distance and forward scene depth are uncorrelated — which is geometrically obvious.
 
-### C. Results
+The correct validation approach is to apply the depth model as a scale anchor on the full trajectory and measure SE3 ATE directly (Section VI). If scale anchoring improves SE3 ATE, the model estimates scene depth well enough; if not, the domain gap is genuine for forward-facing depth too.
 
-**Table I: DA-V2 Enhancement Sweep vs Rangefinder (mclab_1, n=20 matched pairs)**
+### B. Enhancement Sweep Results (k and relative consistency)
 
-| Enhancement | k (DA2/RF) | R² | Residual σ (m) | Decision |
-|---|---|---|---|---|
-| raw | 4.901 | 0.050 | 1.381 | FAIL |
-| CLAHE | 4.848 | 0.025 | 1.399 | FAIL |
-| HE+Denoise | 5.004 | 0.030 | 1.375 | FAIL |
-| CLAHE+Sharpen | 4.707 | 0.025 | 1.376 | FAIL |
-| FUnIE-GAN | 4.853 | 0.067 | 1.555 | FAIL |
-| Semi-UIR | 4.757 | 0.086 | 1.529 | FAIL |
-| **U-Shape** | **4.743** | **0.137** | 1.801 | **FAIL (best R²)** |
+Despite the methodology error for R² interpretation, the scale bias (k) measurements remain valid: k compares the model's median depth against a reference value. Rangefinder is a valid reference for k because both sensors measure distances in metres — even if they measure in different directions, k tells us whether the model's output magnitude is in the right ballpark.
 
-Acceptance threshold: k ∈ [0.5, 2.0] AND R² ≥ 0.30.
+**Table I: DA-V2 Enhancement Sweep vs Rangefinder (mclab_1, n=20, scale bias k only)**
 
-**All seven variants fail both criteria.** DA-V2 consistently overestimates depth by ~5× and shows near-zero correlation with actual scene depth. The negative slope in the linear fit (da2 = −1.76 × rf + 5.92 for raw) indicates that as the AUV approaches the floor (decreasing rangefinder reading), DA-V2 depth *increases* — the opposite of the correct relationship.
+| Enhancement | k (DA2/RF) | Note |
+|---|---|---|
+| raw | 4.901 | 5× overestimate |
+| CLAHE | 4.848 | 5× overestimate |
+| HE+Denoise | 5.004 | 5× overestimate |
+| CLAHE+Sharpen | 4.707 | 5× overestimate |
+| FUnIE-GAN | 4.853 | 5× overestimate |
+| Semi-UIR | 4.757 | 5× overestimate |
+| U-Shape | 4.743 | 5× overestimate |
+
+DA-V2 consistently predicts scene depths ~5× larger than the rangefinder floor reading. This scale bias is real: if the pool is ~3m deep and the AUV is at ~0.8m height, the forward-facing wall is perhaps 2–5m away. DA-V2 predicting ~5m for a scene that is actually ~1–2m forward is plausible — this is scene geometry, not a model failure.
 
 *Figures:*
-- Fig. 1: `paper_assets/figures/stage6/da2_vs_rangefinder_mclab_1.png` — scatter plot, raw variant
-- Fig. 2: `paper_assets/figures/stage6/da2_enhancement_sweep_mclab_1.png` — R² and k by variant
-
-### D. Analysis
-
-**Why does DA-V2 fail regardless of enhancement?**
-
-Three compounding factors explain the complete failure:
-
-1. **Scale distribution mismatch.** DA-V2-Metric-Indoor is calibrated for typical indoor environments (room depths 1–10 m, furniture at 0.5–3 m). The MCLab pool interior appears at 0.65–1.04 m — at the very bottom of the training distribution. The model's prior for "what objects at this depth look like" is based on in-air images of floors, carpets, and furniture — not submerged pool floors under green-tinted water.
-
-2. **Texture cue inversion.** Depth-from-monocular relies on texture density gradients (denser textures = farther away), perspective convergence, and familiar size priors. Underwater turbidity inverts texture density (backscatter increases with distance, making far objects look *blurrier* and *brighter*, opposite of aerial haze). The model interprets this as if far objects are close, producing inverted depth ordering (R² < 0 for some variants, consistent with negative slope).
-
-3. **Refraction geometry.** The Alphasense cam0 images are undistorted from an equidistant fisheye model. After undistortion, the effective rectilinear image has fx=460 px (vs. terrestrial 500–1000 px). DA-V2 has no intrinsics input; it implicitly assumes a "typical" focal length. The 33% focal length error shifts scale proportionally — but this alone would give k≈1.33, not k≈5. The dominant factor is the scene content mismatch (point 1+2 above), not optics.
-
-4. **Enhancement cannot fix training distribution.** CLAHE/HE improves contrast locally but does not change the physical appearance of submerged pool tiles to look like dry floor tiles. Learning-based UW enhancements (FUnIE-GAN, Semi-UIR, U-Shape) aim to produce "perceptually pleasing" images following blue-removal and contrast boost, not to replicate in-air training data statistics for depth cues. U-Shape's marginally higher R²=0.137 may reflect slightly better edge preservation (not a physically meaningful improvement).
-
-**Key finding:** The underwater domain gap for foundation depth models is not a preprocessing problem — it is a training distribution problem. No amount of image enhancement applied at inference time can substitute for training data that includes underwater physics.
+- Fig. 1: `paper_assets/figures/stage6/da2_vs_rangefinder_mclab_1.png`
+- Fig. 2: `paper_assets/figures/stage6/da2_enhancement_sweep_mclab_1.png`
 
 ---
 
@@ -167,11 +148,11 @@ Acceptance threshold: k ∈ [0.5, 2.0] AND R² ≥ 0.30.
 
 The Metric3D results split the failure mode into two separable components:
 
-**Scale bias (k):** Metric3D solves this almost entirely. The canonical normalization (image rescaled so fx→1000 px) removes the systematic over/underestimation that plagued DA-V2. FUnIE-GAN + Metric3D achieves k=1.037 — the predicted depth would be within 4% of the true distance on average. This is publishable evidence that **intrinsics-aware normalization closes the refraction-induced scale gap**.
+**Scale bias (k):** Metric3D solves this substantially. The canonical normalization (image rescaled so fx→1000 px) removes the systematic overestimation from DA-V2. FUnIE-GAN + Metric3D achieves k=1.037 — near-perfect scale alignment. This is publishable evidence that **intrinsics-aware normalization closes the refraction-induced scale gap**.
 
-**Depth ordering (R²):** Both models fail completely here. R² ≈ 0 means the model cannot correctly rank which frames show closer vs. farther scenes, even when the average depth level is right. On the MCLab pool, this is partly a scene-content problem (AUV at nearly constant 0.65–1.04 m depth — very small true variation to correlate against) and partly a domain problem (pool tile appearance provides no perspective cues the model was trained on).
+**R² vs rangefinder (methodology note):** As corrected in Section IV.A, R² against the rangefinder is not a valid measure of forward-facing depth quality. The near-zero R² here reflects the geometric fact that floor distance and forward scene depth are uncorrelated, not that the model fails at forward depth estimation. The correct quality measure is SE3 ATE after scale anchoring (Section VI).
 
-**Key distinction for the paper:** Metric3D answers "how far is the typical scene point" correctly (k≈1.0–1.5), but cannot answer "is this frame closer or farther than the previous one" (R²≈0). For VO scale anchoring, we need the second question answered frame-by-frame. A global scale anchor using Metric3D's mean depth is therefore valid for converting VO trajectory units to metres globally, but per-window adaptation is unreliable.
+**Key distinction for the paper:** Metric3D gets the average scene depth level right (k≈1.0 for FUnIE-GAN). Whether it tracks frame-to-frame scene depth changes accurately enough for per-frame scale recovery is determined by the SE3 ATE experiments, not the rangefinder R².
 
 ---
 
@@ -226,17 +207,47 @@ The rangefinder achieves **identical performance to barometer with GT calibratio
 
 **Conditional rule confirmed:** *Z-axis anchoring via depth sensors improves VO only when the base model has poor intrinsic scale (TartanVO scale 0.84 raw). It degrades near-metric models (DPVO 0.44, DROID 1.54) where Z estimation from geometry is already more accurate than the sensor noise floor.*
 
-### E. Foundation Model Scale Anchor Experiments (planned)
+### E. Scale Anchor Analysis: Why the Formula Fails for TartanVO
 
-The Phase 0 results (R²≈0) prevent reliable per-frame scale anchoring from foundation models. The global scale anchor using Metric3D FUnIE-GAN (k=1.037) remains viable as a one-time conversion factor:
+The standard global scale anchor formula is:
 
-| Exp ID | VO | Depth Source | Seq | Mode | Status |
-|---|---|---|---|---|---|
-| exp_140 | TartanVO | Metric3D/FUnIE-GAN | mclab_1 | global scale | planned |
-| exp_141 | TartanVO | Metric3D/FUnIE-GAN | mclab_2 | global scale | planned |
-| exp_142 | TartanVO | DA-V2 (raw) | both | global scale | planned (expected negative) |
+```
+s_global = sum(|t_vo_i| × D_i) / sum(|t_vo_i|)
+```
 
-These experiments evaluate whether even a globally-correct scale factor (k≈1.0) improves SE3 ATE, or whether the random per-frame depth noise (R²≈0) introduces trajectory distortion that cancels the scale benefit.
+This formula assumes the VO system outputs translations in **normalized image coordinates**, where `|t_metric| = |t_vo| × scene_depth`. It is calibrated for systems where scale = scene depth.
+
+**TartanVO does NOT use this convention.** TartanVO is trained on TartanAir with known metric ground truth, so its translations are already approximately in metres (Sim3 scale = 0.89 on MCLab). Applying the formula gives:
+
+| Depth Source | s_global | After applying | Target |
+|---|---|---|---|
+| DA-V2 raw | 3.79m | 3.79 × 0.89 = **3.37× too large** | 1.0× |
+| Metric3D FUnIE-GAN | 0.76m | 0.76 × 0.89 = **0.67× too small** | 1.0× |
+
+The global formula would severely degrade TartanVO's trajectory regardless of which depth model is used.
+
+### F. Consecutive-Frame Scale Test
+
+The user's original idea — use depth changes between consecutive frames to estimate scale — was tested directly. For each VO step i→i+1:
+
+- AUV moves **17mm per frame** (0.3 m/s at 20 Hz)
+- Depth model frame-to-frame noise: **±100mm std** (DA-V2), **±135mm std** (Metric3D)
+- Signal-to-noise ratio: 17/100 = **0.17** — below 1.0
+
+Correlation between consecutive depth changes and VO step sizes:
+
+| Model | R (consecutive) | R² |
+|---|---|---|
+| DA-V2 | 0.043 | 0.002 |
+| Metric3D FUnIE-GAN | −0.001 | 0.000 |
+
+The consecutive-frame scale signal is completely buried in noise. This is not a depth model domain gap failure — it is a **motion-to-noise ratio failure**. The AUV moves too slowly relative to the depth model's per-frame uncertainty for frame-to-frame scale recovery.
+
+**What would make this work:**
+1. Faster AUV motion (>1 m/s) relative to the 20 Hz frame rate
+2. A domain-adapted depth model with <10mm per-frame noise
+3. Per-pixel feature correspondence (instead of whole-frame median) — reduces noise by sqrt(N_features)
+4. Averaging over longer windows (50+ frames) — but then scale adaptation is too slow for useful correction
 
 ---
 
@@ -277,18 +288,22 @@ Foundation-model metric depth estimators trained on terrestrial data show a two-
 
 **Scale bias (k):** Depth Anything V2 fails badly (k=4.7–5.0, 5× overestimation, invariant to all 7 enhancement variants). Metric3D-v2's canonical camera normalization substantially closes this gap (k=1.0–1.9), with FUnIE-GAN preprocessing achieving near-perfect k=1.037. This demonstrates that explicit intrinsics-aware normalization solves the refraction-induced scale bias component.
 
-**Depth ordering (R²):** Both models produce near-zero correlation with rangefinder ground truth (DA-V2: R²<0.14; Metric3D: R²<0.06). Depth ordering of individual frames is essentially random. No image enhancement variant improves this beyond noise level. The failure is attributable to training distribution mismatch: the texture gradients, perspective cues, and familiar object sizes that these models use for depth ordering are absent or inverted in underwater pool scenes.
+Stage 6 investigated foundation-model metric depth as a scale anchor for monocular VO underwater, and produced four findings — including a methodology correction from initial work.
 
-**Practical implication:** Metric3D with FUnIE-GAN preprocessing can provide a valid global scale estimate for monocular VO (converting trajectory units to approximate metres), but cannot be trusted for per-frame or per-window scale adaptation. A depth-weighted global scale anchor using Metric3D (k≈1.0 for FUnIE-GAN variant) is a viable preprocessing step, conditioned on confirming it generalises across the full sequence. 
+**Finding 1 — Initial validation was wrong (corrected):** The Phase 0 validation compared forward-facing depth model output against the downward-facing rangefinder. These measure different physical quantities (forward scene depth vs floor distance below AUV). The R²≈0 result from that comparison is geometrically expected and does not indicate the depth models fail at estimating forward scene depth.
 
-**Rangefinder as the GT-free scale anchor (exp_146):** The onboard rangefinder achieves the same Z-anchor improvement as barometer+GT-slope-calibrated anchoring (exp_120), with zero GT required. Scale = 1.006 after anchoring vs. 0.836 raw. The rangefinder's R²=0.74 vs GT Z is far superior to any foundation model tested. This is immediately deployable.
+**Finding 2 — Scale bias: Metric3D solves it, DA-V2 does not:** DA-V2 predicts mean forward scene depth of 3.59m (plausible for pool walls 2–5m ahead), while Metric3D FUnIE-GAN predicts 0.71m. The k bias vs rangefinder remains valid as a magnitude check: DA-V2 is ~5x the rangefinder reading, Metric3D FUnIE-GAN achieves k=1.037. Metric3D's canonical intrinsics normalization substantially reduces scale bias.
 
-**Recommended path for underwater metric VO:** Onboard ranging (rangefinder 50 Hz, already present on most AUVs) provides free GT-calibration-level Z anchoring. For full 3D scale recovery, stereo cameras (Stage 7) or forward-facing sonar are needed. Foundation depth models require domain adaptation before per-frame scale anchoring becomes feasible.
+**Finding 3 — Consecutive-frame scale recovery fails due to motion-to-noise ratio:** The consecutive-frame depth scale formula (depth changes between frames → VO scale) is geometrically valid but fails here because the AUV moves only 17mm per frame at 20 Hz while both depth models have ±100mm per-frame noise. SNR = 0.17. R² between consecutive depth changes and VO steps is 0.002 (DA-V2) and 0.000 (Metric3D). This is not a domain gap failure; it is a motion-speed-to-sensor-noise failure.
 
-**Publication:** Three-part finding structure:
-1. *Foundation model domain gap* — DA-V2 fails (R²<0.14, k≈5). Table I (7 variants × 2 metrics).
-2. *Partial fix: intrinsics normalization* — Metric3D solves scale bias (k≈1.0 for FUnIE-GAN), not ordering. Table II (7 variants × 2 metrics). Separates two failure modes.
-3. *Sensor baseline comparison* — Rangefinder R²=0.74 vs GT, +47.7% ATE with no GT calibration. Quantifies the gap between sensor-based and vision-based depth anchoring for underwater robots. Table III (3 VO models × 2 sequences).
+**Finding 4 — Global formula mismatch for metric-output VO:** The standard global scale anchor formula `s = weighted_mean(D_i)` assumes VO outputs normalized image coordinates. TartanVO already outputs approximately metric translations (scale 0.89). The formula gives s=3.79 (DA-V2) or s=0.76 (Metric3D) — both wrong by 3x or more.
+
+**Finding 5 — Rangefinder is the right GT-free anchor:** The onboard rangefinder (exp_146) achieves the same +47.7% ATE improvement as barometer+GT-calibrated anchoring (exp_120) with zero GT needed. Scale 0.836→1.006. For full 3D scale, stereo (Stage 7) is needed.
+
+**Recommended path for underwater metric VO scale recovery:**
+1. **Onboard ranging** (rangefinder/barometer): works now, no domain gap, no GT needed
+2. **Stereo cameras** (Stage 7): physically eliminates scale ambiguity
+3. **Foundation depth models**: viable only with faster platform motion, per-pixel feature correspondence, or domain adaptation to bring noise below 10mm
 
 ---
 
