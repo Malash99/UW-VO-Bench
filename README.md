@@ -69,7 +69,9 @@ To prevent ID collisions when multiple Claude agents run experiments in parallel
 | exp_080–exp_089  | DPV-SLAM (loop-closure variant of DPVO — Stage 1+2 extension, NOT VIO) | reserved |
 | **exp_100–exp_119** | **Stage 5 IMU-fusion attempts (RI-EKF, direct-scale)** — negative results | **done — exp_100; see `paper_assets/stage5_imu_fusion.md`** |
 | **exp_120–exp_129** | **Stage 5 depth-anchored fusion** (barometer-Z + optional gyro yaw) | **done — exp_120–125** |
-| exp_130+         | Future / Stage 4 (agentic adaptive selection) | pending |
+| **exp_140–exp_149** | **Stage 6** — foundation-model depth anchor (Depth Anything V2 / Marigold) for monocular scale recovery | **planned** |
+| **exp_150–exp_169** | **Stage 7** — stereo cam1 + stereo-inertial (ORB-SLAM3 stereo, DROID stereo, VINS stereo) | **planned** |
+| exp_170+         | Future / Stage 4 (agentic adaptive selection) | pending |
 
 Rule: when starting a new model, claim the next free block of 10 IDs and update this table in the same commit. **Do not reuse or overwrite IDs already in `experiment_log.json`** — `generate_paper_assets.py` keys results by ID, so collisions silently corrupt paper tables.
 

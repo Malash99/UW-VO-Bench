@@ -23,7 +23,9 @@
 | Stage 3 — Sensor fusion (Z-constraint, EKF retry, scale) | **DONE** | exp_004a–e, 030–034 |
 | Stage VIO — ORB-SLAM3, VINS-Fusion (mono-inertial) | **DONE for raw + ORB-SLAM3 enhancement matrix; VINS enhancement matrix still pending** | exp_040–046, 050 |
 | **Stage 5 — Post-hoc VO+IMU fusion** | **DONE 2026-05-08 — full IEEE paper section + 7 experiments + 5 figures.** Do NOT re-attempt RI-EKF / direct IMU scale on this dataset; both are structurally infeasible (Martinelli unobservability). Depth-anchored fusion (exp_120) is the only working method and is published. | `paper_assets/stage5_imu_fusion.md`; exp_100, 120–125 |
-| Stage 4 — Agentic adaptive selection | **PENDING** — depends on all earlier stages, which are now complete |
+| **Stage 6 — Foundation-model depth anchor (Depth Anything V2 / Marigold)** | **PLANNED.** Use a metric monocular depth foundation model as a scale anchor for frozen VO. Avoids the Martinelli unobservability that killed Stage 5 because scale comes from learned per-frame depth, not from a kinematic argument. ID block: **exp_140–149** (raw + per-VO sweep, both seqs). Brainstormed angles in `paper_assets/stage6_depth_anything_brainstorm.md` (to be written). | not started |
+| **Stage 7 — Stereo cam1 + stereo-inertial** | **PLANNED.** Extract cam1 from the .bag (~30 min, modify `scripts/extract_ntnu_mclab.py` topic to `/alphasense_driver_ros/cam1`). With Kalibr stereo baseline ~15 cm, run ORB-SLAM3 stereo-inertial / DROID stereo / VINS stereo. Lifts the planar-motion observability restriction physically. ID block: **exp_150–169** (3 stereo pipelines × 2 seqs ± enhancements). | not started |
+| Stage 4 — Agentic adaptive selection | **PENDING** — depends on Stages 5, 6, 7 (need scale-recovery toolkit before adaptive selection can choose between them) |
 
 If a future session is asked to "fuse VO and IMU" or "recover monocular scale with IMU" on this dataset: the answer is *already documented* in `paper_assets/stage5_imu_fusion.md`. Read that report first; do not re-run RI-EKF or direct-scale variants — they are mathematically unobservable, not bugs.
 
