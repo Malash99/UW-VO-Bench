@@ -2632,5 +2632,140 @@
       "mclab_2: ATE Sim3=0.454m, SE3=0.457m, scale=1.009, near-metric=True"
     ],
     "reproduce_command": "python scripts/run_vinsfusion_enhancement_matrix.py --enhancements semiuir --seqs all"
+  },
+  {
+    "id": "exp_146",
+    "date": "2026-05-08",
+    "stage": "6",
+    "model": "tartanvo + Rangefinder Z-anchor",
+    "vo_backbone": "tartanvo",
+    "sensor": "rangefinder",
+    "dataset": "NTNU-MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "modifications": "Replace VO Z with rangefinder floor-distance relative change. No GT calibration required -- rangefinder outputs metric meters directly.",
+    "summary_metrics": {
+      "mean_ate_baseline_sim3": 2.2232,
+      "mean_ate_fused_sim3": 1.3323,
+      "mean_delta_ate_sim3": 0.8908,
+      "per_seq": {
+        "mclab_1": {
+          "ate_baseline_sim3": 2.8544894938892518,
+          "ate_fused_sim3": 1.4940479014581647,
+          "ate_fused_se3": 1.4945727755457805,
+          "delta_ate_sim3": 1.360441592431087,
+          "scale_fused": 1.006179750654156,
+          "rf_coverage_pct": 100.0
+        },
+        "mclab_2": {
+          "ate_baseline_sim3": 1.5918302299573448,
+          "ate_fused_sim3": 1.1705800128970705,
+          "ate_fused_se3": 1.1770201373880567,
+          "delta_ate_sim3": 0.4212502170602743,
+          "scale_fused": 0.9790566001979211,
+          "rf_coverage_pct": 100.0
+        }
+      }
+    },
+    "key_findings": [
+      "Mean Sim3 ATE baseline 2.223m -> fused 1.332m (delta +0.891m).",
+      "Rangefinder Z-anchor requires no GT calibration vs barometer (exp_120-125).",
+      "Rangefinder R^2=0.74 vs GT Z -- best among all sensors/models tested in Stage 6."
+    ],
+    "reproduce_command": "python scripts/run_rangefinder_anchor.py --exp-id exp_146 --seq all",
+    "results_dir": "results/rangefinder_anchor/exp_146/",
+    "paper_section": "paper_assets/reports/stage6_foundation_depth.md Section VII"
+  },
+  {
+    "id": "exp_147",
+    "date": "2026-05-08",
+    "stage": "6",
+    "model": "dpvo + Rangefinder Z-anchor",
+    "vo_backbone": "dpvo",
+    "sensor": "rangefinder",
+    "dataset": "NTNU-MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "modifications": "Replace VO Z with rangefinder floor-distance relative change. No GT calibration required -- rangefinder outputs metric meters directly.",
+    "summary_metrics": {
+      "mean_ate_baseline_sim3": 0.6626,
+      "mean_ate_fused_sim3": 2.9365,
+      "mean_delta_ate_sim3": -2.2739,
+      "per_seq": {
+        "mclab_1": {
+          "ate_baseline_sim3": 0.791438321352042,
+          "ate_fused_sim3": 3.0382023609239615,
+          "ate_fused_se3": 3.131037833964601,
+          "delta_ate_sim3": -2.2467640395719197,
+          "scale_fused": 1.1476876208913591,
+          "rf_coverage_pct": 100.0
+        },
+        "mclab_2": {
+          "ate_baseline_sim3": 0.5338220870358271,
+          "ate_fused_sim3": 2.8347621504843086,
+          "ate_fused_se3": 2.840759072034696,
+          "delta_ate_sim3": -2.3009400634484813,
+          "scale_fused": 1.037261865378869,
+          "rf_coverage_pct": 100.0
+        }
+      }
+    },
+    "key_findings": [
+      "Mean Sim3 ATE baseline 0.663m -> fused 2.936m (delta -2.274m).",
+      "Rangefinder Z-anchor requires no GT calibration vs barometer (exp_120-125).",
+      "Rangefinder R^2=0.74 vs GT Z -- best among all sensors/models tested in Stage 6."
+    ],
+    "reproduce_command": "python scripts/run_rangefinder_anchor.py --exp-id exp_147 --seq all",
+    "results_dir": "results/rangefinder_anchor/exp_147/",
+    "paper_section": "paper_assets/reports/stage6_foundation_depth.md Section VII"
+  },
+  {
+    "id": "exp_148",
+    "date": "2026-05-08",
+    "stage": "6",
+    "model": "droid + Rangefinder Z-anchor",
+    "vo_backbone": "droid",
+    "sensor": "rangefinder",
+    "dataset": "NTNU-MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "modifications": "Replace VO Z with rangefinder floor-distance relative change. No GT calibration required -- rangefinder outputs metric meters directly.",
+    "summary_metrics": {
+      "mean_ate_baseline_sim3": 0.6897,
+      "mean_ate_fused_sim3": 3.1977,
+      "mean_delta_ate_sim3": -2.508,
+      "per_seq": {
+        "mclab_1": {
+          "ate_baseline_sim3": 0.9540555558861326,
+          "ate_fused_sim3": 3.4675472285467865,
+          "ate_fused_se3": 5.1742010618618846,
+          "delta_ate_sim3": -2.513491672660654,
+          "scale_fused": 3.1357156712972616,
+          "rf_coverage_pct": 100.0
+        },
+        "mclab_2": {
+          "ate_baseline_sim3": 0.42526068349378565,
+          "ate_fused_sim3": 2.9278258567186004,
+          "ate_fused_se3": 4.930979982829876,
+          "delta_ate_sim3": -2.5025651732248146,
+          "scale_fused": 4.557024638001862,
+          "rf_coverage_pct": 100.0
+        }
+      }
+    },
+    "key_findings": [
+      "Mean Sim3 ATE baseline 0.690m -> fused 3.198m (delta -2.508m).",
+      "Rangefinder Z-anchor requires no GT calibration vs barometer (exp_120-125).",
+      "Rangefinder R^2=0.74 vs GT Z -- best among all sensors/models tested in Stage 6."
+    ],
+    "reproduce_command": "python scripts/run_rangefinder_anchor.py --exp-id exp_148 --seq all",
+    "results_dir": "results/rangefinder_anchor/exp_148/",
+    "paper_section": "paper_assets/reports/stage6_foundation_depth.md Section VII"
   }
 ]
