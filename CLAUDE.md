@@ -620,7 +620,13 @@ The IMU measures all 3 axes of acceleration — yet scale is still wrong. The re
 
 **VINS-Fusion enhancement matrix DONE (exp_050–056):** Best = CLAHE (mean 0.507m, scale 1.022, both seqs near-metric). Raw 0.692m. Learning enhancements all cause sequence-asymmetric scale collapse (same as ORB-SLAM3). VINS-Fusion fails more gracefully (degenerate scale, no SIGSEGV). 7 of 12 enhancement cells produce useful results vs ORB-SLAM3's 5 of 12 — VINS-Fusion is more enhancement-tolerant. Detailed report: `paper_assets/reports/model_vinsfusion.md`.
 
-**NEXT (per user direction):** Stop adding VIO models. Plan: write MethodsX paper from current data, then explore foundation-depth-models for underwater (DepthAnything family) as Paper #2 / PhD foundation.
+**Stage VIO PAPER DRAFT READY (`paper_assets/reports/paper_vio_underwater.md`):** Full IEEE-formatted manuscript covering ORB-SLAM3 + VINS-Fusion (28 cells) on NTNU MCLab. Three findings: (1) architecture > hardware on AUV scale recovery, (2) enhancement is architecture-specific, (3) learning enhancements break classical mono-inertial VIO. Recommended deployment: VINS-Fusion + CLAHE.
+
+**NEXT (per user direction):** Two-paper plan:
+1. **MethodsX paper** — repackage current work as reproducible benchmark protocol (~70-80% accept odds). Action: make repo public, push Docker images, write protocol document.
+2. **Paper #2 — Foundation depth models for underwater monocular VO** — explore DepthAnything / Metric3D / Marigold on UW data as alternative scale source. Strong PhD foundation. ~6-10 weeks. Target Ocean Engineering / RAS / RA-L depending on results.
+
+**Skipping:** DM-VIO, SVIn2, Stage 4 agentic — diminishing returns vs the foundation-depth direction.
 
 **Stage 5 — VO+IMU Fusion DONE (2026-05-08):**
 Two principled fusion methods on TartanVO/DPVO/DROID-SLAM × mclab_1+2:
@@ -662,7 +668,10 @@ VIO systems benchmarked (Stage VIO):
 - **Depth-anchored fusion (exp_120, TartanVO+Z): mclab_1 −47.7%, mclab_2 −26.4%** — generalises exp_004a; only Stage 5 method that helps. Hurts DPVO/DROID (near-metric, calibration noise > signal). Gyro yaw correction always degrades.
 - Full IEEE paper: `paper_assets/stage5_imu_fusion.md`. Figures: `paper_assets/figures/stage5/`.
 
-Reports for paper: `paper_assets/reports/model_orbslam3.md`, `paper_assets/reports/model_vinsfusion.md`, `paper_assets/reports/all_results.md` (combined).
+Reports for paper:
+- `paper_assets/reports/paper_vio_underwater.md` — **IEEE-formatted Stage VIO manuscript draft** (ORB-SLAM3 + VINS-Fusion, 28 cells, 6 figures, full IMRaD structure). Recommended starting point.
+- `paper_assets/reports/model_orbslam3.md`, `paper_assets/reports/model_vinsfusion.md` — per-model deep dives.
+- `paper_assets/reports/all_results.md` — combined leaderboard across all 5 systems.
 
 **Datasets:** `E:\NTNTU DATASET\` is the canonical home for ALL extracted underwater data (dumbbell, mclab_1, mclab_2). Raw .bag at `E:/NTNTU DATASET/subset-mclab/<seq>/<seq>.bag`. Resolved in code via `src.utils.paths.ntnu_data_root()` — never hardcode the path.
 
