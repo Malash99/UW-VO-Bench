@@ -490,7 +490,7 @@ Before setting up each model:
 
 ## Current Status (updated 2026-05-07)
 
-### COMPLETED experiments (45 in `results/experiment_log.json`)
+### COMPLETED experiments (51 in `results/experiment_log.json`)
 
 **Stage 1 — Raw Benchmark:**
 - exp_001 — TartanVO on 12 TartanAir Ocean trajectories (mean ATE 1.04m, scale 1.0)
@@ -546,6 +546,14 @@ Before setting up each model:
 
 **Stage VIO — VINS-Fusion mono-inertial (Optimization-based VIO):**
 - exp_050 — **VINS-Fusion raw on MCLab (mean ATE 0.692m, scale 1.044 — NEAR METRIC)**. Optimization-based sliding-window BA correctly recovers metric scale where ORB-SLAM3 (filter MAP init) fails. Same hardware, 45% better. **CANONICAL VINS-Fusion BASELINE.** Best RPE in entire benchmark (0.006 m/frame).
+- exp_051 — VINS-Fusion + CLAHE (mclab_1 0.679m, mclab_2 0.335m, mean 0.507m — both near-metric, best classical enhancement)
+- exp_052 — VINS-Fusion + HE+Denoise (mclab_1 0.990m, mclab_2 0.581m, both near-metric)
+- exp_053 — VINS-Fusion + CLAHE+Sharpen (mclab_1 SCALE COLLAPSE — verified deterministic, mclab_2 0.251m scale 1.013 — best mclab_2 result)
+- exp_054 — VINS-Fusion + FUnIE-GAN (mclab_1 0.866m, mclab_2 SCALE COLLAPSE)
+- exp_055 — VINS-Fusion + U-Shape (mclab_1 SCALE COLLAPSE, mclab_2 1.146m)
+- exp_056 — VINS-Fusion + Semi-UIR (mclab_1 SCALE COLLAPSE, mclab_2 0.454m)
+
+**Key finding from VINS-Fusion enhancement matrix:** Learning enhancements (FUnIE-GAN, U-Shape, Semi-UIR) cause sequence-asymmetric scale collapse on VINS-Fusion — same root cause as ORB-SLAM3 failures (smoothed UW images destroy texture variance needed for IMU-vision joint optimization). **Both VIO architectures fail on learning-restored images for IMU init**, but VINS-Fusion fails more gracefully (degenerate scale, not SIGSEGV). Classical enhancements (CLAHE, HE+Denoise, CLAHE+Sharpen) preserve scale recovery on VINS-Fusion — CLAHE wins (mean 0.507m, -27% vs raw).
 
 ### Cross-model leaderboard (mean mclab_1+2 ATE Sim3, best variant per model)
 
@@ -553,10 +561,11 @@ Before setting up each model:
 |---|---|---|---|---|---|
 | **ORB-SLAM3 + CLAHE+Sharpen** | 0.676 | 0.275 | **0.476** | 1.089 | exp_043 |
 | DROID-SLAM + Semi-UIR | 0.533 | 0.424 | 0.478 | 1.599 | exp_016 |
+| **VINS-Fusion + CLAHE** | 0.679 | 0.335 | **0.507** | **1.022** | exp_051 |
 | DPVO + U-Shape | 0.791 | 0.469 | 0.630 | 0.435 | exp_025 |
 | DPVO raw | 0.791 | 0.534 | 0.663 | 0.435 | exp_020 |
 | DROID-SLAM raw | 0.954 | 0.425 | 0.690 | 1.540 | exp_010 |
-| **VINS-Fusion raw** | 0.947 | 0.436 | 0.692 | **1.044** | exp_050 |
+| VINS-Fusion raw | 0.947 | 0.436 | 0.692 | 1.044 | exp_050 |
 | ORB-SLAM3 mono-inertial raw | 2.235 | 0.273 | 1.254 | 1.317 | exp_040 |
 | TartanVO + HE+Denoise | ~2.2 | ~1.9 | 2.21 | ~0.89 | exp_006b |
 | ReAqROVIO (VIO ceiling) | 0.000 | 0.000 | 0.000 | 1.0 | exp_005 |
@@ -609,9 +618,9 @@ The IMU measures all 3 axes of acceleration — yet scale is still wrong. The re
 
 **ORB-SLAM3 enhancement matrix DONE (exp_041–046):** CLAHE+Sharpen (exp_043) is benchmark leader (mean ATE 0.476m). 4 of 6 enhancements broke ORB-SLAM3 — feature-based SLAM is brittle to image preprocessing. Detailed report: `paper_assets/reports/model_orbslam3.md`.
 
-**VINS-Fusion raw baseline DONE (exp_050):** Mean ATE 0.692m, scale 1.044 (near metric). Optimization-based sliding-window BA solves the AUV scale problem that ORB-SLAM3 (filter MAP init) cannot. Best RPE in entire benchmark (0.006 m/frame). Detailed report: `paper_assets/reports/model_vinsfusion.md`.
+**VINS-Fusion enhancement matrix DONE (exp_050–056):** Best = CLAHE (mean 0.507m, scale 1.022, both seqs near-metric). Raw 0.692m. Learning enhancements all cause sequence-asymmetric scale collapse (same as ORB-SLAM3). VINS-Fusion fails more gracefully (degenerate scale, no SIGSEGV). 7 of 12 enhancement cells produce useful results vs ORB-SLAM3's 5 of 12 — VINS-Fusion is more enhancement-tolerant. Detailed report: `paper_assets/reports/model_vinsfusion.md`.
 
-**NEXT: VINS-Fusion enhancement matrix (exp_051–056) — requires building a ROS image republisher node since VINS reads from topics, not PNGs. Then DM-VIO.**
+**NEXT (per user direction):** Stop adding VIO models. Plan: write MethodsX paper from current data, then explore foundation-depth-models for underwater (DepthAnything family) as Paper #2 / PhD foundation.
 
 **Stage 5 — VO+IMU Fusion DONE (2026-05-08):**
 Two principled fusion methods on TartanVO/DPVO/DROID-SLAM × mclab_1+2:

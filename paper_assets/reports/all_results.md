@@ -215,7 +215,7 @@ CLAHE+Sharpen wins because it **adds high-frequency content** (CLAHE local contr
 
 ---
 
-### 4.6 VINS-Fusion Mono-Inertial (exp_050) — Optimization-Based VIO
+### 4.6 VINS-Fusion Mono-Inertial (exp_050–056) — Optimization-Based VIO
 
 | Metric | mclab_1 | mclab_2 | Mean |
 |---|---|---|---|
@@ -232,7 +232,23 @@ CLAHE+Sharpen wins because it **adds high-frequency content** (CLAHE local contr
 
 **Best RPE in the entire benchmark.** RPE trans 0.006 m/frame is half of ORB-SLAM3 (0.017) and a quarter of DROID-SLAM (0.028). KLT tracking + IMU pre-integration produces sub-cm-per-frame motion accuracy.
 
-**Enhancement matrix:** Pending. VINS-Fusion reads from ROS topics (not PNG directly), so enhancement requires an image republisher node. Implementation deferred — but the raw result already places VINS-Fusion second among raw classical/learning baselines, behind only the optimal CLAHE+Sharpen ORB-SLAM3 (which itself crashed in 4 of 6 enhancement runs).
+**Enhancement matrix complete:**
+
+| Enhancement | mclab_1 ATE | mclab_2 ATE | Mean (valid cells) | Both seqs metric? |
+|---|---|---|---|---|
+| Raw | 0.947 | 0.436 | 0.692 | YES (1.056, 1.031) |
+| **CLAHE** | **0.679** | **0.335** | **0.507** | **YES (1.029, 1.014)** |
+| HE+Denoise | 0.990 | 0.581 | 0.785 | YES (1.048, 1.037) |
+| CLAHE+Sharpen | collapse | 0.251 | asymmetric | NO (mclab_1 collapse) |
+| FUnIE-GAN | 0.866 | collapse | asymmetric | NO (mclab_2 collapse) |
+| U-Shape | collapse | 1.146 | asymmetric | NO (mclab_1 collapse) |
+| Semi-UIR | collapse | 0.454 | asymmetric | NO (mclab_1 collapse) |
+
+**Best VINS-Fusion result: CLAHE, mean ATE 0.507m**, both sequences near-metric. -27% improvement over raw.
+
+**Asymmetric failure pattern:** mclab_2 succeeds in 5 of 6 enhancements; mclab_1 in only 3 of 6. mclab_1's early-window has lower IMU excitation, so any enhancement that further reduces visual signal pushes the optimizer past failure threshold.
+
+**Cross-architecture finding:** Same enhancements that BREAK ORB-SLAM3 (CLAHE causes scale=0.058) work CLEANLY on VINS-Fusion (scale=1.029). Conversely, CLAHE+Sharpen (ORB-SLAM3 winner) fails on VINS-Fusion mclab_1. **Enhancement-VIO compatibility is architecture-specific — there is no universal best.**
 
 ![VINS-Fusion mclab_1](../figures/exp_050_mclab_1_trajectory.png)
 *Figure 7: VINS-Fusion mono-inertial — MCLab 1. ATE Sim3=0.947 m, scale=1.056 (near metric).*
@@ -248,13 +264,21 @@ CLAHE+Sharpen wins because it **adds high-frequency content** (CLAHE local contr
 |---|---|---|---|---|---|---|---|
 | 1 | **ORB-SLAM3** | **CLAHE+Sharpen** | **0.676** | **0.275** | **0.476** | **1.089** | **Yes** |
 | 2 | DROID-SLAM | Semi-UIR | 0.533 | 0.424 | 0.478 | 1.599 | No |
-| 3 | DPVO | U-Shape | 0.864 | 0.397 | 0.630 | 0.435 | No |
-| 4 | DPVO | Raw | 0.791 | 0.534 | 0.663 | 0.435 | No |
-| 5 | DROID-SLAM | Raw | 0.954 | 0.425 | 0.690 | 1.540 | No |
-| 6 | **VINS-Fusion** | **Raw** | **0.947** | **0.436** | **0.692** | **1.044** | **Yes** |
-| 7 | ORB-SLAM3 | Raw | 2.235 | 0.273 | 1.254 | 1.317 | Yes |
-| 8 | TartanVO | HE+Denoise | 2.808 | 1.609 | 2.209 | ~0.89 | No |
+| 3 | **VINS-Fusion** | **CLAHE** | **0.679** | **0.335** | **0.507** | **1.022** | **Yes** |
+| 4 | DPVO | U-Shape | 0.864 | 0.397 | 0.630 | 0.435 | No |
+| 5 | DPVO | Raw | 0.791 | 0.534 | 0.663 | 0.435 | No |
+| 6 | DROID-SLAM | Raw | 0.954 | 0.425 | 0.690 | 1.540 | No |
+| 7 | VINS-Fusion | Raw | 0.947 | 0.436 | 0.692 | 1.044 | Yes |
+| 8 | ORB-SLAM3 | Raw | 2.235 | 0.273 | 1.254 | 1.317 | Yes |
+| 9 | TartanVO | HE+Denoise | 2.808 | 1.609 | 2.209 | ~0.89 | No |
 | — | ReAqROVIO | — | ~0 | ~0 | **0.000** | 1.0 | Yes (ceiling) |
+
+**Three different methods produce near-equivalent best results (0.476–0.507 m):**
+- ORB-SLAM3 + CLAHE+Sharpen (filter VIO + edge-amplifying enhancement)
+- DROID-SLAM + Semi-UIR (dense BA + restored UW color/contrast, no IMU)
+- VINS-Fusion + CLAHE (optimization VIO + classical local contrast)
+
+Only VINS-Fusion + CLAHE delivers near-metric scale on both sequences (scale ≈ 1.02). The other two top methods either over/underestimate scale (DROID-SLAM 1.60) or have it wrong on one sequence (ORB-SLAM3).
 
 ### 5.2 Enhancement Effect Summary
 

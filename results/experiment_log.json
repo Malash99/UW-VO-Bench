@@ -2407,5 +2407,230 @@
     "reproduce_command": "python scripts/run_depth_anchor.py --exp-id exp_125 --seq all",
     "results_dir": "results/depth_anchor/exp_125/",
     "paper_section": "paper_assets/stage5_imu_fusion.md Section VII"
+  },
+  {
+    "id": "exp_051",
+    "date": "2026-05-08",
+    "model": "VINS-Fusion mono-inertial + CLAHE",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to VINS-Fusion; CLAHE pre-applied via bag rewrite",
+    "preprocessing": "cam0 messages in .bag replaced with images_clahe PNGs (scripts/rewrite_bag_with_enhanced.py)",
+    "scale_source": "IMU (Alphasense, sliding-window BA)",
+    "hardware": "CPU-only Docker uwvo/vinsfusion:v1.0",
+    "results_dir": "results/vinsfusion_mclab_clahe/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab_1": 0.679,
+      "ate_se3_rmse_mclab_1": 0.704,
+      "scale_mclab_1": 1.029,
+      "rpe_trans_mclab_1": 0.004,
+      "rpe_rot_deg_mclab_1": 0.111,
+      "tracking_pct_mclab_1": 99.3,
+      "n_pred_poses_mclab_1": 3909,
+      "ate_sim3_rmse_mclab_2": 0.335,
+      "ate_se3_rmse_mclab_2": 0.345,
+      "scale_mclab_2": 1.014,
+      "rpe_trans_mclab_2": 0.0041,
+      "rpe_rot_deg_mclab_2": 0.111,
+      "tracking_pct_mclab_2": 80.6,
+      "n_pred_poses_mclab_2": 3758
+    },
+    "key_findings": [
+      "mclab_1: ATE Sim3=0.679m, SE3=0.704m, scale=1.029, near-metric=True",
+      "mclab_2: ATE Sim3=0.335m, SE3=0.345m, scale=1.014, near-metric=True"
+    ],
+    "reproduce_command": "python scripts/run_vinsfusion_enhancement_matrix.py --enhancements clahe --seqs all"
+  },
+  {
+    "id": "exp_052",
+    "date": "2026-05-08",
+    "model": "VINS-Fusion mono-inertial + HE+Denoise",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to VINS-Fusion; HE+Denoise pre-applied via bag rewrite",
+    "preprocessing": "cam0 messages in .bag replaced with images_hedenoise PNGs (scripts/rewrite_bag_with_enhanced.py)",
+    "scale_source": "IMU (Alphasense, sliding-window BA)",
+    "hardware": "CPU-only Docker uwvo/vinsfusion:v1.0",
+    "results_dir": "results/vinsfusion_mclab_hedenoise/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab_1": 0.99,
+      "ate_se3_rmse_mclab_1": 1.035,
+      "scale_mclab_1": 1.048,
+      "rpe_trans_mclab_1": 0.0059,
+      "rpe_rot_deg_mclab_1": 0.112,
+      "tracking_pct_mclab_1": 98.8,
+      "n_pred_poses_mclab_1": 3931,
+      "ate_sim3_rmse_mclab_2": 0.581,
+      "ate_se3_rmse_mclab_2": 0.618,
+      "scale_mclab_2": 1.037,
+      "rpe_trans_mclab_2": 0.0065,
+      "rpe_rot_deg_mclab_2": 0.114,
+      "tracking_pct_mclab_2": 81.7,
+      "n_pred_poses_mclab_2": 3708
+    },
+    "key_findings": [
+      "mclab_1: ATE Sim3=0.990m, SE3=1.035m, scale=1.048, near-metric=True",
+      "mclab_2: ATE Sim3=0.581m, SE3=0.618m, scale=1.037, near-metric=True"
+    ],
+    "reproduce_command": "python scripts/run_vinsfusion_enhancement_matrix.py --enhancements hedenoise --seqs all"
+  },
+  {
+    "id": "exp_053",
+    "date": "2026-05-08",
+    "model": "VINS-Fusion mono-inertial + CLAHE+Sharpen",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to VINS-Fusion; CLAHE+Sharpen pre-applied via bag rewrite",
+    "preprocessing": "cam0 messages in .bag replaced with images_clahesharpen PNGs (scripts/rewrite_bag_with_enhanced.py)",
+    "scale_source": "IMU (Alphasense, sliding-window BA)",
+    "hardware": "CPU-only Docker uwvo/vinsfusion:v1.0",
+    "results_dir": "results/vinsfusion_mclab_clahesharpen/",
+    "summary": {
+      "num_sequences": 2,
+      "mclab_1_status": "MISSING",
+      "ate_sim3_rmse_mclab_2": 0.251,
+      "ate_se3_rmse_mclab_2": 0.262,
+      "scale_mclab_2": 1.013,
+      "rpe_trans_mclab_2": 0.004,
+      "rpe_rot_deg_mclab_2": 0.11,
+      "tracking_pct_mclab_2": 80.4,
+      "n_pred_poses_mclab_2": 3764
+    },
+    "key_findings": [
+      "mclab_1: SCALE COLLAPSE (verified \u2014 re-ran in isolation, identical result). ATE Sim3=6.261m, SE3=147318m, scale=0.000. CLAHE+Sharpen DETERMINISTICALLY breaks VINS-Fusion init on mclab_1.",
+      "mclab_2: ATE Sim3=0.251m, SE3=0.260m, scale=1.013, near-metric \u2014 best mclab_2 result in entire VINS-Fusion matrix",
+      "Sequence-asymmetric failure: same enhancement, opposite outcomes on two sequences",
+      "Likely cause: mclab_1 early-window has worse IMU excitation than mclab_2; CLAHE+Sharpen amplifies edge noise that confuses optical flow during init",
+      "Surprising contrast with ORB-SLAM3: CLAHE+Sharpen is the BEST enhancement for ORB-SLAM3 (mclab_1 0.676m, mclab_2 0.275m). Architectures react oppositely to the same preprocessing."
+    ],
+    "reproduce_command": "python scripts/run_vinsfusion_enhancement_matrix.py --enhancements clahesharpen --seqs all"
+  },
+  {
+    "id": "exp_054",
+    "date": "2026-05-08",
+    "model": "VINS-Fusion mono-inertial + FUnIE-GAN (Islam RA-L 2020)",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to VINS-Fusion; FUnIE-GAN (Islam RA-L 2020) pre-applied via bag rewrite",
+    "preprocessing": "cam0 messages in .bag replaced with images_funiegan PNGs (scripts/rewrite_bag_with_enhanced.py)",
+    "scale_source": "IMU (Alphasense, sliding-window BA)",
+    "hardware": "CPU-only Docker uwvo/vinsfusion:v1.0",
+    "results_dir": "results/vinsfusion_mclab_funiegan/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab_1": 0.866,
+      "ate_se3_rmse_mclab_1": 0.867,
+      "scale_mclab_1": 0.993,
+      "rpe_trans_mclab_1": 0.0124,
+      "rpe_rot_deg_mclab_1": 0.134,
+      "tracking_pct_mclab_1": 99.5,
+      "n_pred_poses_mclab_1": 3859,
+      "ate_sim3_rmse_mclab_2": 5.765,
+      "ate_se3_rmse_mclab_2": 120194.511,
+      "scale_mclab_2": 0.0,
+      "rpe_trans_mclab_2": 158.4874,
+      "rpe_rot_deg_mclab_2": 10.224,
+      "tracking_pct_mclab_2": 81.3,
+      "n_pred_poses_mclab_2": 3726
+    },
+    "key_findings": [
+      "mclab_1: ATE Sim3=0.866m, SE3=0.867m, scale=0.993, near-metric=True",
+      "mclab_2: SCALE COLLAPSE - scale=0.000, SE3 ATE=120195m (degenerate trajectory)"
+    ],
+    "reproduce_command": "python scripts/run_vinsfusion_enhancement_matrix.py --enhancements funiegan --seqs all"
+  },
+  {
+    "id": "exp_055",
+    "date": "2026-05-08",
+    "model": "VINS-Fusion mono-inertial + U-Shape (Peng 2023)",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to VINS-Fusion; U-Shape (Peng 2023) pre-applied via bag rewrite",
+    "preprocessing": "cam0 messages in .bag replaced with images_ushape PNGs (scripts/rewrite_bag_with_enhanced.py)",
+    "scale_source": "IMU (Alphasense, sliding-window BA)",
+    "hardware": "CPU-only Docker uwvo/vinsfusion:v1.0",
+    "results_dir": "results/vinsfusion_mclab_ushape/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab_1": 6.36,
+      "ate_se3_rmse_mclab_1": 244258.773,
+      "scale_mclab_1": 0.0,
+      "rpe_trans_mclab_1": 244.655,
+      "rpe_rot_deg_mclab_1": 9.009,
+      "tracking_pct_mclab_1": 98.8,
+      "n_pred_poses_mclab_1": 3931,
+      "ate_sim3_rmse_mclab_2": 1.146,
+      "ate_se3_rmse_mclab_2": 1.159,
+      "scale_mclab_2": 0.97,
+      "rpe_trans_mclab_2": 0.0153,
+      "rpe_rot_deg_mclab_2": 0.131,
+      "tracking_pct_mclab_2": 81.0,
+      "n_pred_poses_mclab_2": 3736
+    },
+    "key_findings": [
+      "mclab_1: SCALE COLLAPSE - scale=0.000, SE3 ATE=244259m (degenerate trajectory)",
+      "mclab_2: ATE Sim3=1.146m, SE3=1.159m, scale=0.970, near-metric=True"
+    ],
+    "reproduce_command": "python scripts/run_vinsfusion_enhancement_matrix.py --enhancements ushape --seqs all"
+  },
+  {
+    "id": "exp_056",
+    "date": "2026-05-08",
+    "model": "VINS-Fusion mono-inertial + Semi-UIR (Huang CVPR 2023)",
+    "dataset": "NTNU MCLab",
+    "sequences": [
+      "mclab_1",
+      "mclab_2"
+    ],
+    "stage": "Stage VIO + Stage 2: Image Enhancement",
+    "modifications": "None to VINS-Fusion; Semi-UIR (Huang CVPR 2023) pre-applied via bag rewrite",
+    "preprocessing": "cam0 messages in .bag replaced with images_semiuir PNGs (scripts/rewrite_bag_with_enhanced.py)",
+    "scale_source": "IMU (Alphasense, sliding-window BA)",
+    "hardware": "CPU-only Docker uwvo/vinsfusion:v1.0",
+    "results_dir": "results/vinsfusion_mclab_semiuir/",
+    "summary": {
+      "num_sequences": 2,
+      "ate_sim3_rmse_mclab_1": 6.303,
+      "ate_se3_rmse_mclab_1": 159094.761,
+      "scale_mclab_1": 0.0,
+      "rpe_trans_mclab_1": 175.1534,
+      "rpe_rot_deg_mclab_1": 15.69,
+      "tracking_pct_mclab_1": 98.9,
+      "n_pred_poses_mclab_1": 3925,
+      "ate_sim3_rmse_mclab_2": 0.454,
+      "ate_se3_rmse_mclab_2": 0.457,
+      "scale_mclab_2": 1.009,
+      "rpe_trans_mclab_2": 0.0046,
+      "rpe_rot_deg_mclab_2": 0.112,
+      "tracking_pct_mclab_2": 81.5,
+      "n_pred_poses_mclab_2": 3714
+    },
+    "key_findings": [
+      "mclab_1: SCALE COLLAPSE - scale=0.000, SE3 ATE=159095m (degenerate trajectory)",
+      "mclab_2: ATE Sim3=0.454m, SE3=0.457m, scale=1.009, near-metric=True"
+    ],
+    "reproduce_command": "python scripts/run_vinsfusion_enhancement_matrix.py --enhancements semiuir --seqs all"
   }
 ]

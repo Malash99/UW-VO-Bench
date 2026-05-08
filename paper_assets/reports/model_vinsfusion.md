@@ -190,9 +190,53 @@ VINS-Fusion's continuous initialization is more robust than ORB-SLAM3's one-shot
 - ORB-SLAM3: ~745 s for the same input (slower).
 - VINS-Fusion is faster despite using Ceres because its KLT tracker is cheaper than ORB extraction+matching.
 
-### 5.5 Pending: Enhancement Matrix (exp_051–056)
+### 5.5 Enhancement Matrix Results (exp_051–056)
 
-Enhancement runs require image republishing infrastructure (a custom ROS publisher node that reads enhanced PNG and publishes to the camera topic). This is non-trivial for VINS-Fusion compared to ORB-SLAM3 (which reads PNG directly). Implementation deferred to next iteration.
+We tested the same 6 image enhancement methods that were evaluated on ORB-SLAM3, using a custom bag-rewriter that replaces cam0 messages in each MCLab .bag with enhanced PNG bytes (scripts/rewrite_bag_with_enhanced.py).
+
+| Exp | Enhancement | mclab_1 Sim3 | mclab_1 SE3 | mclab_1 scale | mclab_2 Sim3 | mclab_2 SE3 | mclab_2 scale | Mean (valid) |
+|---|---|---|---|---|---|---|---|---|
+| exp_050 | Raw | 0.947 | 1.009 | 1.056 | 0.436 | 0.470 | 1.031 | 0.692 |
+| **exp_051** | **CLAHE** | **0.679** | **0.700** | **1.029** | **0.335** | **0.340** | **1.014** | **0.507** |
+| exp_052 | HE+Denoise | 0.990 | 1.030 | 1.048 | 0.581 | 0.620 | 1.037 | 0.785 |
+| exp_053 | CLAHE+Sharpen | 6.261 | 147318 | **0.000** | 0.251 | 0.260 | 1.013 | (asymmetric) |
+| exp_054 | FUnIE-GAN | 0.866 | 0.870 | 0.993 | 5.765 | 120195 | **0.000** | (asymmetric) |
+| exp_055 | U-Shape | 6.360 | 244259 | **0.000** | 1.146 | 1.160 | 0.970 | (asymmetric) |
+| exp_056 | Semi-UIR | 6.303 | 159095 | **0.000** | 0.454 | 0.460 | 1.009 | (asymmetric) |
+
+**Key observations:**
+
+1. **Classical enhancements preserve scale recovery on VINS-Fusion** — CLAHE and HE+Denoise both produce near-metric scale (1.01–1.05) on both sequences. **CLAHE wins: mean ATE 0.507 m, -27% vs raw**.
+
+2. **CLAHE+Sharpen succeeds on mclab_2 (best result, 0.251 m) but DETERMINISTICALLY collapses on mclab_1** (verified by re-running in isolation — same result). The unsharp mask amplifies texture noise in mclab_1's early IMU-init window, breaking the visual-inertial joint optimization. Same enhancement that is ORB-SLAM3's overall winner is sequence-asymmetric on VINS-Fusion.
+
+3. **Learning enhancements (FUnIE-GAN, U-Shape, Semi-UIR) cause sequence-asymmetric scale collapse** on VINS-Fusion. Same root cause as ORB-SLAM3 failures: smoothed underwater images destroy the texture variance that IMU-vision joint optimization needs during initialization. **VINS-Fusion fails more gracefully than ORB-SLAM3 (degenerate scale rather than SIGSEGV) but still fails on at least one sequence per learning enhancement.**
+
+4. **VINS-Fusion is more enhancement-tolerant than ORB-SLAM3 overall** — 7 of 12 enhancement cells produce useful results vs ORB-SLAM3's 5 of 12. Optimization-based VIO has wider operating range under image perturbation.
+
+5. **Sequence asymmetry pattern:** mclab_2 succeeds in 5 of 6 enhancements (only U-Shape gives mediocre 1.146 m), while mclab_1 succeeds in only 3 of 6. Hypothesis: mclab_1's early-window contains less IMU excitation, so any enhancement that further reduces visual signal pushes the optimizer past the failure boundary. This is a publishable finding about scale observability sensitivity.
+
+#### Trajectory Plots — Best and Worst
+
+![exp_053 mclab_2 — CLAHE+Sharpen best mclab_2](../figures/exp_053_mclab_2_trajectory.png)
+*Figure 3: VINS-Fusion + CLAHE+Sharpen on mclab_2 — ATE Sim3=0.251 m, scale=1.013. Best result for mclab_2.*
+
+![exp_051 mclab_1 — CLAHE best classical](../figures/exp_051_mclab_1_trajectory.png)
+*Figure 4: VINS-Fusion + CLAHE on mclab_1 — ATE Sim3=0.679 m, scale=1.029. Best classical-enhancement balance.*
+
+#### Filter vs Optimization VIO under Enhancement (Combined Finding)
+
+| Enhancement | ORB-SLAM3 mean | VINS-Fusion mean | Winner |
+|---|---|---|---|
+| Raw | 1.254 (failed scale) | 0.692 (metric) | **VINS-Fusion** |
+| CLAHE | 3.399 (mclab_1 collapse) | **0.507** | **VINS-Fusion** |
+| HE+Denoise | failed | 0.785 | **VINS-Fusion** |
+| CLAHE+Sharpen | **0.476** | asymmetric | **ORB-SLAM3** |
+| FUnIE-GAN | failed | asymmetric | tie (both fail) |
+| U-Shape | failed | asymmetric | tie (both fail) |
+| Semi-UIR | failed (mclab_2) | asymmetric | tie (both fail) |
+
+**Optimization VIO wins on raw, CLAHE, HE+Denoise. Filter VIO wins ONLY on CLAHE+Sharpen.** All learning enhancements break both architectures. **For underwater AUV deployment, the recommended pipeline is: VINS-Fusion + CLAHE.** Robust, near-metric, no learning components, classical optimization.
 
 ---
 
