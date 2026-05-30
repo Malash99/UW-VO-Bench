@@ -24,8 +24,10 @@
 | Stage VIO — ORB-SLAM3, VINS-Fusion (mono-inertial) | **DONE for raw + ORB-SLAM3 enhancement matrix; VINS enhancement matrix still pending** | exp_040–046, 050 |
 | **Stage 5 — Post-hoc VO+IMU fusion** | **DONE 2026-05-08 — full IEEE paper section + 7 experiments + 5 figures.** Do NOT re-attempt RI-EKF / direct IMU scale on this dataset; both are structurally infeasible (Martinelli unobservability). Depth-anchored fusion (exp_120) is the only working method and is published. | `paper_assets/stage5_imu_fusion.md`; exp_100, 120–125 |
 | **Stage 6 — Foundation-model depth anchor (Depth Anything V2 / Marigold)** | **PLANNED.** Use a metric monocular depth foundation model as a scale anchor for frozen VO. Avoids the Martinelli unobservability that killed Stage 5 because scale comes from learned per-frame depth, not from a kinematic argument. ID block: **exp_140–149** (raw + per-VO sweep, both seqs). Brainstormed angles in `paper_assets/stage6_depth_anything_brainstorm.md` (to be written). | not started |
-| **Stage 7 — Stereo cam1 + stereo-inertial** | **PLANNED.** Extract cam1 from the .bag (~30 min, modify `scripts/extract_ntnu_mclab.py` topic to `/alphasense_driver_ros/cam1`). With Kalibr stereo baseline ~15 cm, run ORB-SLAM3 stereo-inertial / DROID stereo / VINS stereo. Lifts the planar-motion observability restriction physically. ID block: **exp_150–169** (3 stereo pipelines × 2 seqs ± enhancements). | not started |
-| Stage 4 — Agentic adaptive selection | **PENDING** — depends on Stages 5, 6, 7 (need scale-recovery toolkit before adaptive selection can choose between them) |
+| **Stage 7 — Stereo cam1 + stereo-inertial** | **PLAN APPROVED 2026-05-14.** Extract cam1 (~30 min, add `--camera` arg to `scripts/extract_ntnu_mclab.py`). Run 3 stereo systems (ORB-SLAM3 stereo-inertial, VINS-Fusion stereo-inertial, DROID stereo) on mclab_1+2 (raw + 2 classical enhancements). Headline metric: **SE(3) ATE + scale ratio**. ID block: **exp_150–154**. ~3 weeks. Full phased plan in `C:\Users\PC\.claude\plans\so-now-i-want-proud-shell.md`. | not started |
+| **Stage 8 — Model-aided INS (PWM + battery + IMU + barometer)** | **PLAN APPROVED 2026-05-14. GATED on Stage 7.** Use `/mavros/rc/out` (thruster PWM, 20 Hz, 7906 msgs) + `/mavros/battery` (50 Hz) + IMU + barometer to compute metric velocity via Newton's second law; apply as scale anchor on mono VO outputs. Cross-seq parameter fit (m1↔m2). ID block: **exp_160–164**. ~2–3 weeks. **Risk:** depth-keeping motion gives same low-excitation regime that killed Stage 5; mitigated by explicit velocity-prediction RMSE gate (must be < 0.05 m/s on held-out seq, else report as negative result with diagnosis). Full plan in the plan file. | not started |
+| **Stage 4 — Agentic adaptive selection** | **ORACLE-BOUND ANALYSIS DONE 2026-05-14. CEILING IS ONLY +13 % CROSS-SEQUENCE.** Adaptive-selection paper as standalone is NOT viable at flagship venues. Promoted to a section of the benchmark paper. See `paper_assets/reports/oracle_analysis.md` for full IEEE-format writeup. Do NOT spend further weeks building a learned selector — the ceiling does not justify it. Build selector ONLY if explicitly directed and only after AQUALOC validation tightens the bound. |
+| **Stage 9 — Sim→Real privileged-sensor teacher→student distillation** | **ACTIVE (started 2026-05-30).** New thesis arc per instructor Dr. M. Ibrahim. Train a TEACHER in simulation (HoloOcean) with privileged sensors (stereo + IMU + pressure (+DVL sim-only)) → distil into a MONOCULAR STUDENT that recovers metric scale at inference with one camera. Motivation = this project's own Martinelli scale-failure result. **Step 1 (simulator selection) DONE — HoloOcean selected & verified.** Now in Step 2 (realistic dataset generation: smoke→pilot→full). ID block: **exp_170–189**. Full plan: `C:\Users\PC\.claude\plans\so-look-the-needed-lexical-sky.md`. Report: `paper_assets/reports/sim_evaluation.md`. | exp_170–189 (reserved) |
 
 If a future session is asked to "fuse VO and IMU" or "recover monocular scale with IMU" on this dataset: the answer is *already documented* in `paper_assets/stage5_imu_fusion.md`. Read that report first; do not re-run RI-EKF or direct-scale variants — they are mathematically unobservable, not bugs.
 
@@ -663,10 +665,144 @@ VIO systems benchmarked (Stage VIO):
 - ORB-SLAM3 mono-inertial (exp_040–046): best **0.476m (CLAHE+Sharpen, exp_043)**, raw 1.254m. 4 of 6 enhancements broke ORB-SLAM3 → filter-based SLAM brittle.
 - VINS-Fusion mono-inertial (exp_050): raw 0.692m, scale 1.044 (near metric). Optimization-based sliding-window BA recovers metric scale where ORB-SLAM3 fails on same data. Best RPE (0.006 m/frame).
 
+**Stage 4 — Oracle / adaptive-selection upper-bound analysis (done 2026-05-14):**
+
+Four oracle bounds computed on a 26-method catalogue (DROID/DPVO/ORB-SLAM3/VINS-Fusion variants) × 2 sequences:
+
+| Oracle | Mean ATE | Gain vs best single | Honesty |
+|---|---:|---:|---|
+| Per-window (per-method Sim(3))   | 0.306 m | +22.0 %  | **Optimistic** — leaks test-seq GT into per-method alignment |
+| Per-frame (per-method Sim(3))    | 0.260 m | +33.6 %  | More optimistic + implausible 20 Hz switching |
+| Single-Sim(3) (raw stitching)    | 5.68 m  | −1348 %  | **Broken** — frame mismatch across methods |
+| **Cross-sequence scale transfer**| **0.449 m** | **+13.0 %** | **Honest deployment ceiling** |
+
+Best single method same-sequence: 0.392 m (DROID+Semi-UIR on m1, VINS+CLAHE+Sharpen on m2).
+Best single transferred cross-sequence: **VINS-Fusion + CLAHE = 0.516 m in BOTH directions of transfer**.
+
+**KEY FINDINGS:**
+1. Conventional per-method-aligned oracle (+22 %) overstates the deployable bound by ~70 %.
+2. Naive raw-trajectory stitching is broken: monocular VO/VIO methods do not share a world frame (DROID +X != VINS +X). Restricting to scale-similar methods does not fix it (still 5.34 m). Frame mismatch, not scale alone.
+3. Adaptive gain is sequence-asymmetric: +9.7 % on `mclab_1` (DROID+Semi-UIR wins 69 % of windows) vs +34.9 % on `mclab_2` (no method dominates).
+4. **Engineering recommendation: VINS-Fusion + CLAHE as the underwater mono-VIO default.** It transfers across sequences with the most stable Sim(3) scale (1.01–1.05) and wins both directions of cross-seq calibration.
+
+**Publishability:** +13 % adaptive ceiling on 2 sequences is below the bar for RA-L / TRO / ICRA. The oracle ANALYSIS itself is publishable as a section of a benchmark paper (negative result + diagnosis = novel contribution).
+
+Full IEEE writeup: `paper_assets/reports/oracle_analysis.md`. Script: `scripts/compute_oracle.py`. Data: `results/oracle_bound.json`, `results/oracle/`. Plots: `paper_assets/figures/presentation/oracle_*.png`. Summary section in `paper_assets/presentation.md` Part 5.
+
+**DO NOT** (a) re-run the per-method-aligned oracle and quote +22 % as deployable — it's misleading; (b) attempt to fix the single-Sim(3) stitching oracle without addressing frame incompatibility (requires continuous cross-method pose-graph link, not in scope); (c) build a learned selector before AQUALOC validation tightens the cross-seq ceiling.
+
+---
+
 **Stage 5 — Post-hoc VO+IMU Fusion (exp_100, 120–125; done 2026-05-08):**
 - RI-EKF (exp_100) and direct IMU scale extraction both fail on AUV depth-keeping motion (Martinelli 2014 unobservability — planar motion, no gravity sweep). Same root cause as exp_040 ORB-SLAM3 mono-inertial scale failure.
 - **Depth-anchored fusion (exp_120, TartanVO+Z): mclab_1 −47.7%, mclab_2 −26.4%** — generalises exp_004a; only Stage 5 method that helps. Hurts DPVO/DROID (near-metric, calibration noise > signal). Gyro yaw correction always degrades.
 - Full IEEE paper: `paper_assets/stage5_imu_fusion.md`. Figures: `paper_assets/figures/stage5/`.
+
+---
+
+**Planned: Stages 7 + 8 — Stereo + Model-Aided INS (~5–6 weeks total, planned 2026-05-14)**
+
+Decision made 2026-05-14 after a long planning session covering oracle analysis, contribution framing, and dataset audit. Full goals captured in plan file `C:\Users\PC\.claude\plans\so-now-i-want-proud-shell.md`.
+
+**Why both:** Stage 7 (stereo) settles the physics ceiling for UW monocular scale recovery — no learning, no overfitting, ~3 weeks. Stage 8 (model-aided INS) uses autopilot control signals (thruster PWM + battery + IMU + barometer) as a metric scale anchor; bypasses Martinelli unobservability by adding force measurements. Together they form a controlled comparison: *"physics > dynamics > learning > kinematics for UW mono scale."*
+
+**Data audit (done 2026-05-14) — what `mclab_1.bag` actually contains beyond cam0:**
+- `/mavros/rc/out` (7906 msgs, ~20 Hz) — **thruster PWM commands**, NEW for this project
+- `/mavros/battery` (19766 msgs, ~50 Hz) — voltage/current/charge, NEW
+- `/mavros/local_position/pose` (19687 msgs, 50 Hz) — Pixhawk EKF own estimate, NEW (benchmark as exp_160 autopilot baseline)
+- `/dataset/motion_stats` (21876 msgs, Float32MultiArray) — unknown contents; extract and inspect
+- `/alphasense_driver_ros/cam1` (7885 msgs, 20 Hz) — stereo right camera, never extracted
+
+**Stage 7 plan summary (exp_150–154, ~3 wk):**
+- Phase 1: extract cam1 (add `--camera` arg to `scripts/extract_ntnu_mclab.py`)
+- Phase 2: stereo calibration plumbing (water intrinsics + air extrinsics, `fisheye_stereo_rectify()` in `src/utils/undistort.py`)
+- Phase 3: EuRoC MH_03 sanity check — ORB-SLAM3 stereo-inertial < 0.10 m, VINS-Fusion < 0.20 m, DROID stereo < 0.10 m
+- Phase 4: raw stereo on MCLab (3 systems × 2 seqs = 6 cells)
+- Phase 5: CLAHE + CLAHE+Sharpen on best stereo system × 2 seqs (4 cells)
+- Phase 6: IEEE-format report `paper_assets/reports/stage7_stereo.md`
+- Primary metric: SE(3) ATE (no Sim(3) scale correction) + scale ratio — exposes whether scale was actually recovered
+
+**Stage 8 plan summary (exp_160–164, ~2–3 wk, GATED on Stage 7):**
+- Phase 7: extract PWM, battery, autopilot pose, motion_stats CSVs
+- Phase 8: vehicle dynamics parameter identification (`M_eff·v̇ = T(PWM,U) - D·|v|v + (B-W)ẑ`). Cross-seq fit (m1↔m2). Use BlueRobotics T200 thruster curves as prior if the vehicle uses them; otherwise joint fit using GT velocity.
+- Phase 9: model-aided scale anchor applied to mono VO outputs (TartanVO, DPVO, DROID). exp_164 stacks rangefinder Z anchor on top.
+- Phase 10: comparison table (mono raw / mono+IMU / depth / rangefinder / model-aided / stereo) — the headline of the benchmark paper.
+- **Risk: depth-keeping AUV → low force excitation → same unobservability that killed Stage 5.** Velocity-prediction RMSE on held-out sequence is the gate; if > 0.1 m/s, Stage 8 reports as negative result with diagnosis (publishable like Stage 5 already is).
+
+**Contribution framing for the final benchmark paper — DO NOT OVERSTATE:**
+- This is a *benchmark paper*, not a method paper. Don't pitch it as "we propose X".
+- Novelty is breadth (5 systems × 7 enhancements × 6 scale-recovery strategies) + diagnosis (Martinelli, learning-enhancement-breaks-VIO, oracle leakage) + one small new method angle (Stage 8 model-aided INS as scale anchor for mono VO).
+- Target venues (no APC): **IEEE Journal of Oceanic Engineering (primary), OCEANS conference (secondary)**. Realistic ~35–50 % accept with Stages 7+8 + AQUALOC.
+- DO NOT pitch this at RA-L / TRO / IJRR. Reviewers will reject for insufficient methodological novelty or single dataset.
+
+**DO NOT (carried from oracle analysis + this planning session):**
+- Re-run the per-method-aligned oracle and quote +22 % as deployable — it's misleading; the honest cross-seq number is +13 %.
+- Build a learned selector before AQUALOC.
+- Pitch Stage 7 or Stage 8 as a standalone paper — they are sections of the benchmark paper.
+- Promise "totally solves scale" — at best, stereo gives ~0 % scale error, model-aided gives ±15 %, both with caveats.
+- Pursue LoRA fine-tuning of foundation depth on this dataset — overfitting risk is real, and Stage 6 showed the bottleneck is per-frame depth noise (SNR 0.17 from slow AUV motion), not the scale magnitude.
+
+**Files to read first in a future session resuming this work:**
+- Plan file: `C:\Users\PC\.claude\plans\so-now-i-want-proud-shell.md`
+- Oracle report: `paper_assets/reports/oracle_analysis.md`
+- Stage 5 report: `paper_assets/stage5_imu_fusion.md`
+- Stage 6 report: `paper_assets/reports/stage6_foundation_depth.md`
+- Presentation deck: `paper_assets/presentation.md`
+
+---
+
+## Stage 9 — Sim→Real Privileged-Sensor Teacher→Student Distillation (ACTIVE, started 2026-05-30)
+
+**New thesis arc requested by instructor Dr. Muhammed Ibrahim.** Distinct from the benchmark paper
+(Stages 1–8). Plan file: `C:\Users\PC\.claude\plans\so-look-the-needed-lexical-sky.md`.
+
+**The idea (privileged information / cross-modal knowledge distillation):** Train a TEACHER network in
+simulation that *sees expensive sensors* (stereo cameras + IMU + pressure/depth, plus DVL as a sim-only
+extra) and produces accurate **metric** odometry. Distil that into a STUDENT that runs at inference with
+**only a monocular camera**. Then test the student on the real NTNU MCLab benchmark.
+
+**Why this is the right follow-on:** This project already PROVED (Stages 5/6, exp_040/exp_100) that
+monocular VO/VIO cannot recover metric scale on a slow depth-keeping AUV (Martinelli unobservability).
+Privileged-sensor distillation is the principled fix: inject scale at *train* time from sensors that
+observe it, keep a mono-only network at *test* time. The existing real benchmark is the sim-to-real
+test bed.
+
+**Staged so no step is a dead end** (each is independently writeable; the project has published negative
+results before — Stage 5):
+- **Step 1 — Simulator selection: DONE 2026-05-30.** Evaluated the instructor's simulator list; selected
+  & verified **HoloOcean** (UE5). Note: UUV Simulator (archived 2023) and URsim (dead 2019) are dead
+  ends; Kinovea is a video-analysis tool, not a simulator. Report: `paper_assets/reports/sim_evaluation.md`.
+- **Step 2 — Realistic dataset generation + teacher→student PoC: IN PROGRESS.** Build a config-driven
+  generator (BlueROV2 agent; `Tank` world as NTNU-pool analog + `PierHarbor`/`OpenWater` for structured
+  open ocean; realistic sensor noise from HoloOcean's own documented sigmas; domain randomization of
+  turbidity/lighting/currents). Generate **smoke (~5k) → pilot (~80–100k) → full (~300–500k)** frames.
+  Pilot is the **GO/NO-GO gate**: does the distilled mono student recover metric scale on held-out sim
+  that mono-alone cannot?
+- **Step 3 — Real-data test (gated on pilot GO):** extract NTNU stereo `cam1`; run distilled student on
+  real cam0; compare scale + SE(3) ATE vs existing mono baselines, same Umeyama/ATE protocol.
+
+**Scope notes (UPDATED 2026-05-30 — supersede older benchmark-phase guards for THIS arc only):**
+- **Training/fine-tuning IS in scope here** — the teacher & student WILL be trained; that is the
+  contribution. The earlier "no learned selector / no foundation-depth fine-tune" guards were about the
+  *adaptive-selection* benchmark work and do NOT constrain Stage 9. (Still guard overfitting: split by
+  sequence, hold out an environment, report sim-to-real honestly.)
+- **Publication target is open** — aim for a scientific journal (IEEE JOE / RA-L / Ocean Engineering /
+  RAS / Sensors), conference OCEANS, with MethodsX as a possible companion. Decide once pilot/full show
+  how strong the result is.
+
+**HoloOcean setup (verified working 2026-05-30 — how to run it):**
+- Repo cloned at `E:\sim-tools\HoloOcean` (Unreal-EULA-gated; needed Epic↔GitHub link, done).
+- Isolated env `E:\sim-tools\holoocean-venv` (Python 3.11 via `uv`; host Python 3.13 is too new).
+  Install with `uv pip install`, NOT `python -m pip` (uv venvs ship no pip).
+- **World/data redirected to E: via env var `HOLODECKPATH=E:\sim-tools\holoocean-data`** (NOT
+  HOLOOCEANPATH). `holoocean==2.3.0`; Ocean world (5.8 GB) installed there.
+- Run: set `HOLODECKPATH`, then `E:\sim-tools\holoocean-venv\Scripts\python.exe scripts/holoocean_export.py`.
+- Sensors confirmed: stereo (`CameraLeftSocket`/`CameraRightSocket`), `IMUSensor`, `DVLSensor`,
+  `DepthSensor` (pressure), `RangeFinderSensor`, `PoseSensor` (GT), `VelocitySensor`. Multi-rate via
+  `ticks_per_sec` (each sensor `Hz` must divide it). `BlueROV2` agent = the real Blue Robotics vehicle.
+- All generated data goes to **`E:\UW-SIM-OUTPUT\holoocean\`** (NOT in the repo — too large).
+
+---
 
 Reports for paper:
 - `paper_assets/reports/paper_vio_underwater.md` — **IEEE-formatted Stage VIO manuscript draft** (ORB-SLAM3 + VINS-Fusion, 28 cells, 6 figures, full IMRaD structure). Recommended starting point.
@@ -677,7 +813,16 @@ Reports for paper:
 
 **GPU stack (verified 2026-05-07):** RTX 5060 Ti sm_120, driver 591.86, nvcc 12.8, PyTorch nightly cu132 with sm_120 in arch list, lietorch GPU works.
 
-**NEXT: VINS-Fusion enhancement matrix (exp_051–056) — needs ROS image republisher node**, then DM-VIO, then SVIn2.
+**NEXT (planned 2026-05-14, gated on session resumption):**
+1. **Stage 7 — Stereo benchmark** (exp_150–154). Extract cam1, run ORB-SLAM3 / VINS-Fusion / DROID stereo on mclab_1+2 (raw + CLAHE + CLAHE+Sharpen). ~3 weeks. Headline: does stereo recover metric scale UW where every mono pipeline could not?
+2. **Stage 8 — Model-aided INS** (exp_160–164). PWM + battery + IMU dynamics-based scale anchor. ~2–3 weeks. GATED on Stage 7 done. Risk: same low-excitation unobservability that killed Stage 5; mitigated by cross-seq velocity-RMSE gate.
+3. AQUALOC cross-dataset validation (separate ~3–4 wk phase, required for IEEE JOE / RA-L).
 
-Results tracked in `results/experiment_log.json` (51 entries).
+**Skipping** (per oracle analysis + 2026-05-14 planning decision):
+- Learned adaptive selector (oracle +13 % ceiling is too low; promote oracle analysis to a paper section instead)
+- Standalone adaptive-selection paper at flagship venues (won't survive review)
+- LoRA fine-tune of foundation depth (overfitting risk + foundation depth's per-frame SNR is the limit, not its scale magnitude)
+- DM-VIO, SVIn2 (diminishing returns vs Stages 7+8)
+
+Results tracked in `results/experiment_log.json` (60 entries).
 View: `python scripts/show_results.py --table`."
