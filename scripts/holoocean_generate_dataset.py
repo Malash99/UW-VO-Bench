@@ -5,16 +5,20 @@ Config-driven generator for the privileged-sensor teacher->student arc.
 Produces synchronized stereo + IMU + DVL + depth(pressure) + rangefinder
 + velocity + ground-truth pose, with REALISTIC motion and sensor noise.
 
-REALISM (regenerated 2026-05-31, grounded in real BlueROV2 data):
-- Motion is driven by WAYPOINT shapes followed via a carrot / pure-pursuit
-  pacer through the BlueROV2 PID controller (control_scheme 1). This yields
-  organic overshoot/settling dynamics and valid IMU -- NOT analytic curves.
-- Speed is capped at ~0.5 m/s and curvature is gentle, matching the Ocean
-  Systems Lab (Heriot-Watt) real BlueROV2 tank dataset
-  (E:/sim-tools/osl_bluerov_traj; 39 runs: median 0.52 m/s, path 80-405 m,
-  z-range ~3.5 m, heading change ~0.047 rad/step). We MATCH these statistics;
-  we do NOT replay the real paths (the real NTNU set stays held-out, and OSL
-  is not our benchmark, so no test-set leakage).
+REALISM (OSL REPLAY, approved 2026-06-06 -- supersedes the older
+"match statistics, do not replay" policy below):
+- The `osl_*` stages REPLAY the real Ocean Systems Lab (Heriot-Watt) BlueROV2
+  tank runs (E:/sim-tools/osl_bluerov_traj; 39 runs at ~10 Hz odometry).
+  The recorded path is followed as a TIME-PARAMETERIZED PID target
+  (control_scheme 1), so the sim inherits the real time-varying speeds
+  (medians 0.24-0.75 m/s, transients to ~2 m/s), real depth changes
+  (z-span 1.7-4.4 m) and real heading behaviour (recorded yaw incl. crabbing).
+  OSL is training-legal: NTNU MCLab + AQUALOC remain untouched held-out test
+  sets, so there is no leakage. Paths are rigidly translated/rotated into the
+  world (NEVER scaled -- scaling would corrupt the metric speeds).
+- Legacy synthetic stages (smoke/real16/full): WAYPOINT shapes via a carrot /
+  pure-pursuit pacer at constant ~0.5 m/s. SUPERSEDED by OSL replay for
+  training data (constant speed/depth was deemed unrealistically clean).
 - Vibration lives in the SENSORS (PID dynamics + time-varying currents ->
   realistic IMU/image jitter), NOT in the ground-truth pose track (real GT is
   smooth/filtered; faking pose wobble would corrupt the clean labels).
@@ -24,12 +28,15 @@ Vehicle: BlueROV2. Stereo = two RGBCameras at a manual agent-frame baseline
 
 Run (dedicated venv; HOLODECKPATH points to the worlds on E:):
   set HOLODECKPATH=E:\sim-tools\holoocean-data
-  E:\sim-tools\holoocean-venv\Scripts\python.exe scripts\holoocean_generate_dataset.py --stage real16
+  E:\sim-tools\holoocean-venv\Scripts\python.exe scripts\holoocean_generate_dataset.py --stage osl12
 
 Stages:
-  smoke   : 3 short pool sequences                      (debug pipeline)
-  real16  : 16 seqs, mostly ~100 m + a few ~300 m, OSL-grounded (PoC dataset)
-  full    : larger, only after PoC shows signal
+  osl_smoke : 2 replayed OSL runs (shortest + largest z-span)  (validate replay)
+  osl12     : 12-run OSL-replay pilot, 9 train / 3 val
+              (val = 1 unseen run from a train day + 2 runs from the fully
+               held-out recording day 19-02-2024)
+  osl_full  : all usable OSL runs (post-GO scale-up only)
+  smoke / real16 / full : LEGACY synthetic-waypoint stages (superseded)
 
 Output (NOT in repo -- too large):
   E:\UW-SIM-OUTPUT\holoocean\<name>\seq_XXXX\
@@ -58,10 +65,29 @@ CAM_W, CAM_H = 640, 480
 STEREO_BASELINE_M = 0.30
 CAM_FORWARD_OFFSET_M = 0.20
 
-# Motion realism (matched to OSL real BlueROV2 stats)
+# Motion realism (legacy synthetic stages; OSL replay stages ignore DES_SPEED)
 DES_SPEED = 0.5          # m/s cruise (OSL median 0.52)
 LOOKAHEAD = 0.8          # m carrot look-ahead for pure-pursuit
 WP_SPACING = 2.5         # m nominal spacing between generated waypoints
+
+# OSL trajectory replay (real recorded BlueROV2 runs, ~10 Hz odometry)
+OSL_DIR = r"E:/sim-tools/osl_bluerov_traj/dataset"
+REPLAY_LOOKAHEAD_T = 0.5   # s time-domain look-ahead for the PID pose target
+# Post-sequence health thresholds (initial values; recalibrate after osl_smoke)
+STEREO_HEALTH_MIN = 1.0    # mean L-R abs-diff; healthy SimpleUnderwater is 1.3-4.9
+TRACK_RMSE_XY_MAX = 2.0    # m realized-vs-recorded XY RMSE (PID lag is ~0.3 m)
+TRACK_RMSE_Z_MAX = 0.8     # m realized-vs-recorded Z RMSE (floor strike tripwire)
+# Placement probe: SimpleUnderwater is open rocky TERRAIN (not an enclosed
+# pool); local texture varies across the map, so candidate placements are
+# stereo-probed by teleporting along the path BEFORE paying for the full run.
+PROBE_FRACS = [0.1, 0.4, 0.6, 0.9]   # path fractions sampled per candidate
+PROBE_MIN = 1.0                       # mean L-R abs-diff to accept a placement
+MAX_PLACEMENTS = 4                    # candidate placements tried per DR draw
+MAX_DR_TRIES = 3                      # DR redraws if all placements probe dead
+# (verified in smoke: a dawn time_of_day + short fog_depth draw kills stereo at
+#  the SAME location where another draw scores 2.2 -- DR, like placement, must
+#  be rejection-sampled against the probe so it never destroys the privileged
+#  signal. Same principle as the fog-density cap.)
 
 HZ = {"cam": 20, "imu": 200, "depth": 100, "dvl": 10, "range": 20, "vel": 50, "pose": 20}
 
@@ -288,6 +314,126 @@ def carrot(pts, cum, s):
 
 
 # --------------------------------------------------------------------------
+# OSL trajectory replay: load a real recorded run, rigidly fit it into the
+# world (translate + rotate ONLY -- never scale), follow it as a
+# time-parameterized PID pose target with the RECORDED yaw (keeps crabbing).
+# --------------------------------------------------------------------------
+def load_osl_run(csv_path):
+    """Parse one OSL odometry CSV -> time-parameterized trajectory.
+    The CSVs carry no time column; dt is inferred as median(|dpos| / |v_body|)
+    over moving samples (verified ~0.099 s == ~10 Hz across all 39 runs)."""
+    cols = {k: [] for k in ("x", "y", "z", "qx", "qy", "qz", "qw", "Bu", "Bv", "Bw")}
+    with open(csv_path, newline="") as f:
+        for row in csv.DictReader(f):
+            for k in cols:
+                cols[k].append(float(row[k]))
+    pos = np.stack([cols["x"], cols["y"], cols["z"]], axis=1)
+    quat = np.stack([cols["qx"], cols["qy"], cols["qz"], cols["qw"]], axis=1)
+    spd = np.linalg.norm(np.stack([cols["Bu"], cols["Bv"], cols["Bw"]], axis=1), axis=1)
+    dpos = np.linalg.norm(np.diff(pos, axis=0), axis=1)
+    moving = spd[:-1] > 0.05
+    if moving.sum() < 50:
+        raise ValueError(f"{csv_path}: too few moving samples to infer dt")
+    dt = float(np.median(dpos[moving] / spd[:-1][moving]))
+    yaw = np.unwrap(Rotation.from_quat(quat).as_euler("ZYX")[:, 0])  # rad, continuous
+    t = np.arange(len(pos)) * dt
+    return {"pos": pos, "yaw": yaw, "speed": spd, "t": t,
+            "dt": dt, "duration": float(t[-1])}
+
+def fit_replay_to_world(run, box, rng):
+    """Rigid fit (translate + random yaw rotation; NEVER scale) into the world box.
+
+    XY placement is NEAR A RANDOM CORNER, not the pool center: the OSL paths are
+    only ~10 m across while SimpleUnderwater is 44 m wide -- centered placement
+    puts every wall beyond fog visibility and kills stereo parallax (verified in
+    osl_smoke seq_0001: stereo 0.67 centered vs 3.2 near structure). Wall
+    proximity also mirrors the real OSL tank, where walls were always close.
+    Returns transformed copies + the transform record for meta.json."""
+    pos, yaw = run["pos"].copy(), run["yaw"].copy()
+    theta = float(rng.uniform(0, 2 * math.pi))
+    c, s = math.cos(theta), math.sin(theta)
+    xy = pos[:, :2] - pos[:, :2].mean(axis=0)
+    pos[:, :2] = xy @ np.array([[c, -s], [s, c]]).T
+    # corner placement: path bbox edge sits `margin` from each of two walls
+    corner = [int(rng.integers(0, 2)) * 2 - 1, int(rng.integers(0, 2)) * 2 - 1]
+    margins = [float(rng.uniform(2.5, 5.0)), float(rng.uniform(2.5, 5.0))]
+    offsets = []
+    for ax in range(2):
+        ext_lo = float(pos[:, ax].min())
+        ext_hi = float(pos[:, ax].max())
+        if corner[ax] > 0:                      # hug the +wall
+            off = (box["half"] - margins[ax]) - ext_hi
+        else:                                   # hug the -wall
+            off = (-box["half"] + margins[ax]) - ext_lo
+        # don't push the far edge out of bounds on huge paths; recenter if so
+        if max(abs(ext_lo + off), abs(ext_hi + off)) > box["half"] * 0.9:
+            off = -0.5 * (ext_lo + ext_hi)
+        pos[:, ax] += off
+        offsets.append(round(off, 2))
+    z_med = float(np.median(pos[:, 2]))
+    pos[:, 2] += box["zc"] - z_med
+    yaw = yaw + theta
+    xy_max = float(np.abs(pos[:, :2]).max())
+    if xy_max > box["half"] * 0.9:
+        raise ValueError(f"replay path exceeds world XY bounds ({xy_max:.1f} m)")
+    transform = {"yaw_rotation_rad": round(theta, 4),
+                 "corner": corner, "wall_margins_m": [round(m, 2) for m in margins],
+                 "xy_offsets_m": offsets, "z_offset_to": box["zc"],
+                 "z_min": round(float(pos[:, 2].min()), 2),
+                 "z_max": round(float(pos[:, 2].max()), 2)}
+    return pos, yaw, transform
+
+def replay_target(t_query, t, pos, yaw):
+    """Interpolate the recorded trajectory at sim-time t_query (clamped)."""
+    tq = min(max(t_query, 0.0), float(t[-1]))
+    p = np.array([np.interp(tq, t, pos[:, k]) for k in range(3)])
+    yw = math.degrees(np.interp(tq, t, yaw))
+    yw = (yw + 180.0) % 360.0 - 180.0          # wrap for the PID yaw command
+    return p, yw
+
+def probe_stereo_along(env, t_rec, pos, yaw, fracs=PROBE_FRACS):
+    """Teleport along the candidate path, grab one stereo pair per pose,
+    return the mean L-R abs-diff (texture-parallax score for this placement)."""
+    scores = []
+    for fr in fracs:
+        tq = fr * float(t_rec[-1])
+        p, yw = replay_target(tq, t_rec, pos, yaw)
+        env.agents["auv0"].teleport(np.asarray(p, dtype=float),
+                                    np.array([0.0, 0.0, yw]))
+        hold = np.array([p[0], p[1], p[2], 0.0, 0.0, yw], dtype=float)
+        diff = 0.0
+        for _ in range(12):                     # cameras fire every 10 ticks
+            state = env.step(hold)
+            if "LeftCamera" in state and "RightCamera" in state:
+                l = np.asarray(state["LeftCamera"])[:, :, :3].astype(float)
+                r = np.asarray(state["RightCamera"])[:, :, :3].astype(float)
+                diff = float(np.abs(l - r).mean())
+                break
+        scores.append(diff)
+    return float(np.mean(scores))
+
+
+def stereo_health(seq_dir, n_samples=5):
+    """Mean L-R abs-diff over sampled pairs. ~0 = dead parallax (textureless),
+    healthy SimpleUnderwater reference band is 1.3-4.9."""
+    left_dir = os.path.join(seq_dir, "cam_left")
+    names = sorted(os.listdir(left_dir))
+    if not names:
+        return 0.0
+    picks = [names[int(i)] for i in np.linspace(0, len(names) - 1, min(n_samples, len(names)))]
+    diffs = []
+    for nm in picks:
+        rp = os.path.join(seq_dir, "cam_right", nm)
+        lp = os.path.join(left_dir, nm)
+        if not os.path.exists(rp):
+            continue
+        l = np.asarray(Image.open(lp))[:, :, :3].astype(float)
+        r = np.asarray(Image.open(rp))[:, :, :3].astype(float)
+        diffs.append(float(np.abs(l - r).mean()))
+    return round(float(np.mean(diffs)), 3) if diffs else 0.0
+
+
+# --------------------------------------------------------------------------
 # Domain randomization
 # --------------------------------------------------------------------------
 def sample_dr(rng):
@@ -295,12 +441,14 @@ def sample_dr(rng):
         # Cap fog density: density>~2 washes BOTH stereo views into uniform haze
         # and destroys L-R parallax (the teacher's only real-rig-aligned privileged
         # signal). 0.4-1.8 still varies turbidity meaningfully while preserving stereo.
+        # fog_depth >= 4.5 and daylight hours: smoke-verified that fog_depth ~4 +
+        # dawn light leaves NO visible texture anywhere on the map (probe 0.2-0.7).
         "fog_density": round(float(rng.uniform(0.4, 1.8)), 3),
-        "fog_depth":   round(float(rng.uniform(3.0, 8.0)), 3),
+        "fog_depth":   round(float(rng.uniform(4.5, 8.0)), 3),
         "water_rgb":   [round(float(rng.uniform(0.1, 0.5)), 3),
                         round(float(rng.uniform(0.4, 0.8)), 3),
                         round(float(rng.uniform(0.6, 1.0)), 3)],
-        "time_of_day": int(rng.integers(6, 19)),
+        "time_of_day": int(rng.integers(8, 18)),
         "current_base": [round(float(rng.uniform(-0.15, 0.15)), 3) for _ in range(3)],
         "current_amp":  round(float(rng.uniform(0.05, 0.20)), 3),
     }
@@ -425,12 +573,219 @@ def generate_sequence(seq_dir, world, shape, planar, target_len, seed,
 
 
 # --------------------------------------------------------------------------
+# One sequence -- OSL trajectory REPLAY (time-parameterized PID target)
+# --------------------------------------------------------------------------
+def generate_replay_sequence(seq_dir, world, csv_name, seed,
+                             do_dr=True, clean_noise=False):
+    os.makedirs(os.path.join(seq_dir, "cam_left"), exist_ok=True)
+    os.makedirs(os.path.join(seq_dir, "cam_right"), exist_ok=True)
+    rng = np.random.default_rng(seed)
+    dr = sample_dr(rng) if do_dr else None
+    box = WORLD_BOX[world]
+
+    csv_path = os.path.join(OSL_DIR, csv_name)
+    run = load_osl_run(csv_path)
+    t_rec, spd_rec, duration = run["t"], run["speed"], run["duration"]
+
+    # --- placement + DR probe: rejection-sample until stereo is alive -------
+    # Both the placement (local terrain texture) AND the DR draw (fog/light)
+    # can kill stereo parallax; probe candidate (placement, DR) combos by
+    # teleporting along the path before paying for the full run.
+    candidates, chosen, probe_env = [], None, None
+    try:
+        for dr_try in range(MAX_DR_TRIES):
+            if dr_try > 0 and do_dr:
+                dr = sample_dr(rng)             # redraw fog/light/currents
+            dr_applied = False
+            for k in range(MAX_PLACEMENTS):
+                pos_c, yaw_c, tf_c = fit_replay_to_world(run, box, rng)
+                if probe_env is None:
+                    sp, sy = replay_target(0.0, t_rec, pos_c, yaw_c)
+                    probe_scn = build_scenario(world, list(sp), [0, 0, sy],
+                                               clean=True)
+                    probe_env = holoocean.make(scenario_cfg=probe_scn,
+                                               show_viewport=False,
+                                               ticks_per_sec=TICKS_PER_SEC,
+                                               verbose=False)
+                    dr_applied = False
+                if not dr_applied and dr is not None:
+                    apply_dr_static(probe_env, dr)
+                    dr_applied = True
+                score = probe_stereo_along(probe_env, t_rec, pos_c, yaw_c)
+                print(f"[gen]    probe dr{dr_try}/p{k}: corner={tf_c['corner']} "
+                      f"offsets={tf_c['xy_offsets_m']} "
+                      f"fog={dr['fog_depth'] if dr else '-'} "
+                      f"tod={dr['time_of_day'] if dr else '-'} -> {score:.2f}")
+                candidates.append((score, pos_c, yaw_c, tf_c, dr))
+                if score >= PROBE_MIN:
+                    chosen = candidates[-1]
+                    break
+            if chosen is not None:
+                break
+        if chosen is None:
+            chosen = max(candidates, key=lambda c: c[0])
+    finally:
+        if probe_env is not None:
+            probe_env.__exit__(None, None, None)
+    probe_score, pos, yaw, transform, dr = chosen
+    transform["placement_probe"] = round(probe_score, 3)
+    transform["placements_tried"] = len(candidates)
+
+    start_pos, start_yaw = replay_target(0.0, t_rec, pos, yaw)
+    scenario = build_scenario(world, list(start_pos), [0, 0, start_yaw],
+                              clean=clean_noise)
+
+    counts = {k: 0 for k in ["LeftCamera", "RightCamera", "PoseSensor"] + SCALAR_SENSORS}
+    sensors_csv = open(os.path.join(seq_dir, "sensors.csv"), "w", newline="")
+    pose_tum = open(os.path.join(seq_dir, "pose.tum"), "w")
+    writer = None
+
+    max_ticks = int(duration * TICKS_PER_SEC)
+    realized = []          # (t, x, y, z) from GT PoseSensor, for tracking metrics
+    vel_samples = []       # (t, |v|) from VelocitySensor, for speed-profile RMSE
+    env = holoocean.make(scenario_cfg=scenario, show_viewport=False,
+                         ticks_per_sec=TICKS_PER_SEC, verbose=False)
+    with env:
+        if dr is not None:
+            apply_dr_static(env, dr)
+        for tick in range(1, max_ticks + 1):
+            t = tick / TICKS_PER_SEC
+            env.set_ocean_currents("auv0", current_at(dr, t))
+            tgt, yw = replay_target(t + REPLAY_LOOKAHEAD_T, t_rec, pos, yaw)
+            cmd = np.array([tgt[0], tgt[1], tgt[2], 0.0, 0.0, yw], dtype=float)
+            state = env.step(cmd)
+            row = {"tick": tick, "sim_time": round(t, 6)}
+
+            if "LeftCamera" in state and save_image(
+                    state["LeftCamera"], os.path.join(seq_dir, "cam_left", f"{tick:06d}.png")):
+                counts["LeftCamera"] += 1
+            if "RightCamera" in state and save_image(
+                    state["RightCamera"], os.path.join(seq_dir, "cam_right", f"{tick:06d}.png")):
+                counts["RightCamera"] += 1
+            if "PoseSensor" in state:
+                line = pose_to_tum(t, state["PoseSensor"])
+                if line is not None:
+                    pose_tum.write(line); counts["PoseSensor"] += 1
+                    T = np.asarray(state["PoseSensor"]).reshape(4, 4)
+                    realized.append((t, T[0, 3], T[1, 3], T[2, 3]))
+            for s in SCALAR_SENSORS:
+                if s in state:
+                    flat = np.asarray(state[s]).flatten()
+                    for i, v in enumerate(flat):
+                        row[f"{s}_{i}"] = float(v)
+                    counts[s] += 1
+            if "VelocitySensor" in state:
+                vel_samples.append(
+                    (t, float(np.linalg.norm(np.asarray(state["VelocitySensor"])))))
+            if writer is None:
+                writer = csv.DictWriter(sensors_csv, fieldnames=list(row.keys()))
+                writer.writeheader()
+            writer.writerow(row)
+
+    sensors_csv.close(); pose_tum.close()
+
+    # --- Fidelity metrics: realized vs recorded ---------------------------
+    track = {}
+    if realized:
+        ra = np.asarray(realized)
+        rec_at = np.stack([np.interp(ra[:, 0], t_rec, pos[:, k]) for k in range(3)], 1)
+        err = ra[:, 1:4] - rec_at
+        track["rmse_xy_m"] = round(float(np.sqrt((err[:, :2] ** 2).sum(1).mean())), 3)
+        track["rmse_z_m"] = round(float(np.sqrt((err[:, 2] ** 2).mean())), 3)
+        track["realized_z_min"] = round(float(ra[:, 3].min()), 2)
+        track["realized_z_max"] = round(float(ra[:, 3].max()), 2)
+    speed_rmse = None
+    med_speed = 0.0
+    if vel_samples:
+        va = np.asarray(vel_samples)
+        spd_at = np.interp(va[:, 0], t_rec, spd_rec)
+        speed_rmse = round(float(np.sqrt(((va[:, 1] - spd_at) ** 2).mean())), 3)
+        med_speed = float(np.median(va[:, 1]))
+    s_health = stereo_health(seq_dir)
+
+    meta = {
+        "world": world, "agent": "BlueROV2", "motion": "osl_replay",
+        "source_csv": csv_name, "inferred_dt": round(run["dt"], 4),
+        "recording_day": csv_name.split("-run")[0].replace("odom-", ""),
+        "duration_s": round(duration, 1),
+        "recorded_median_speed_m_s": round(float(np.median(spd_rec)), 3),
+        "realized_median_speed_m_s": round(med_speed, 3),
+        "realized_vs_recorded_speed_rmse": speed_rmse,
+        "track_fidelity": track,
+        "stereo_health": s_health,
+        "applied_transform": transform,
+        "replay_lookahead_s": REPLAY_LOOKAHEAD_T,
+        "ticks_run": counts["IMUSensor"], "ticks_per_sec": TICKS_PER_SEC,
+        "stereo_baseline_m": STEREO_BASELINE_M, "cam_resolution": [CAM_W, CAM_H],
+        "sensor_rates_hz": HZ, "noise_profile": ("clean" if clean_noise else NOISE),
+        "domain_randomization": dr, "rng_seed": int(seed), "frame_counts": counts,
+    }
+    json.dump(meta, open(os.path.join(seq_dir, "meta.json"), "w"), indent=2)
+    return counts, meta
+
+
+def replay_status(meta):
+    """Health verdict for a replayed sequence (thresholds tuned via osl_smoke)."""
+    if meta["stereo_health"] < STEREO_HEALTH_MIN:
+        return "stereo_dead"
+    tr = meta.get("track_fidelity", {})
+    if tr.get("rmse_xy_m", 99) > TRACK_RMSE_XY_MAX or \
+       tr.get("rmse_z_m", 99) > TRACK_RMSE_Z_MAX:
+        return "bad_track"
+    return "ok"
+
+
+# --------------------------------------------------------------------------
 # Stage plans
 # --------------------------------------------------------------------------
 def _mk(world, shape, planar, length):
     return dict(world=world, shape=shape, planar=planar, length=length)
 
+def _osl(day, run, split):
+    return dict(world="SimpleUnderwater", split=split,
+                replay_csv=f"odom-{day}-run{run}.csv")
+
+# osl12 selection (stats pass 2026-06-06, E:/sim-tools/osl_run_stats.json):
+# spans 100-335 m paths, slow (0.24) to fast (0.75 m/s) medians, z-span
+# 1.7-3.8 m. Val = 1 unseen run from a train day + the ENTIRE day 19-02-2024
+# held out (tests unseen-run AND unseen-day generalization). run13 (12-01)
+# excluded everywhere: median speed 0.07 m/s (mostly stationary).
+OSL12_PLAN = [
+    _osl("12-01-2024", 1,  "train"),   # 114 m, fast 0.58, z 3.1
+    _osl("12-01-2024", 5,  "train"),   # 134 m, fastest 0.75, z 1.7
+    _osl("12-01-2024", 10, "train"),   # 100 m, SLOW 0.24, z 3.1
+    _osl("12-01-2024", 14, "train"),   # 231 m, 0.64, z 3.6
+    _osl("14-02-2024", 3,  "train"),   # 287 m, 0.50, z 3.5
+    _osl("14-02-2024", 4,  "train"),   # 335 m, 0.53, transients to 2.0 m/s
+    _osl("14-02-2024", 6,  "train"),   # 231 m, 0.52, z 2.3
+    _osl("16-02-2024", 3,  "train"),   # 199 m, slow 0.31, z 3.1
+    _osl("16-02-2024", 7,  "train"),   # 304 m, 0.52, z 3.8
+    _osl("12-01-2024", 12, "val"),     # unseen run, seen day
+    _osl("19-02-2024", 2,  "val"),     # held-out day
+    _osl("19-02-2024", 6,  "val"),     # held-out day
+]
+
 def stage_plan(stage):
+    if stage == "osl_smoke":
+        # shortest run (fast end-to-end check) + largest z-span (probes the
+        # actual usable depth band of SimpleUnderwater empirically)
+        return [_osl("16-02-2024", 1, "train"),    # 78 m, 152 s
+                _osl("12-01-2024", 3, "train")]    # 131 m, z-span 4.2 m
+    if stage == "osl12":
+        return list(OSL12_PLAN)
+    if stage == "osl_full":
+        # all 39 runs except the near-stationary 12-01 run13; splits follow
+        # the osl12 convention (day 19-02 entirely val). Post-GO only.
+        plan = []
+        for day, n_runs in [("12-01-2024", 16), ("14-02-2024", 9),
+                            ("16-02-2024", 8), ("19-02-2024", 6)]:
+            for r in range(1, n_runs + 1):
+                if day == "12-01-2024" and r == 13:
+                    continue
+                split = "val" if (day == "19-02-2024" or (day, r) ==
+                                  ("12-01-2024", 12)) else "train"
+                plan.append(_osl(day, r, split))
+        return plan
     if stage == "smoke":
         return [_mk("SimpleUnderwater", "loops", True, 25),
                 _mk("SimpleUnderwater", "helix", False, 25),
@@ -465,7 +820,9 @@ def stage_plan(stage):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", choices=["smoke", "real16", "full"], default="smoke")
+    ap.add_argument("--stage", choices=["osl_smoke", "osl12", "osl_full",
+                                        "smoke", "real16", "full"],
+                    default="osl_smoke")
     ap.add_argument("--name", default=None)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--clean-noise", action="store_true")
@@ -486,29 +843,62 @@ def main():
         seq_name = f"seq_{idx:04d}"
         seq_dir = os.path.join(dataset_dir, seq_name)
         seed = 2000 + idx
-        kind = "planar" if spec["planar"] else "3D"
-        print(f"[gen] {seq_name}: {spec['world']} {spec['shape']}({kind}) "
-              f"len~{spec['length']}m seed={seed}")
+        is_replay = "replay_csv" in spec
+        if is_replay:
+            print(f"[gen] {seq_name}: REPLAY {spec['replay_csv']} "
+                  f"in {spec['world']} seed={seed}")
+        else:
+            kind = "planar" if spec["planar"] else "3D"
+            print(f"[gen] {seq_name}: {spec['world']} {spec['shape']}({kind}) "
+                  f"len~{spec['length']}m seed={seed}")
         try:
-            counts, meta = generate_sequence(
-                seq_dir, spec["world"], spec["shape"], spec["planar"],
-                spec["length"], seed, do_dr=True, clean_noise=args.clean_noise)
+            if is_replay:
+                counts, meta = generate_replay_sequence(
+                    seq_dir, spec["world"], spec["replay_csv"], seed,
+                    do_dr=True, clean_noise=args.clean_noise)
+            else:
+                counts, meta = generate_sequence(
+                    seq_dir, spec["world"], spec["shape"], spec["planar"],
+                    spec["length"], seed, do_dr=True, clean_noise=args.clean_noise)
         except Exception as e:
             import traceback; traceback.print_exc()
             print(f"[gen] !! {seq_name} FAILED: {e}")
             manifest["sequences"].append({"name": seq_name, "status": "failed",
                                           "error": str(e), **spec})
             continue
-        split = "val" if idx % 5 == 4 else "train"
-        manifest["sequences"].append({
-            "name": seq_name, "status": "ok", "split": split,
-            "world": spec["world"], "shape": spec["shape"], "planar": spec["planar"],
-            "target_len_m": spec["length"], "polyline_len_m": meta["polyline_len_m"],
-            "realized_median_speed_m_s": meta["realized_median_speed_m_s"],
-            "frame_counts": counts})
-        print(f"[gen]    -> L/R {counts['LeftCamera']}/{counts['RightCamera']} "
-              f"pose {counts['PoseSensor']} len={meta['polyline_len_m']}m "
-              f"v~{meta['realized_median_speed_m_s']} [{split}]")
+        if is_replay:
+            status = replay_status(meta)
+            split = spec["split"]
+            manifest["sequences"].append({
+                "name": seq_name, "status": status, "split": split,
+                "world": spec["world"], "motion": "osl_replay",
+                "source_csv": spec["replay_csv"],
+                "recording_day": meta["recording_day"],
+                "duration_s": meta["duration_s"],
+                "recorded_median_speed_m_s": meta["recorded_median_speed_m_s"],
+                "realized_median_speed_m_s": round(meta["realized_median_speed_m_s"], 3),
+                "speed_rmse": meta["realized_vs_recorded_speed_rmse"],
+                "track_fidelity": meta["track_fidelity"],
+                "stereo_health": meta["stereo_health"],
+                "frame_counts": counts})
+            tr = meta["track_fidelity"]
+            print(f"[gen]    -> L/R {counts['LeftCamera']}/{counts['RightCamera']} "
+                  f"pose {counts['PoseSensor']} "
+                  f"v~{meta['realized_median_speed_m_s']:.3f} "
+                  f"(rec {meta['recorded_median_speed_m_s']}) "
+                  f"xyRMSE={tr.get('rmse_xy_m')}m zRMSE={tr.get('rmse_z_m')}m "
+                  f"stereo={meta['stereo_health']} [{split}] status={status}")
+        else:
+            split = "val" if idx % 5 == 4 else "train"
+            manifest["sequences"].append({
+                "name": seq_name, "status": "ok", "split": split,
+                "world": spec["world"], "shape": spec["shape"], "planar": spec["planar"],
+                "target_len_m": spec["length"], "polyline_len_m": meta["polyline_len_m"],
+                "realized_median_speed_m_s": meta["realized_median_speed_m_s"],
+                "frame_counts": counts})
+            print(f"[gen]    -> L/R {counts['LeftCamera']}/{counts['RightCamera']} "
+                  f"pose {counts['PoseSensor']} len={meta['polyline_len_m']}m "
+                  f"v~{meta['realized_median_speed_m_s']} [{split}]")
 
     json.dump(manifest, open(os.path.join(dataset_dir, "dataset_manifest.json"), "w"), indent=2)
     ok = sum(1 for s in manifest["sequences"] if s.get("status") == "ok")
