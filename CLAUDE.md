@@ -27,7 +27,7 @@
 | **Stage 7 — Stereo cam1 + stereo-inertial** | **PLAN APPROVED 2026-05-14.** Extract cam1 (~30 min, add `--camera` arg to `scripts/extract_ntnu_mclab.py`). Run 3 stereo systems (ORB-SLAM3 stereo-inertial, VINS-Fusion stereo-inertial, DROID stereo) on mclab_1+2 (raw + 2 classical enhancements). Headline metric: **SE(3) ATE + scale ratio**. ID block: **exp_150–154**. ~3 weeks. Full phased plan in `C:\Users\PC\.claude\plans\so-now-i-want-proud-shell.md`. | not started |
 | **Stage 8 — Model-aided INS (PWM + battery + IMU + barometer)** | **PLAN APPROVED 2026-05-14. GATED on Stage 7.** Use `/mavros/rc/out` (thruster PWM, 20 Hz, 7906 msgs) + `/mavros/battery` (50 Hz) + IMU + barometer to compute metric velocity via Newton's second law; apply as scale anchor on mono VO outputs. Cross-seq parameter fit (m1↔m2). ID block: **exp_160–164**. ~2–3 weeks. **Risk:** depth-keeping motion gives same low-excitation regime that killed Stage 5; mitigated by explicit velocity-prediction RMSE gate (must be < 0.05 m/s on held-out seq, else report as negative result with diagnosis). Full plan in the plan file. | not started |
 | **Stage 4 — Agentic adaptive selection** | **ORACLE-BOUND ANALYSIS DONE 2026-05-14. CEILING IS ONLY +13 % CROSS-SEQUENCE.** Adaptive-selection paper as standalone is NOT viable at flagship venues. Promoted to a section of the benchmark paper. See `paper_assets/reports/oracle_analysis.md` for full IEEE-format writeup. Do NOT spend further weeks building a learned selector — the ceiling does not justify it. Build selector ONLY if explicitly directed and only after AQUALOC validation tightens the bound. |
-| **Stage 9 — Sim→Real privileged-sensor teacher→student distillation** | **ACTIVE (started 2026-05-30).** New thesis arc per instructor Dr. M. Ibrahim. Train a TEACHER in simulation (HoloOcean) with privileged sensors (stereo + IMU + pressure (+DVL sim-only)) → distil into a MONOCULAR STUDENT that recovers metric scale at inference with one camera. Motivation = this project's own Martinelli scale-failure result. **Step 1 (simulator selection) DONE — HoloOcean selected & verified.** Step 2 IN PROGRESS: realistic dataset generated — `real16` = 8 healthy SimpleUnderwater seqs, OSL-grounded carrot-PID motion at 0.5 m/s (PierHarbor seqs pruned: dead stereo in open water). NEXT = teacher→student PoC (GO/NO-GO). ID block: **exp_170–189**. Full plan: `C:\Users\PC\.claude\plans\so-look-the-needed-lexical-sky.md`. Detailed Step-2 log in the Stage 9 section below. | exp_170–189 (reserved) |
+| **Stage 9 — Sim→Real privileged-sensor teacher→student distillation** | **ACTIVE (started 2026-05-30).** New thesis arc per instructor Dr. M. Ibrahim. Train a TEACHER in simulation (HoloOcean) with privileged sensors (stereo + IMU + pressure (+DVL sim-only)) → distil into a MONOCULAR STUDENT that recovers metric scale at inference with one camera. Motivation = this project's own Martinelli scale-failure result. **Step 1 (simulator selection) DONE — HoloOcean selected & verified.** Step 2 dataset DONE 2026-06-12: **`osl12` = 12 seqs (~112k stereo pairs) REPLAYING real OSL BlueROV2 trajectories** (real time-varying speeds 0.22–0.75 m/s + real depth changes; 9 train / 3 val with day 19-02-2024 fully held out). Older `pilot`/`real16` (constant-velocity) DELETED. PoC design locked: 4-student sensor-ablation ladder (mono / mono+IMU / mono+pressure / stereo-ref) + scale-free control + staged oracle→sensor-net teacher; report scale-ratio + SE(3) ATE only. NEXT = Phase A-minimal PoC (mono student + control, GO/NO-GO). ID block: **exp_170–189**. Full plan: `C:\Users\PC\.claude\plans\so-look-the-needed-lexical-sky.md`. Detailed Step-2 log in the Stage 9 section below. | exp_170–189 (reserved) |
 
 If a future session is asked to "fuse VO and IMU" or "recover monocular scale with IMU" on this dataset: the answer is *already documented* in `paper_assets/stage5_imu_fusion.md`. Read that report first; do not re-run RI-EKF or direct-scale variants — they are mathematically unobservable, not bugs.
 
@@ -772,12 +772,12 @@ results before — Stage 5):
 - **Step 1 — Simulator selection: DONE 2026-05-30.** Evaluated the instructor's simulator list; selected
   & verified **HoloOcean** (UE5). Note: UUV Simulator (archived 2023) and URsim (dead 2019) are dead
   ends; Kinovea is a video-analysis tool, not a simulator. Report: `paper_assets/reports/sim_evaluation.md`.
-- **Step 2 — Realistic dataset generation + teacher→student PoC: IN PROGRESS (see detailed log below).**
-  Config-driven generator (`scripts/holoocean_generate_dataset.py`, BlueROV2 agent). First a fast "pilot"
-  (analytic trajectories) proved the pipeline; then a full rewrite to a **realistic, OSL-grounded motion
-  engine** (carrot pure-pursuit + PID waypoint following at 0.5 m/s). Current clean dataset: **8 healthy
-  SimpleUnderwater sequences** (`E:\UW-SIM-OUTPUT\holoocean\real16`). The **GO/NO-GO gate** is next: does
-  the distilled mono student recover metric scale on held-out sim that mono-alone cannot?
+- **Step 2 — Realistic dataset generation: DATASET DONE 2026-06-12 (see detailed log below); PoC next.**
+  Config-driven generator (`scripts/holoocean_generate_dataset.py`, BlueROV2 agent). Evolution:
+  analytic "pilot" → constant-speed carrot-PID "real16" → **OSL trajectory REPLAY** (real recorded
+  BlueROV2 runs: real time-varying speeds, real depth changes). Current dataset: **`osl12`** = 12 seqs,
+  ~112k stereo pairs (`E:\UW-SIM-OUTPUT\holoocean\osl12`); pilot/real16 deleted. The **GO/NO-GO gate**
+  is next: does the distilled mono student recover metric scale on held-out sim that mono-alone cannot?
 - **Step 3 — Real-data test (gated on PoC GO):** extract NTNU stereo `cam1`; run distilled student on
   real cam0; compare scale + SE(3) ATE vs existing mono baselines, same Umeyama/ATE protocol.
 
@@ -797,7 +797,7 @@ results before — Stage 5):
 - **World/data redirected to E: via env var `HOLODECKPATH=E:\sim-tools\holoocean-data`** (NOT
   HOLOOCEANPATH). `holoocean==2.3.0`; Ocean world (5.8 GB) installed there.
 - Run the generator: set `HOLODECKPATH`, then
-  `E:\sim-tools\holoocean-venv\Scripts\python.exe scripts/holoocean_generate_dataset.py --stage real16`.
+  `E:\sim-tools\holoocean-venv\Scripts\python.exe scripts/holoocean_generate_dataset.py --stage osl12`.
   (The earlier one-shot spike `scripts/holoocean_export.py` is superseded by the generator.)
 - Sensors confirmed: `IMUSensor`, `DVLSensor`, `DepthSensor` (pressure), `RangeFinderSensor`,
   `PoseSensor` (GT), `VelocitySensor`. Multi-rate via `ticks_per_sec` (each sensor `Hz` must divide it).
@@ -811,7 +811,7 @@ results before — Stage 5):
 
 **Sensor capability fit (verified):** BlueROV2 carries every privileged modality we need + GT pose,
 and a downward RangeFinder that matches the real NTNU rig. Privileged scale signal is clean: in every
-dataset, **DVL forward velocity ≈ VelocitySensor ≈ GT speed** (e.g. real16: DVL 0.48–0.51 vs cruise 0.5).
+dataset, **DVL forward velocity ≈ VelocitySensor ≈ GT speed** (verified across pilot/real16/osl12).
 
 **Bugs found via smoke-testing (each fixed before scaling up — this is why we smoke-test):**
 1. `PoseSensor` emits a null (all-zero) rotation on the warm-up tick → SciPy rejects it. Guard degenerate
@@ -822,42 +822,57 @@ dataset, **DVL forward velocity ≈ VelocitySensor ≈ GT speed** (e.g. real16: 
 3. Stereo cameras initially identical → was a textureless-wall frame, not broken geometry; verified the
    manual offset gives real parallax, set baseline 0.30 m.
 
-**Two dataset generations exist on E::**
-- `pilot/` — 32 seqs, **analytic thruster trajectories**, fast (1.7 m/s), 12 shapes. Proved the full
-  pipeline (sensors/stereo/splits/manifest). **Superseded — too fast & not organic; do not train on it.**
-- `real16/` — **the current dataset.** Realistic motion engine (below). Originally 16 seqs across
-  SimpleUnderwater + PierHarbor; **the 8 PierHarbor seqs were DELETED** because the ROV cruised in open
-  water with no nearby texture → stereo L-R parallax ≈ 0 (dead privileged signal). **8 healthy
-  SimpleUnderwater seqs remain** (verified stereo 1.3–4.9). Manifest carries a `pruned_note`. NOTE: those
-  8 are all **planar** (the generator paired env+motion so all 3D shapes were PierHarbor and got pruned)
-  → real16 currently has no 3D motion. Fine for the PoC (teacher's stereo+DVL is metric without 3D), but
-  add SimpleUnderwater-3D seqs if vertical motion is wanted.
+**CURRENT DATASET: `osl12` (generated 2026-06-12). Older `pilot/` (analytic, 1.7 m/s) and `real16/`
+(constant 0.5 m/s carrot-PID) were DELETED 2026-06-12** — the user flagged constant-velocity/
+constant-depth motion as an unrealistically clean sim risking wrong claims. Only `osl_smoke` (2 seqs,
+debug) and `osl12` exist on E: now. Both are reproducible from the git-committed generator + seeds.
 
-**Realistic motion engine (the rewrite, committed):** grounded in REAL BlueROV2 data — the **Ocean
-Systems Lab (Heriot-Watt) BlueROV2 tank dataset** (`E:\sim-tools\osl_bluerov_traj`, GitHub
-`oceansystemslab/Bluerov2_trajectory_dataset`, verified real, 39 runs). Extracted stats
-(`E:\sim-tools\osl_motion_stats.json`): median speed **0.52 m/s**, path **80–405 m** (median 231 m),
-z-range ~3.5 m. We **MATCH these statistics, do NOT replay the paths** → no leakage (real NTNU stays the
-held-out test set; AQUALOC is reserved as the future cross-dataset validation set, so both are off-limits
-for training motion). Engine:
-- Waypoint **survey shapes** (lawnmower/spiral/loops/serpentine/random_survey/helix), space-filling so
-  long paths fit a bounded volume (mirrors how OSL gets 230 m paths in a small tank by looping).
-- **Carrot pure-pursuit** advances a target along the polyline at a fixed speed; **PID control
-  (scheme 1)** tracks it → organic overshoot/settling + valid IMU. Realized speed lands at **0.500 m/s**.
-- **Vibration is injected into the SENSORS** (time-varying ocean currents + PID dynamics), NOT into the
-  GT pose track — real GT is smooth/filtered (measured 0.0025 m wobble), so faking pose noise would
-  corrupt the clean labels. (Speed was the real sim-to-real gap, not vibration: old sim 1.7 vs real 0.35–0.5.)
-- **Domain randomization** per sequence: turbidity (water fog **density capped 0.4–1.8** — density >2
-  washes out stereo parallax, the only real-rig-aligned privileged signal), water tint, lighting,
-  currents. Sequence-based train/val split; reproducible RNG seeds; full `meta.json` per sequence.
-- Stages in the generator: `smoke` (3, debug) / `real16` (16, mostly 100 m + a few 300 m) / `full` (48).
+**OSL trajectory REPLAY engine (the current motion engine, commit `000b6a7`):** REPLAYS the 39 real
+**Ocean Systems Lab (Heriot-Watt) BlueROV2 tank runs** (`E:\sim-tools\osl_bluerov_traj`, ~10 Hz
+odometry; per-run stats table `E:\sim-tools\osl_run_stats.json`). Decision 2026-06-06: replaying OSL
+is training-legal (real NTNU + AQUALOC stay held-out; OSL is not a benchmark here) — this supersedes
+the older "match stats, don't replay" policy. Engine details:
+- `load_osl_run`: per-run **dt inference** (median |Δpos|/|v_body| ≈ 0.099 s) since the CSVs carry no
+  time column; builds pos(t)/yaw(t)/speed(t).
+- **Rigid world fit: translate + random yaw rotation ONLY — NEVER scale** (scaling would corrupt the
+  metric speeds). Time-indexed PID pose target (lookahead 0.5 s) with the **RECORDED yaw** (preserves
+  real crabbing/sway).
+- **Placement + DR rejection-sampling probe** (key lesson of this stage): SimpleUnderwater is open
+  rocky TERRAIN, not an enclosed pool — local texture varies across the map, AND a bad DR draw
+  (dawn light + fog_depth ~4) kills stereo parallax at ANY location. Before each full run, the
+  generator teleports along the candidate path, measures stereo L-R diff at 4 poses, and
+  rejection-samples (placement × DR) until probe ≥ 1.0 (up to 4 placements × 3 DR draws; all
+  recorded in `meta.json`). DR ranges tightened: fog_depth 4.5–8.0, time_of_day 8–17, fog density
+  0.4–1.8. Principle: **DR must never destroy the privileged signal being distilled.**
+- Per-seq fidelity metrics in meta + manifest: realized-vs-recorded **xy/z tracking RMSE**, **speed
+  RMSE**, **stereo health**; `replay_status` gates ok / stereo_dead / bad_track.
+- Stages: `osl_smoke` (2) / `osl12` (12) / `osl_full` (38, post-GO). Legacy synthetic stages
+  (smoke/real16/full) remain in the code but are superseded.
 
-**Plots of the healthy dataset:** `E:\UW-SIM-OUTPUT\holoocean\real16\_plots\` (overview_xy, 3d,
-depth_profiles). Analysis/plot helper scripts live in `E:\sim-tools\` (check_*, plot_*, analyze_osl_traj).
+**`osl12` validated 2026-06-12 — 12/12 ok (~112k stereo pairs):** xy RMSE 0.022–0.408 m, z RMSE
+0.010–0.026 m, speed RMSE 0.051–0.175 m/s, stereo health 2.25–4.39 (all healthy). Real speed
+diversity preserved: realized medians 0.224–0.701 m/s incl. one slow run (0.22) and 2 m/s transients.
+**Split: 9 train / 3 val — val = seq_0009 (12-01 run12, unseen run from a train day) + seq_0010/0011
+(19-02 runs 2&6 — the ENTIRE recording day 19-02-2024 is held out; never train on it).**
+Excluded: 12-01 run13 (median speed 0.07 m/s, near-stationary). Validation overlays
+(recorded-vs-realized XY/depth/speed): `E:\UW-SIM-OUTPUT\holoocean\osl12\_plots\` via
+`scripts/holoocean_validate_replay.py`.
 
-**NEXT: teacher→student PoC (the GO/NO-GO)** on real16 — privileged teacher (stereo+IMU+pressure;
-DVL sim-only ablation) → distil into a monocular student → does the student recover metric scale on
-held-out val that mono-alone cannot? Realism-independent; the clean privileged signal is already confirmed.
+**NEXT: Phase A-minimal PoC (the GO/NO-GO) on osl12.** Design locked 2026-06-06 with the user:
+- **Students (sensor-ablation ladder, same data, different input channels):** mono-only (headline),
+  mono+IMU, mono+pressure, stereo (upper-bound REFERENCE only — stereo recovers scale geometrically,
+  so it is not a distillation demo).
+- **Control (the confound killer):** a mono student trained SCALE-FREE (unit-norm translation loss) —
+  architecturally denied metric info. GO = distilled student's scale ratio ≈ 1.0 on val while the
+  control's is not. Guards against "the net memorized sim speed priors" (Story B).
+- **Teacher: staged.** Phase A = oracle (GT pose; = plain supervised learning, de-risks the student
+  side). Phase B = learned sensor-network teacher (stereo+IMU+pressure → metric pose; what Step 3
+  needs since the real ocean has no GT). A-vs-B difference per student = the distillation gap (a
+  paper table in itself).
+- **Phase A-minimal first:** mono student + scale-free control ONLY (2 trainings, one loss-function
+  difference) — fastest path to the GO/NO-GO verdict. Extend the ladder only if the gate passes.
+- **Report scale-ratio + SE(3) ATE, NEVER Sim(3) ATE** for the gate (Umeyama absorbs scale and hides
+  exactly the thing being measured).
 
 ---
 
