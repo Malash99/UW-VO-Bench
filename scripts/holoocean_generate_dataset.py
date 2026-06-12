@@ -88,6 +88,15 @@ MAX_DR_TRIES = 3                      # DR redraws if all placements probe dead
 #  the SAME location where another draw scores 2.2 -- DR, like placement, must
 #  be rejection-sampled against the probe so it never destroys the privileged
 #  signal. Same principle as the fog-density cap.)
+# Survey ALTITUDE control (added 2026-06-12 after the first osl12 was found
+# cruising 20-31 m above the terrain): a 0.30 m stereo baseline at 30-50 m
+# range yields ~2 px disparity -- texture is VISIBLE (probe passes) but metric
+# parallax is starved, and no survey ROV flies 28 m off the bottom (real OSL
+# tank altitude was 1-3 m). The probe now reads the downward RangeFinder at
+# each probe pose and auto-lowers the path so the ROV holds survey altitude.
+TARGET_ALT_M = 2.5                    # desired median altitude above terrain
+ALT_MIN_M = 1.2                       # hard floor-clearance for the lowest point
+ALT_BAND = (1.5, 4.5)                 # accepted band for the median altitude
 
 HZ = {"cam": 20, "imu": 200, "depth": 100, "dvl": 10, "range": 20, "vel": 50, "pose": 20}
 
@@ -391,26 +400,52 @@ def replay_target(t_query, t, pos, yaw):
     yw = (yw + 180.0) % 360.0 - 180.0          # wrap for the PID yaw command
     return p, yw
 
+def make_env_with_retry(scenario, tries=3, delay_s=10.0):
+    """holoocean.make occasionally hits a Windows semaphore race when a new
+    env is created right after closing the previous one (OpenSemaphore error
+    2). Retry with a settle delay."""
+    import time
+    last = None
+    for k in range(tries):
+        try:
+            return holoocean.make(scenario_cfg=scenario, show_viewport=False,
+                                  ticks_per_sec=TICKS_PER_SEC, verbose=False)
+        except Exception as e:
+            last = e
+            print(f"[gen]    env create failed (try {k + 1}/{tries}): {e}; "
+                  f"retrying in {delay_s}s")
+            time.sleep(delay_s)
+    raise last
+
+
 def probe_stereo_along(env, t_rec, pos, yaw, fracs=PROBE_FRACS):
-    """Teleport along the candidate path, grab one stereo pair per pose,
-    return the mean L-R abs-diff (texture-parallax score for this placement)."""
-    scores = []
+    """Teleport along the candidate path; per pose grab one stereo pair and the
+    downward RangeFinder reading. Returns (stereo_score, alt_median, alt_min):
+    texture-parallax score + altitude-above-terrain stats for this placement."""
+    scores, alts = [], []
     for fr in fracs:
         tq = fr * float(t_rec[-1])
         p, yw = replay_target(tq, t_rec, pos, yaw)
         env.agents["auv0"].teleport(np.asarray(p, dtype=float),
                                     np.array([0.0, 0.0, yw]))
         hold = np.array([p[0], p[1], p[2], 0.0, 0.0, yw], dtype=float)
-        diff = 0.0
-        for _ in range(12):                     # cameras fire every 10 ticks
+        diff, alt = 0.0, None
+        for _ in range(14):                     # cam + rangefinder fire @ 20 Hz
             state = env.step(hold)
+            if alt is None and "RangeFinderSensor" in state:
+                alt = float(np.asarray(state["RangeFinderSensor"]).flatten()[0])
             if "LeftCamera" in state and "RightCamera" in state:
                 l = np.asarray(state["LeftCamera"])[:, :, :3].astype(float)
                 r = np.asarray(state["RightCamera"])[:, :, :3].astype(float)
                 diff = float(np.abs(l - r).mean())
-                break
+                if alt is not None:
+                    break
         scores.append(diff)
-    return float(np.mean(scores))
+        if alt is not None and alt > 0:
+            alts.append(alt)
+    alt_med = float(np.median(alts)) if alts else float("nan")
+    alt_min = float(np.min(alts)) if alts else float("nan")
+    return float(np.mean(scores)), alt_med, alt_min
 
 
 def stereo_health(seq_dir, n_samples=5):
@@ -603,21 +638,44 @@ def generate_replay_sequence(seq_dir, world, csv_name, seed,
                     sp, sy = replay_target(0.0, t_rec, pos_c, yaw_c)
                     probe_scn = build_scenario(world, list(sp), [0, 0, sy],
                                                clean=True)
-                    probe_env = holoocean.make(scenario_cfg=probe_scn,
-                                               show_viewport=False,
-                                               ticks_per_sec=TICKS_PER_SEC,
-                                               verbose=False)
+                    probe_env = make_env_with_retry(probe_scn)
                     dr_applied = False
                 if not dr_applied and dr is not None:
                     apply_dr_static(probe_env, dr)
                     dr_applied = True
-                score = probe_stereo_along(probe_env, t_rec, pos_c, yaw_c)
+                # pass 1: measure altitude above terrain at the initial z
+                score, alt_med, alt_min = probe_stereo_along(
+                    probe_env, t_rec, pos_c, yaw_c)
+                dz = 0.0
+                if np.isfinite(alt_med):
+                    # lower the path to survey altitude, but keep the lowest
+                    # point clear of the terrain
+                    dz = min(alt_med - TARGET_ALT_M, alt_min - ALT_MIN_M)
+                    if abs(dz) > 0.5:
+                        pos_c = pos_c.copy()
+                        pos_c[:, 2] -= dz
+                        # pass 2: re-probe at survey altitude (stereo improves
+                        # near terrain; altitude must land in band)
+                        score, alt_med, alt_min = probe_stereo_along(
+                            probe_env, t_rec, pos_c, yaw_c)
+                tf_c = dict(tf_c)
+                tf_c["z_alt_correction_m"] = round(dz, 2)
+                tf_c["alt_median_m"] = round(alt_med, 2) if np.isfinite(alt_med) else None
+                tf_c["alt_min_m"] = round(alt_min, 2) if np.isfinite(alt_min) else None
+                tf_c["z_min"] = round(float(pos_c[:, 2].min()), 2)
+                tf_c["z_max"] = round(float(pos_c[:, 2].max()), 2)
+                alt_ok = (np.isfinite(alt_med)
+                          and ALT_BAND[0] <= alt_med <= ALT_BAND[1]
+                          and alt_min >= ALT_MIN_M)
                 print(f"[gen]    probe dr{dr_try}/p{k}: corner={tf_c['corner']} "
-                      f"offsets={tf_c['xy_offsets_m']} "
+                      f"offsets={tf_c['xy_offsets_m']} dz={dz:+.1f} "
+                      f"alt={alt_med:.1f}/{alt_min:.1f} "
                       f"fog={dr['fog_depth'] if dr else '-'} "
-                      f"tod={dr['time_of_day'] if dr else '-'} -> {score:.2f}")
-                candidates.append((score, pos_c, yaw_c, tf_c, dr))
-                if score >= PROBE_MIN:
+                      f"tod={dr['time_of_day'] if dr else '-'} -> {score:.2f}"
+                      f"{' ALT_BAD' if not alt_ok else ''}")
+                candidates.append((score if alt_ok else -1.0,
+                                   pos_c, yaw_c, tf_c, dr))
+                if score >= PROBE_MIN and alt_ok:
                     chosen = candidates[-1]
                     break
             if chosen is not None:
@@ -643,8 +701,7 @@ def generate_replay_sequence(seq_dir, world, csv_name, seed,
     max_ticks = int(duration * TICKS_PER_SEC)
     realized = []          # (t, x, y, z) from GT PoseSensor, for tracking metrics
     vel_samples = []       # (t, |v|) from VelocitySensor, for speed-profile RMSE
-    env = holoocean.make(scenario_cfg=scenario, show_viewport=False,
-                         ticks_per_sec=TICKS_PER_SEC, verbose=False)
+    env = make_env_with_retry(scenario)
     with env:
         if dr is not None:
             apply_dr_static(env, dr)
@@ -732,6 +789,9 @@ def replay_status(meta):
     if tr.get("rmse_xy_m", 99) > TRACK_RMSE_XY_MAX or \
        tr.get("rmse_z_m", 99) > TRACK_RMSE_Z_MAX:
         return "bad_track"
+    alt = meta.get("applied_transform", {}).get("alt_median_m")
+    if alt is None or not (ALT_BAND[0] <= alt <= ALT_BAND[1] + 1.5):
+        return "bad_altitude"
     return "ok"
 
 
