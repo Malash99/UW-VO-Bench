@@ -1,0 +1,238 @@
+%% DRAFT v1 — NOT SUBMISSION-READY. Every result number is a macro from numbers.tex (auto-generated
+%% from results/canonical/benchmark_rescored.csv). Do not type result numbers by hand.
+%% Build: pdflatex uwvo_jirs && bibtex uwvo_jirs && pdflatex uwvo_jirs && pdflatex uwvo_jirs
+\documentclass[sn-basic,pdflatex]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{manyfoot}% required by sn-jnl's \AtBeginDocument footnote hook (loaded by the official sample)
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\input{numbers}
+
+\newcommand{\pgt}{pseudo-ground-truth}
+\newcommand{\Pgt}{Pseudo-ground-truth}
+\newcommand{\ie}{i.e.}
+\newcommand{\eg}{e.g.}
+\newcommand{\draftnote}[1]{\textcolor{red}{[#1]}}
+
+\raggedbottom
+
+\begin{document}
+
+\title[Underwater Monocular VO/VIO Benchmark]{Benchmarking Monocular Visual and Visual--Inertial Odometry on a Depth-Keeping Underwater Vehicle: Image Enhancement, Scale Observability, and Depth-Sensor Anchoring}
+
+\author*[1]{\fnm{Ahmed} \sur{Malash}}\email{\draftnote{corresponding e-mail}}
+\author[1]{\fnm{Nancy} \sur{Emad}}
+\author[1]{\fnm{Mohamed} \sur{Gaber}}
+\affil[1]{\orgname{Ain Shams University}, \orgaddress{\city{Cairo}, \country{Egypt}}}
+
+\abstract{Monocular visual odometry (VO) and visual--inertial odometry (VIO) are attractive for small underwater vehicles because they need no acoustic positioning, but their behaviour under water is rarely measured with a common protocol. We benchmark five open-source systems---two learned monocular VO pipelines (DPVO, DROID-SLAM), one learned frame-to-frame VO (TartanVO), and two classical monocular-inertial systems (ORB-SLAM3, VINS-Fusion)---on two real sequences (\MotOneLen\,m and \MotTwoLen\,m) recorded by a BlueROV2-class vehicle in an indoor test basin, each run unmodified and with six image-enhancement front-ends (three classical, three learned), giving \nGridCells{} evaluation cells. Every cell is scored with the same protocol: Sim(3) and SE(3) absolute trajectory error reported side by side with the Umeyama scale factor, a pose-yield gate, and relative pose error at a fixed 1\,s horizon. The reference trajectory is the output of a refractive VIO system supplied with the dataset; we therefore treat it as \pgt{} and confine our claims to relative comparisons. Three observations are robust to that caveat. (i) Learned monocular VO reconstructs trajectory shape well but not metric scale: after SE(3)-only alignment its error grows by an order of magnitude, and the recovered scale departs from unity by up to \DPVORawScaleErrMax\,\% (DPVO) and \DROIDSLAMRawScaleErrMax\,\% (DROID-SLAM). (ii) Learned underwater image restoration (FUnIE-GAN, U-Shape Transformer, Semi-UIR) breaks the initialisation of both classical monocular-inertial systems in the majority of cells, whereas classical contrast enhancement does not; the interaction between enhancement and estimator architecture is stronger than the effect of either alone. (iii) The vehicle's motion---mean speed \MotOneSpeedMean--\MotTwoSpeedMean\,m/s, vertical path fraction below \MotOneVertFrac\,\%---places it in the regime where monocular-inertial scale is weakly observable, which we use to explain why the IMU does not reliably resolve scale here, and why post-hoc depth-sensor anchoring helps only estimators whose intrinsic scale error is large. All trajectories, Docker images and scoring scripts are released; every number in the paper is generated from a single canonical results file.}
+
+\keywords{underwater robotics, visual odometry, visual--inertial odometry, benchmark, image enhancement, scale observability}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Small remotely and autonomously operated underwater vehicles increasingly rely on cameras for local navigation, because acoustic positioning is expensive, bandwidth-limited and often unavailable in confined or cluttered spaces. A large body of visual odometry (VO), visual--inertial odometry (VIO) and SLAM software is available as open source and has been characterised extensively in air on datasets such as EuRoC \citep{burri2016euroc} and TartanAir \citep{wang2020tartanair}. The underwater case differs in three ways that are individually well known but rarely measured together: refraction through the camera housing changes the intrinsic calibration, attenuation and scattering reduce contrast and texture, and vehicles that hold depth move slowly and almost planarly, which weakens the observability of metric scale for monocular-inertial estimators \citep{martinelli2012,martinelli2014,huang2019vins}.
+
+This paper reports a controlled benchmark of five open-source monocular systems on a real underwater dataset recorded with a BlueROV2-class vehicle in an indoor basin \citep{ntnu_underwater_dataset,singh2024refractive}. The systems are TartanVO \citep{wang2021tartanvo}, DPVO \citep{teed2023dpvo}, DROID-SLAM \citep{teed2021droid}, ORB-SLAM3 in monocular-inertial mode \citep{campos2021orbslam3} and VINS-Fusion in monocular-inertial mode \citep{qin2018vinsmono,qin2019vinsfusion}. Each is run as published, without tuning, on the raw images and on six enhanced image streams: three classical contrast operations (CLAHE \citep{zuiderveld1994clahe}, global histogram equalisation with denoising, CLAHE with unsharp masking) and three learned underwater restoration networks (FUnIE-GAN \citep{islam2020funiegan}, U-Shape Transformer \citep{peng2023ushape}, Semi-UIR \citep{huang2023semiuir}).
+
+Our contributions are the following.
+\begin{enumerate}
+\item A reproducible evaluation protocol for underwater monocular VO/VIO that reports Sim(3) and SE(3) trajectory error together with the alignment scale, gates cells on pose yield and scale sanity before any number is reported, and computes relative pose error at a fixed time horizon so that systems with different pose rates are comparable. We show on our own data why each of these choices matters (Sect.~\ref{sec:protocol}).
+\item A \nGridCells-cell grid of results (five systems, seven image streams, two sequences) on a real depth-keeping underwater vehicle, including every failure, with a taxonomy of failure modes (Sect.~\ref{sec:results}).
+\item An observability analysis grounded in the measured motion statistics of the vehicle, which explains the systematic scale errors of the monocular-inertial systems and the conditions under which post-hoc anchoring to a pressure or range sensor helps (Sect.~\ref{sec:discussion}).
+\end{enumerate}
+
+We are explicit about what the study cannot establish. The reference trajectory is itself the output of a VIO system \citep{reaqrovio} supplied with the dataset; its accuracy has not been quantified against an external reference, so we describe it as \pgt{} throughout and avoid absolute-accuracy claims or rankings between systems whose errors differ by less than the plausible \pgt{} error. Every cell is a single run of a non-deterministic estimator. Both limitations are discussed in Sect.~\ref{sec:limitations}.
+
+\section{Related work}\label{sec:related}
+
+\paragraph{Underwater datasets.} AQUALOC \citep{ferrera2019aqualoc} provides monocular images, IMU and pressure data with a structure-from-motion reference in harbour and archaeological settings. The NTNU multi-camera underwater visual--inertial dataset \citep{ntnu_underwater_dataset,singh2024refractive} used here provides five cameras, two IMUs, a pressure sensor and a down-looking range finder on a BlueROV2-class vehicle, with underwater Kalibr calibrations \citep{furgale2013kalibr,rehder2016kalibr} and a reference trajectory from a refractive VIO \citep{reaqrovio}. SQUID \citep{berman2021squid} and FLSea \citep{randall2026flsea} target colour restoration and depth estimation respectively rather than odometry. None of these datasets provides an external metric reference for the trajectory in open water; the difficulty of obtaining underwater ground truth is a shared limitation of the field.
+
+\paragraph{Underwater VO/VIO.} \citet{joshi2019uwvio} compared open-source VIO packages on underwater sequences and reported frequent initialisation and tracking failures. SVIn2 \citep{joshi2019svin2} fuses sonar, vision, IMU and depth to overcome these. ReAqROVIO \citep{singh2024refractive,reaqrovio} models refraction explicitly in a filter-based VIO. Our study differs in scope: rather than proposing an estimator, it measures how unmodified, widely used systems behave, and how that behaviour interacts with image enhancement.
+
+\paragraph{Image enhancement for perception.} FUnIE-GAN \citep{islam2020funiegan}, U-Shape Transformer \citep{peng2023ushape} and Semi-UIR \citep{huang2023semiuir} are trained for perceptual quality on paired or pseudo-paired underwater imagery. Whether perceptual restoration helps geometric estimators is an open question; we measure it directly for five estimators.
+
+\paragraph{Scale observability.} \citet{martinelli2012,martinelli2014} derived closed-form conditions under which monocular-inertial scale, gravity and biases are observable; \citet{huang2019vins} reviews the degenerate motions. Our motion statistics (Sect.~\ref{sec:motion}) locate the benchmark vehicle relative to those conditions.
+
+\paragraph{Evaluation methodology.} We follow the trajectory-evaluation conventions of \citet{sturm2012tum} and \citet{zhang2018tutorial}, with Umeyama alignment \citep{umeyama1991}, and add gates and a fixed-horizon relative error for the reasons given in Sect.~\ref{sec:protocol}.
+
+\section{Dataset and sensors}\label{sec:data}
+
+\subsection{Sequences}
+We use the two \emph{MC-Lab} sequences of the NTNU underwater dataset \citep{ntnu_underwater_dataset}, recorded in the Marine Cybernetics Laboratory basin at NTNU with a BlueROV2-class vehicle carrying an Alphasense multi-camera/IMU unit. We use the front-left camera (cam0, 720$\times$540 monochrome, 20\,Hz), the Alphasense IMU (200\,Hz) for the inertial systems, the pressure sensor and the down-looking range finder for the anchoring experiments. Table~\ref{tab:motion} summarises the motion of the vehicle as measured from the \pgt{}: the two runs cover \MotOneLen\,m in \MotOneDur\,s and \MotTwoLen\,m in \MotTwoDur\,s respectively.
+
+\begin{table}[t]
+\caption{Motion statistics of the two sequences computed from the \pgt{} (20\,Hz). Speed is the displacement over a 1\,s window; the vertical fraction is the ratio of cumulative $|\Delta z|$ to cumulative horizontal path length; $p_{95}$ denotes the 95th percentile.}\label{tab:motion}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & MC-1 & MC-2 \\
+\midrule
+Duration [s] & \MotOneDur & \MotTwoDur \\
+Path length [m] & \MotOneLen & \MotTwoLen \\
+Speed, mean / median / $p_{95}$ [m/s] & \MotOneSpeedMean\,/\,\MotOneSpeedMed\,/\,\MotOneSpeedPNF & \MotTwoSpeedMean\,/\,\MotTwoSpeedMed\,/\,\MotTwoSpeedPNF \\
+Depth range [m] & \MotOneZRange & \MotTwoZRange \\
+Vertical path fraction [\%] & \MotOneVertFrac & \MotTwoVertFrac \\
+Yaw rate, median / $p_{95}$ [$^\circ$/s] & \MotOneYawRateMed\,/\,\MotOneYawRatePNF & \MotTwoYawRateMed\,/\,\MotTwoYawRatePNF \\
+$|$Acceleration$|$, $p_{95}$ [m/s$^2$] & \MotOneAccPNF & \MotTwoAccPNF \\
+\Pgt{} poses matched to images & \MotOneNposeGT & \MotTwoNposeGT \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Calibration}
+The camera is modelled as a pinhole with Kannala--Brandt equidistant distortion \citep{kannala2006}. The dataset provides Kalibr \citep{furgale2013kalibr} calibrations in air and under water. Refraction through the flat port increases the focal length from 346.93\,px (air) to 460.12\,px (water), a 33\,\% change, and raises the fourth distortion coefficient to 0.47; all experiments use the underwater calibration. For the learned VO systems, which expect pinhole images, frames are undistorted once with the equidistant model and the resulting pinhole matrix is passed to the estimator. ORB-SLAM3 and VINS-Fusion consume the fisheye model natively. The camera--IMU extrinsic and time offset are taken from the air calibration, which is unaffected by the medium.
+
+\subsection{Reference trajectory}\label{sec:pgt}
+The dataset ships a reference trajectory per sequence produced by ReAqROVIO \citep{reaqrovio,singh2024refractive}, a refractive visual--inertial estimator run on the same cameras and IMU. No external positioning (motion capture, acoustic, or survey markers) is available for these sequences, and the authors of the dataset do not report an error bound for the reference. We therefore use it as \emph{\pgt{}}. Two consequences follow. First, an estimator's error is measured relative to another estimator's drift, so absolute accuracy cannot be claimed and rankings between systems whose errors differ by a few decimetres are not meaningful. Second, the reference shares the IMU with the two inertial systems under test, so their errors may be correlated with the reference's. The \pgt{} is sampled at 50\,Hz; images are associated to the nearest reference sample within 50\,ms without interpolation. Roughly \CovTwoPct\,\% of the frames of MC-2 have a reference sample within tolerance (the remainder falls in an interval without reference poses); the same subset is therefore evaluated for every system, and all path lengths and durations in this paper refer to the evaluated subset.
+
+\section{Systems and image streams}\label{sec:systems}
+
+\subsection{Estimators}
+All systems are run with their published weights or default parameters, without tuning, on the full-rate 20\,Hz stream.
+\begin{itemize}
+\item \textbf{TartanVO} \citep{wang2021tartanvo}: a frame-to-frame learned VO (PWC-Net flow followed by a pose regressor) trained on TartanAir. Inputs are undistorted, centre-cropped to 640$\times$448, and the intrinsics layer is built from the undistorted pinhole matrix. The public inference code optionally rescales each predicted translation to a ground-truth motion norm; we disable this so that the estimator is scale-free like the others (Sect.~\ref{sec:protocol}).
+\item \textbf{DPVO} \citep{teed2023dpvo}: sparse patch-based learned VO with a recurrent update operator and bundle adjustment, run on the GPU with the released \texttt{dpvo.pth}.
+\item \textbf{DROID-SLAM} \citep{teed2021droid}: dense learned SLAM with a differentiable bundle-adjustment layer, run in monocular mode with the released \texttt{droid.pth}, images resized to 512$\times$384, synchronous back-end.
+\item \textbf{ORB-SLAM3} \citep{campos2021orbslam3}, monocular-inertial, v1.0, with the Kannala--Brandt camera model, run CPU-only inside a Docker image built from source (Ubuntu 22.04, OpenCV 4.5.4).
+\item \textbf{VINS-Fusion} \citep{qin2019vinsfusion} (the multi-sensor successor of VINS-Mono \citep{qin2018vinsmono}), monocular-inertial, run CPU-only inside a Docker image (ROS Noetic) from a rosbag replayed in real time.
+\end{itemize}
+The learned systems run on an NVIDIA RTX~5060\,Ti (16\,GB); the classical systems run on an Intel i5-14400F. Wall-clock ratios are reported per platform and are not compared across platforms.
+
+\subsection{Image streams}
+Each estimator sees seven image streams: the raw frames and six enhanced versions. Classical enhancement is applied on the fly after undistortion: CLAHE (clip limit 2.0, 8$\times$8 tiles); global histogram equalisation followed by a Gaussian blur; and CLAHE followed by unsharp masking ($\sigma=3$). Learned enhancement is applied offline at each network's training resolution (256$\times$256) and upsampled bicubically to the native resolution before undistortion: FUnIE-GAN \citep{islam2020funiegan}, U-Shape Transformer \citep{peng2023ushape} and Semi-UIR \citep{huang2023semiuir}, all with the authors' released checkpoints. For ORB-SLAM3 and VINS-Fusion the enhanced frames are re-written into the image folder or rosbag consumed by the system, so the estimator code is unchanged.
+
+\section{Evaluation protocol}\label{sec:protocol}
+
+Every cell of the grid is scored by one script from the stored trajectory, and every number in this paper is generated from the resulting file; there are no hand-typed results. The protocol has five elements, each motivated by a defect we found in the conventional pipeline when auditing our own earlier runs.
+
+\paragraph{Association and gating.} Estimated poses are associated to the \pgt{} by nearest timestamp within 50\,ms. Before any error is computed a cell must pass two gates: the \emph{pose yield} (emitted poses divided by input frames) must be at least 0.5, and the Sim(3) alignment scale must lie in $[0.1,10]$. Cells failing a gate are reported as \textsc{fail} with the reason, never as a number. Without the yield gate, a run of ORB-SLAM3 that tracked \ORBSLAMFUnIEGANOnePoses{} of roughly 7000 frames scores an absolute trajectory error of a few millimetres---the best value in the grid---because only those tracked poses are aligned. Without the scale gate, a run whose scale collapses to zero scores a Sim(3) error equal to the spread of the reference trajectory, which looks like an ordinary large error rather than a failure.
+
+\paragraph{Sim(3) and SE(3) error, reported together.} The absolute trajectory error (ATE) is the root-mean-square position error after Umeyama alignment \citep{umeyama1991}. We report it after Sim(3) alignment (rotation, translation and scale), which measures trajectory \emph{shape}, and after SE(3) alignment (scale fixed to one), which additionally penalises scale error, together with the Sim(3) scale factor $\hat{s}$ (reference over estimate). Reporting Sim(3) ATE alone, as is common for monocular systems, hides the quantity that matters most for navigation: a trajectory with $\hat{s}=2$ and a Sim(3) ATE of 0.4\,m is not a 0.4\,m trajectory.
+
+\paragraph{Relative pose error at a fixed horizon.} Relative pose error (RPE) \citep{sturm2012tum} is normally computed between consecutive poses. The five systems emit poses at rates that differ by a factor of four (per frame for the learned VO, per keyframe or optimiser step for ORB-SLAM3 and VINS-Fusion), so per-pose RPE is not comparable across them, and a globally shrunk trajectory obtains a small translational RPE for free. We compute RPE over a fixed 1\,s horizon on the Sim(3)-aligned trajectory: translation as the drift of the aligned estimate relative to the reference over 1\,s in the aligned world frame, and rotation as the angle of the relative-rotation error after removing the constant camera-to-body rotation (estimated as the chordal mean of $R_{\mathrm{ref},i}^{\top}R_{\mathrm{est},i}$; it is close to 120$^\circ$ for every cell, consistent with the mounting). We report the root-mean-square and the median, because the distribution is heavy-tailed.
+
+\paragraph{Yield and coverage as separate quantities.} Earlier ``tracking rate'' figures mixed two denominators. We report \emph{pose yield} (emitted poses over input frames, an estimator property) separately from \emph{reference coverage} (matched poses over emitted poses, a dataset property).
+
+\paragraph{Scale-free inputs.} TartanVO's public inference code accepts an optional per-frame motion norm and rescales its translation to it. Supplying the reference motion norm, as the example scripts do, injects the reference speed into the estimate at every frame. We run TartanVO without it; its results are therefore scale-free and comparable with the other systems, and its translational RPE is a genuine measurement rather than a direction-only error.
+
+\section{Results}\label{sec:results}
+
+\draftnote{DRAFT STATUS: cells for ORB-SLAM3, VINS-Fusion, the scale-free TartanVO re-run and the anchoring experiments render as ``--'' until the data drive is remounted and \texttt{rescore\_benchmark.py} is re-run. The DROID-SLAM and DPVO cells below are final.}
+
+\subsection{Gate outcomes}
+Table~\ref{tab:status} lists the gate outcome of every cell. Of the \nGridCells{} cells, \nGridOK{} pass, \nGridFail{} fail and \nGridPending{} are pending. Every failure occurs in a classical monocular-inertial system, and \nORBSLAMLearnFail{} of the ORB-SLAM3 failures and \nVINSFusionLearnFail{} of the VINS-Fusion failures occur with a learned restoration front-end (Sect.~\ref{sec:enh}).
+
+\begin{table}[t]
+\caption{Gate outcome per cell. \ok: passed both gates; \fy: pose yield $<0.5$; \fs: alignment scale outside $[0.1,10]$ (scale collapse); \fc: process crash. ``--'': pending.}\label{tab:status}
+\tiny\setlength{\tabcolsep}{1.6pt}
+\input{tables/t_status}
+\end{table}
+
+\subsection{Unmodified systems on raw images}\label{sec:raw}
+Table~\ref{tab:raw} reports the raw-image baselines and Fig.~\ref{fig:sim3se3} plots Sim(3) against SE(3) ATE for every passing cell in the grid. Two patterns are visible. The learned monocular VO systems produce good trajectory \emph{shape}: DROID-SLAM reaches a Sim(3) ATE of \DROIDSLAMRawOneSimATE\,m on MC-1 and \DROIDSLAMRawTwoSimATE\,m on MC-2, DPVO \DPVORawOneSimATE\,m and \DPVORawTwoSimATE\,m. Their scale, however, is not metric: $\hat{s}$ is \DROIDSLAMRawOneScale{} and \DROIDSLAMRawTwoScale{} for DROID-SLAM and \DPVORawOneScale{} and \DPVORawTwoScale{} for DPVO, so the SE(3) errors are \DROIDSLAMRawOneSeATE, \DROIDSLAMRawTwoSeATE, \DPVORawOneSeATE{} and \DPVORawTwoSeATE\,m respectively. This is expected---a monocular VO without an inertial or range sensor has no source of metric scale, and neither loop closure nor bundle adjustment supplies one---but it is invisible in a Sim(3)-only table.
+
+The monocular-inertial systems have the IMU as a scale source. VINS-Fusion recovers scale close to the reference ($\hat{s}$ = \VINSFusionRawOneScale{} on MC-1, \VINSFusionRawTwoScale{} on MC-2) and its Sim(3) and SE(3) errors are correspondingly close (\VINSFusionRawOneSimATE{} vs.\ \VINSFusionRawOneSeATE\,m; \VINSFusionRawTwoSimATE{} vs.\ \VINSFusionRawTwoSeATE\,m). ORB-SLAM3 recovers scale less reliably ($\hat{s}$ = \ORBSLAMRawOneScale{} and \ORBSLAMRawTwoScale) with Sim(3) errors of \ORBSLAMRawOneSimATE{} and \ORBSLAMRawTwoSimATE\,m. Because each cell is a single run and ORB-SLAM3's inertial initialisation is known to be sensitive to the motion in its initialisation window, we treat the difference between the two inertial systems as an observation to be confirmed by repeated runs rather than as an established property of the architectures (Sect.~\ref{sec:limitations}).
+
+\begin{table}[t]
+\caption{Unmodified systems on raw images. ATE after Sim(3) and SE(3) alignment, alignment scale $\hat{s}$ (reference/estimate), pose yield, RPE over a 1\,s horizon (RMS), and pose rate. ``--'': pending.}\label{tab:raw}
+\tiny\setlength{\tabcolsep}{2.2pt}
+\input{tables/t_raw}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/sim3_vs_se3}
+\caption{ATE after SE(3) alignment against ATE after Sim(3) alignment for every cell that passed the gates. Points on the dashed line have metric scale; the vertical distance above it is the cost of scale error. Learned monocular VO (DPVO, DROID-SLAM) sits far above the line; the inertial systems, when they initialise, sit near it.}\label{fig:sim3se3}
+\end{figure}
+
+\subsection{Effect of image enhancement}\label{sec:enh}
+Tables~\ref{tab:enh_droid}--\ref{tab:enh_vins} give the enhancement matrix per system and Fig.~\ref{fig:enhmatrix} shows the Sim(3) ATE of the whole grid.
+
+\paragraph{Learned monocular VO.} For DROID-SLAM and DPVO no enhancement causes a gate failure. On MC-1 the best DROID-SLAM stream is Semi-UIR (\DROIDSLAMSemiUIROneSimATE\,m against \DROIDSLAMRawOneSimATE\,m raw), while U-Shape degrades it to \DROIDSLAMUShapeOneSimATE\,m; on MC-2 all seven streams give a Sim(3) ATE within a few centimetres of each other (\DROIDSLAMRawTwoSimATE--\DROIDSLAMUShapeTwoSimATE\,m). For DPVO the effect of enhancement on shape is likewise small, but its effect on scale is large and erratic: $\hat{s}$ on MC-1 ranges from \DPVOHEDenoiseOneScale{} (HE+Denoise) to \DPVOCLAHESharpenOneScale{} (CLAHE+Sharpen), which moves the SE(3) error between \DPVOCLAHESharpenOneSeATE{} and \DPVOHEDenoiseOneSeATE\,m for trajectories of nearly identical shape. Enhancement therefore changes the arbitrary scale of a scale-free estimator without changing its geometry; this is a warning against reading Sim(3) improvements as navigation improvements.
+
+\paragraph{Classical monocular-inertial.} The picture is different for ORB-SLAM3 and VINS-Fusion. The three learned restoration networks cause \nORBSLAMLearnFail{} of 6 ORB-SLAM3 cells and \nVINSFusionLearnFail{} of 6 VINS-Fusion cells to fail a gate---by scale collapse, by loss of tracking within the first few hundred frames, or by a segmentation fault in the front-end---whereas the classical operators cause \nORBSLAMClassicFail{} and \nVINSFusionClassicFail{} failures respectively. Where the inertial systems do initialise on an enhanced stream, classical enhancement can help substantially: CLAHE+Sharpen reduces ORB-SLAM3's Sim(3) ATE on MC-1 from \ORBSLAMRawOneSimATE{} to \ORBSLAMCLAHESharpenOneSimATE\,m, and CLAHE reduces VINS-Fusion's from \VINSFusionRawOneSimATE{} to \VINSFusionCLAHEOneSimATE\,m on MC-1 and from \VINSFusionRawTwoSimATE{} to \VINSFusionCLAHETwoSimATE\,m on MC-2 while keeping $\hat{s}$ within a few percent of one. The failures are not marginal: the collapsed cells have $\hat{s}$ below $10^{-2}$, and the SE(3) error is of the order of $10^{5}$\,m, which is why they are reported as failures rather than as values.
+
+We do not measure the mechanism. A plausible hypothesis, consistent with the observation that the failures concentrate in the initialisation phase of the two feature-based inertial systems, is that the restoration networks smooth the high-frequency texture on which corner detection and the visual--inertial alignment depend; testing it would require feature-count and inlier statistics per stream, which we leave to future work.
+
+\begin{table}[t]
+\caption{DROID-SLAM: enhancement matrix. Bold: lowest Sim(3) ATE per sequence.}\label{tab:enh_droid}
+\footnotesize \input{tables/t_enh_droidslam}
+\end{table}
+\begin{table}[t]
+\caption{DPVO: enhancement matrix.}\label{tab:enh_dpvo}
+\footnotesize \input{tables/t_enh_dpvo}
+\end{table}
+\begin{table}[t]
+\caption{TartanVO (scale-free): enhancement matrix. ``--'': pending re-run.}\label{tab:enh_tartanvo}
+\footnotesize \input{tables/t_enh_tartanvo}
+\end{table}
+\begin{table}[t]
+\caption{ORB-SLAM3 monocular-inertial: enhancement matrix. \textsc{fail} cells did not pass the gates of Sect.~\ref{sec:protocol}.}\label{tab:enh_orb}
+\footnotesize \input{tables/t_enh_orbslammi}
+\end{table}
+\begin{table}[t]
+\caption{VINS-Fusion monocular-inertial: enhancement matrix.}\label{tab:enh_vins}
+\footnotesize \input{tables/t_enh_vinsfusionmi}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/enh_matrix}
+\caption{Sim(3) ATE [m] of every cell of the grid (left: MC-1, right: MC-2). Hatched cells failed a gate; ``n/a'' cells are pending.}\label{fig:enhmatrix}
+\end{figure}
+
+\subsection{Post-hoc depth-sensor anchoring}\label{sec:anchor}
+Because the vehicle carries a pressure sensor and a down-looking range finder, a natural remedy for monocular scale error is to replace the estimated vertical coordinate by the sensor's depth (after a linear calibration of the estimator's $z$ against the sensor over the sequence) and to rescale the horizontal coordinates by the fitted slope. Table~\ref{tab:anchor} reports this for DPVO, DROID-SLAM and TartanVO, with the pressure sensor and with the range finder, and with an additional gyroscope-integrated yaw correction. \draftnote{Pending re-score: the DPVO and DROID-SLAM anchoring cells degrade SE(3) ATE on both sequences in the original runs (exp\_122--125 and exp\_147--148); the TartanVO cell must be re-run on the scale-free trajectory before any improvement can be claimed. Text to be completed from the regenerated table.}
+
+\begin{table}[t]
+\caption{Post-hoc anchoring of monocular VO to the pressure sensor or range finder. SE(3) ATE and alignment scale before and after anchoring. ``--'': pending.}\label{tab:anchor}
+\footnotesize \input{tables/t_anchor}
+\end{table}
+
+\subsection{Runtime}
+DROID-SLAM and DPVO run near or above the 20\,Hz frame rate on the RTX~5060\,Ti (about \DROIDSLAMFpsOne{} and \DPVOFpsOne{} frames per second respectively on MC-1, DROID-SLAM using about \DROIDSLAMGpuGB\,GB of GPU memory and DPVO about \DPVOGpuGB\,GB). ORB-SLAM3 and VINS-Fusion run on the CPU inside Docker; VINS-Fusion required \VINSFusionWallOne\,s of wall-clock time for the \MotOneDur\,s MC-1 sequence, \ie{} \VINSFusionRTRatioOne{} times slower than real time on this CPU, and ORB-SLAM3 required \ORBSLAMWallOne\,s. These figures are indicative only: the two families run on different hardware and the classical systems were not tuned for throughput.
+
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Scale observability under depth-keeping motion}\label{sec:motion}
+Monocular-inertial estimators recover metric scale by matching the accelerometer's integrated displacement to the up-to-scale visual displacement. The closed-form analyses of \citet{martinelli2012,martinelli2014} and the review of \citet{huang2019vins} identify the motions for which this problem is degenerate: constant velocity (no specific-force signal beyond gravity) and motions that do not rotate the gravity vector in the camera frame. The measured motion of the benchmark vehicle (Table~\ref{tab:motion}) is close to that regime: the 95th-percentile acceleration is \MotOneAccPNF--\MotTwoAccPNF\,m/s$^2$, about one percent of gravity; the vertical path fraction is \MotOneVertFrac--\MotTwoVertFrac\,\%, so the motion is nearly planar; and rotation is dominated by yaw, which does not tilt gravity. Scale is thus weakly observable, and its estimate depends on the few transients (turns, depth changes) that happen to fall in an initialisation window. This is consistent with what we observe: VINS-Fusion, which refines scale continuously in a sliding-window optimisation, ends with $\hat{s}$ near one on both sequences, while ORB-SLAM3, whose inertial initialisation is a discrete event, ends with a scale that differs between the two sequences and, within a sequence, between map resets. We stress that this is an explanation consistent with single runs, not a result demonstrated by repetition.
+
+\subsection{When does external anchoring help?}
+The anchoring experiments (Sect.~\ref{sec:anchor}) indicate that replacing the vertical coordinate by a depth sensor helps only when the estimator's own scale error is large compared with the noise of the slope calibration: on a depth-keeping trajectory the vertical excursion is under one metre (Table~\ref{tab:motion}), so the fitted slope carries a relative uncertainty that is large compared with the scale error of an estimator that is already within tens of percent of metric. For such estimators the anchor injects more error than it removes. \draftnote{Quantify from the regenerated Table~\ref{tab:anchor}.}
+
+\subsection{Adaptive selection: a bounded opportunity}
+An oracle that picks, per 10\,s window, the best of the passing systems would reduce the error below the best single system, but the honest version of that bound---calibrating the selection and the Sim(3) scale on one sequence and deploying on the other---yields a mean improvement of about \OracleMeanGainPct\,\% over the best single system on these two sequences (best single transferred: \OracleOneToTwobestsingleate\,m and \OracleTwoToOnebestsingleate\,m; oracle: \OracleOneToTwoperwindoworacleate\,m and \OracleTwoToOneperwindoworacleate\,m). The commonly reported per-sequence-aligned oracle overstates this by aligning each candidate to the test trajectory. We note the bound because it argues against investing in a learned selector on this platform before a larger dataset is available.
+
+\subsection{Practical recommendation}
+Among the configurations that passed the gates, VINS-Fusion with CLAHE pre-processing is the only one that combined a Sim(3) ATE below 1\,m with a scale within a few percent of the reference on both sequences and no failure on either. On this vehicle and in this basin it is the configuration we would deploy. We do not generalise this to other vehicles, water conditions or cameras.
+
+\section{Limitations}\label{sec:limitations}
+\begin{itemize}
+\item \textbf{\Pgt{}.} The reference is the output of a refractive VIO \citep{reaqrovio} with no quantified error. All errors are relative to it; systems whose errors differ by a few decimetres cannot be ranked; a scale of one means agreement with the reference's scale; and the two inertial systems share sensors with the reference.
+\item \textbf{Single runs.} Each cell is one run. ORB-SLAM3, VINS-Fusion and DROID-SLAM are non-deterministic (multi-threading, RANSAC, real-time bag replay, scatter operations), and ORB-SLAM3's scale in particular depends on its initialisation window. Statements about architectures are hypotheses to be tested with repeated runs.
+\item \textbf{One environment.} Two sequences from one indoor basin with one vehicle and one camera; the enhancement--architecture interaction may differ in turbid or natural water.
+\item \textbf{Coverage.} About \CovTwoPct\,\% of MC-2 is evaluated because the reference has no poses for the remainder; the same subset is used for all systems.
+\item \textbf{Runtime.} The learned and classical families ran on different hardware; throughput figures are not comparable across families.
+\item \textbf{Mechanisms not measured.} We report that learned restoration breaks inertial initialisation; we do not measure why.
+\end{itemize}
+
+\section{Conclusion}\label{sec:conclusion}
+We benchmarked five unmodified open-source monocular VO/VIO systems with seven image streams on two real sequences from a depth-keeping underwater vehicle, with a protocol that reports Sim(3) and SE(3) error together with scale, gates on yield and scale sanity, and measures relative error at a fixed horizon. Learned monocular VO recovers trajectory shape but not scale; learned underwater image restoration breaks classical monocular-inertial initialisation while classical contrast enhancement does not; and the vehicle's slow, planar, yaw-dominated motion places it in the weakly observable regime for monocular-inertial scale, which explains both the inertial systems' scale behaviour and the limited value of post-hoc depth anchoring for estimators that are already near-metric. The immediate next steps are repeated runs of the inertial systems to bound run-to-run variance and a second dataset (AQUALOC) to test whether the enhancement--architecture interaction transfers.
+
+\backmatter
+
+\bmhead{Data and code availability}
+Trajectories, Docker images, the canonical results file and every script used to produce the tables and figures of this paper are available at \url{https://github.com/Malash99/UW-VO-Bench}. The dataset is available from \citet{ntnu_underwater_dataset}.
+
+\bmhead{Declarations}
+\draftnote{Funding, conflicts of interest, author contributions (CRediT) and AI-assistance disclosure to be completed by the authors. AI tools were used to assist with code, literature retrieval and drafting; all content was verified by the authors.}
+
+\bibliography{uwvo_jirs}
+
+\end{document}

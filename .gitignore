@@ -17,6 +17,9 @@ external/
 # Results (raw data gitignored; experiment log and paper_assets are tracked)
 results/*
 !results/experiment_log.json
+!results/canonical/
+results/canonical/*
+!results/canonical/benchmark_rescored.csv
 /figures/
 
 # IDE

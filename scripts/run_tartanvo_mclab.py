@@ -53,8 +53,14 @@ def load_underwater_intrinsics() -> dict:
 class MCLabTartanVODataset(Dataset):
     """Wraps MCLab NTNU data for TartanVO's expected format."""
 
-    def __init__(self, ntnu_seq: NTNUSequence, crop_size=(448, 640), undistort: bool = False):
+    def __init__(self, ntnu_seq: NTNUSequence, crop_size=(448, 640), undistort: bool = False,
+                 gt_scale: bool = True):
+        """gt_scale=True (legacy, exp_003b/006/007) feeds the GT per-frame translation norm to
+        TartanVO via the 'motion' key, which TartanVO.py uses to RESCALE its predicted translation.
+        That injects ground-truth speed into the prediction (see paper_assets/reports/
+        audit_2026-08-27.md). gt_scale=False = scale-free inference (exp_190+)."""
         self.seq = ntnu_seq
+        self.gt_scale = gt_scale
         self.crop_h, self.crop_w = crop_size
         self.N = len(ntnu_seq) - 1
         self.do_undistort = undistort
@@ -137,17 +143,16 @@ class MCLabTartanVODataset(Dataset):
         img2 = torch.from_numpy((img2.astype(np.float32) / 255.0).transpose(2, 0, 1))
         intrinsic = torch.from_numpy(intrinsic_layer.transpose(2, 0, 1).copy())
 
-        gt_scale = np.linalg.norm(self.gt_motions[idx])
-        return {
-            "img1": img1,
-            "img2": img2,
-            "intrinsic": intrinsic,
-            "motion": np.array([gt_scale, 0, 0, 0, 0, 0], dtype=np.float32),
-        }
+        sample = {"img1": img1, "img2": img2, "intrinsic": intrinsic}
+        if self.gt_scale:
+            gt_scale = np.linalg.norm(self.gt_motions[idx])
+            sample["motion"] = np.array([gt_scale, 0, 0, 0, 0, 0], dtype=np.float32)
+        return sample
 
 
 def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
-                       images_subdir: str = "images", results_subdir: str = None):
+                       images_subdir: str = "images", results_subdir: str = None,
+                       gt_scale: bool = True):
     """Run TartanVO on one MCLab sequence.
 
     images_subdir: <ntnu_data_root>/<seq>/<images_subdir>/ — used to point at enhanced
@@ -183,7 +188,8 @@ def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
     testvo = TartanVO("tartanvo_1914.pkl")
     os.chdir(original_cwd)
 
-    dataset = MCLabTartanVODataset(seq, undistort=undistort)
+    dataset = MCLabTartanVODataset(seq, undistort=undistort, gt_scale=gt_scale)
+    print(f"GT scale injection: {'ON (legacy)' if gt_scale else 'OFF (scale-free)'}")
     if max_frames and max_frames < len(dataset):
         print(f"Limiting to {max_frames} pairs (of {len(dataset)})")
 
@@ -239,6 +245,7 @@ def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
         "sequence": sequence,
         "undistort": undistort,
         "intrinsics_mode": intr_mode,
+        "gt_scale_injected": gt_scale,
         "num_frames": n,
         "tracking_rate": 100.0,
         "fps": round(fps, 1),
@@ -250,6 +257,11 @@ def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
         json.dump(metrics, f, indent=2)
 
     np.savetxt(f"{seq_results_dir}/pred_poses.txt", pose_list[:n])
+    try:
+        ts = np.asarray([seq.get_image_timestamp(i) for i in range(n)])
+        np.savetxt(f"{seq_results_dir}/timestamps.txt", ts, fmt="%.9f")
+    except Exception as e:  # pragma: no cover
+        print(f"WARN: could not save timestamps: {e}")
 
     s, R, t, _ = umeyama_alignment(pred_pos, gt_pos)
     aligned_poses = []
@@ -274,6 +286,9 @@ def main():
     parser.add_argument("--undistort", action="store_true", default=False,
                         help="Apply fisheye undistortion using underwater Kalibr intrinsics (exp_003b)")
     parser.add_argument("--max_frames", type=int, default=None)
+    parser.add_argument("--no-gt-scale", action="store_true", default=False,
+                        help="Scale-free inference: do NOT feed GT per-frame translation norm "
+                             "to TartanVO (removes GT speed leakage; exp_190+).")
     parser.add_argument("--images-subdir", default="images",
                         help="Subdir under <ntnu_data_root>/<seq>/ holding frames "
                              "(e.g. 'images_funiegan'). Default 'images'.")
@@ -293,7 +308,8 @@ def main():
         metrics = run_tartanvo_mclab(seq_name, undistort=args.undistort,
                                      max_frames=args.max_frames,
                                      images_subdir=args.images_subdir,
-                                     results_subdir=args.results_subdir)
+                                     results_subdir=args.results_subdir,
+                                     gt_scale=not args.no_gt_scale)
         all_metrics.append(metrics)
 
     if args.results_subdir is not None:

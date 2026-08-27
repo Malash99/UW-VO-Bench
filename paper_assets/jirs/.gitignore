@@ -1,0 +1,16 @@
+# LaTeX build artefacts and previews (the .tex, .bib, tables/, figures/, numbers.tex and the class files are tracked)
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.synctex.gz
+_preview/
+# Springer template extras not needed for the build
+sn-article.pdf
+user-manual.pdf
+image/
+*.eps
+fig-eps-converted-to.pdf
+README.md

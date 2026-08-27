@@ -66,8 +66,12 @@ class MCLabEnhancedDataset(Dataset):
     """MCLab dataset with enhancement applied after undistortion, before TartanVO."""
 
     def __init__(self, ntnu_seq: NTNUSequence, enhance_fn,
-                 crop_size=(448, 640)):
+                 crop_size=(448, 640), gt_scale: bool = True):
+        # gt_scale=True is the LEGACY behaviour (exp_006*): GT per-frame translation norm is
+        # passed as 'motion' and TartanVO.py rescales its translation to it -> GT speed leakage.
+        # gt_scale=False = scale-free inference (exp_19x). See audit_2026-08-27.md.
         self.seq = ntnu_seq
+        self.gt_scale = gt_scale
         self.enhance_fn = enhance_fn
         self.crop_h, self.crop_w = crop_size
         self.N = len(ntnu_seq) - 1
@@ -140,19 +144,22 @@ class MCLabEnhancedDataset(Dataset):
         img2 = torch.from_numpy((img2.astype(np.float32) / 255.0).transpose(2, 0, 1))
         intrinsic = torch.from_numpy(intrinsic_layer.transpose(2, 0, 1).copy())
 
-        gt_scale = np.linalg.norm(self.gt_motions[idx])
-        return {"img1": img1, "img2": img2, "intrinsic": intrinsic,
-                "motion": np.array([gt_scale, 0, 0, 0, 0, 0], dtype=np.float32)}
+        sample = {"img1": img1, "img2": img2, "intrinsic": intrinsic}
+        if self.gt_scale:
+            gt_scale = np.linalg.norm(self.gt_motions[idx])
+            sample["motion"] = np.array([gt_scale, 0, 0, 0, 0, 0], dtype=np.float32)
+        return sample
 
 
-def run_enhanced(sequence: str, enhance_method: str) -> dict:
+def run_enhanced(sequence: str, enhance_method: str, gt_scale: bool = True,
+                 results_prefix: str = "tartanvo_mclab") -> dict:
     from Datasets.transformation import ses2poses_quat
     from TartanVO import TartanVO
 
     exp_id    = EXP_IDS[enhance_method]
     enhance_fn = ENHANCERS[enhance_method]
     out_dir   = os.path.join(PROJECT_ROOT, "results",
-                              f"tartanvo_mclab_{enhance_method}", sequence)
+                              f"{results_prefix}_{enhance_method}", sequence)
     os.makedirs(out_dir, exist_ok=True)
 
     uw_intr = load_underwater_intrinsics()
@@ -167,7 +174,8 @@ def run_enhanced(sequence: str, enhance_method: str) -> dict:
     testvo = TartanVO("tartanvo_1914.pkl")
     os.chdir(original_cwd)
 
-    dataset = MCLabEnhancedDataset(seq, enhance_fn)
+    dataset = MCLabEnhancedDataset(seq, enhance_fn, gt_scale=gt_scale)
+    print(f"  GT scale injection: {'ON (legacy)' if gt_scale else 'OFF (scale-free)'}")
     loader  = DataLoader(dataset, batch_size=1, shuffle=False, num_workers=0)
 
     motion_list = []
@@ -201,6 +209,8 @@ def run_enhanced(sequence: str, enhance_method: str) -> dict:
     print(f"  RPE_t: {rpe['trans_rmse']:.4f}  RPE_r: {rpe['rot_rmse']:.3f} deg")
 
     np.savetxt(f"{out_dir}/pred_poses.txt", pose_list[:n])
+    np.savetxt(f"{out_dir}/timestamps.txt",
+               np.asarray([seq.get_image_timestamp(i) for i in range(n)]), fmt="%.9f")
 
     s, R, t_vec, _ = umeyama_alignment(pred_pos, gt_pos)
     aligned_poses = []
@@ -226,6 +236,7 @@ def run_enhanced(sequence: str, enhance_method: str) -> dict:
         "rpe_trans_rmse": round(rpe["trans_rmse"], 4),
         "rpe_rot_rmse":   round(rpe["rot_rmse"],   3),
         "tracking_rate":  100.0,
+        "gt_scale_injected": gt_scale,
     }
     with open(f"{out_dir}/metrics.json", "w") as f:
         json.dump(metrics, f, indent=2)
@@ -308,6 +319,10 @@ def main():
     parser.add_argument("--seq",     choices=["mclab_1", "mclab_2", "all"], default="all")
     parser.add_argument("--all_methods", action="store_true",
                         help="Run all 3 enhancement methods sequentially")
+    parser.add_argument("--no-gt-scale", action="store_true", default=False,
+                        help="Scale-free inference (no GT translation norm fed to TartanVO). "
+                             "Writes to results/tartanvo_sf_mclab_<method>/ and does NOT touch "
+                             "experiment_log.json (log manually under exp_19x).")
     args = parser.parse_args()
 
     if not args.enhance and not args.all_methods:
@@ -322,9 +337,11 @@ def main():
         print(f"{'#'*60}")
         results = []
         for seq in seqs:
-            results.append(run_enhanced(seq, method))
+            results.append(run_enhanced(seq, method, gt_scale=not args.no_gt_scale,
+                                        results_prefix="tartanvo_sf_mclab" if args.no_gt_scale
+                                        else "tartanvo_mclab"))
 
-        if len(results) == 2:
+        if len(results) == 2 and not args.no_gt_scale:
             update_experiment_log(method, results)
 
     print(f"\n{'='*60}")
