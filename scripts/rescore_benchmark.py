@@ -125,12 +125,23 @@ def _n_input_frames(seq):
 
 
 def _read_pred_B(d: Path):
-    p = d / "pred_poses.txt"
-    if p.exists():
-        arr = np.loadtxt(p, skiprows=1)
-        return arr if arr.ndim == 2 else arr[None, :]
+    """All EMITTED poses of a classical system, as "ts x y z qx qy qz qw" (seconds).
+
+    Preference order matters: the runners' pred_poses.txt holds only the pGT-MATCHED subset, so reading it
+    first would make gt_coverage == 1 and pose_yield == matched/input for those cells while other cells
+    (read from the raw dump) use emitted/input.  The raw dumps are therefore read first:
+      ORB-SLAM3  -> f_mclab.txt   (SaveTrajectoryEuRoC, per-frame, timestamps in ns)
+      VINS-Fusion-> vio.csv       (Estimator::printStatistics, ts(ns) x y z qw qx qy qz ...)
+    pred_poses.txt is the fallback only.
+    """
+    f = d / "f_mclab.txt"
+    if f.exists() and f.stat().st_size > 0:
+        a = np.loadtxt(f)
+        a = a if a.ndim == 2 else a[None, :]
+        a[:, 0] /= 1e9
+        return a
     vio = d / "vio.csv"
-    if vio.exists() and vio.stat().st_size > 0:      # VINS-Fusion raw dump: ts(ns) x y z qw qx qy qz ...
+    if vio.exists() and vio.stat().st_size > 0:
         rows = []
         for line in vio.read_text(errors="ignore").splitlines():
             parts = line.strip().rstrip(",").split(",")
@@ -144,12 +155,10 @@ def _read_pred_B(d: Path):
             a = np.array(rows)
             a[:, 0] /= 1e9
             return np.column_stack([a[:, 0], a[:, 1], a[:, 2], a[:, 3], a[:, 5], a[:, 6], a[:, 7], a[:, 4]])
-    f = d / "f_mclab.txt"                              # ORB-SLAM3 EuRoC-format frame trajectory (ns)
-    if f.exists() and f.stat().st_size > 0:
-        a = np.loadtxt(f)
-        a = a if a.ndim == 2 else a[None, :]
-        a[:, 0] /= 1e9
-        return a
+    p = d / "pred_poses.txt"          # fallback: pGT-matched subset only (coverage will read 1.0)
+    if p.exists():
+        arr = np.loadtxt(p, skiprows=1)
+        return arr if arr.ndim == 2 else arr[None, :]
     return None
 
 
