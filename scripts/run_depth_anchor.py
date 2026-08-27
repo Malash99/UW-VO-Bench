@@ -26,6 +26,7 @@ VO_RESULT_PATHS = {
     "tartanvo":   "results/tartanvo_mclab_undistorted/{seq}/pred_poses.txt",
     "dpvo":       "results/dpvo_mclab/{seq}/pred_poses.txt",
     "droid":      "results/droid_slam_mclab/{seq}/pred_poses.txt",
+    "tartanvo_sf": "results/tartanvo_sf_mclab_raw/{seq}/pred_poses.txt",   # scale-free re-run (exp_190)
 }
 
 # exp_id -> (vo_name, yaw_correct)
@@ -36,6 +37,7 @@ EXP_CONFIGS = {
     "exp_123": ("dpvo",     True),
     "exp_124": ("droid",    False),
     "exp_125": ("droid",    True),
+    "exp_197": ("tartanvo_sf", False),   # barometer-Z anchor on the scale-free TartanVO trajectory
 }
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]

@@ -61,7 +61,7 @@ def load():
     rows = list(csv.DictReader(open(CSV)))
     for r in rows:
         for k in ("ate_sim3_rmse", "ate_se3_rmse", "scale", "rpe_trans_1s", "rpe_rot_1s", "rpe_trans_1s_median",
-                  "rpe_rot_1s_median", "pose_yield", "gt_coverage", "pose_rate_hz", "eval_traj_len_m", "eval_duration_s",
+                  "rpe_rot_1s_median", "pose_yield", "time_yield", "gt_coverage", "pose_rate_hz", "eval_traj_len_m", "eval_duration_s",
                   "ate_sim3_rel_pct"):
             r[k] = _f(r.get(k))
     return rows
@@ -96,7 +96,7 @@ def table_raw(rows):
         for seq in SEQS:
             r = cell(rows, m, "raw", seq)
             L.append(f"{METHOD_TEX[m]} & {SEQ_TEX[seq]} & {fmt(r,'ate_sim3_rmse')} & {fmt(r,'ate_se3_rmse')} & "
-                     f"{fmt(r,'scale')} & {fmt(r,'pose_yield',2)} & {fmt(r,'rpe_trans_1s')} & {fmt(r,'rpe_rot_1s',2)} & "
+                     f"{fmt(r,'scale')} & {fmt(r,'time_yield',2)} & {fmt(r,'rpe_trans_1s')} & {fmt(r,'rpe_rot_1s',2)} & "
                      f"{fmt(r,'pose_rate_hz',1)} " + BS + BS)
     L += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(L)
@@ -180,7 +180,7 @@ def macros(rows):
             continue
         k = tag_of(r["method"]) + re.sub(r"[^A-Za-z]", "", r["enhancement"]).replace("raw", "Raw") + SEQ_TAG[r["seq"]]
         for field, suffix, nd in (("ate_sim3_rmse", "SimATE", 3), ("ate_se3_rmse", "SeATE", 3), ("scale", "Scale", 3),
-                                  ("rpe_trans_1s", "RpeT", 3), ("rpe_rot_1s", "RpeR", 2), ("pose_yield", "Yield", 2),
+                                  ("rpe_trans_1s", "RpeT", 3), ("rpe_rot_1s", "RpeR", 2), ("time_yield", "Yield", 2), ("pose_yield", "PoseYield", 2),
                                   ("pose_rate_hz", "Rate", 1), ("gt_coverage", "Cov", 2), ("ate_sim3_rel_pct", "RelATE", 1),
                                   ("rpe_trans_1s_median", "RpeTMed", 3), ("rpe_rot_1s_median", "RpeRMed", 2)):
             v = r[field]

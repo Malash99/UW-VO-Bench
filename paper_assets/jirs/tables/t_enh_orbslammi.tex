@@ -4,12 +4,12 @@
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
  & ATE$_{\mathrm{Sim}(3)}$ & ATE$_{\mathrm{SE}(3)}$ & $\hat{s}$ & ATE$_{\mathrm{Sim}(3)}$ & ATE$_{\mathrm{SE}(3)}$ & $\hat{s}$ \\
 \midrule
-raw & \pending{} & \pending{} & \pending{} & \pending{} & \pending{} & \pending{} \\
-CLAHE & \pending{} & \pending{} & \pending{} & \pending{} & \pending{} & \pending{} \\
-HE+Denoise & \pending{} & \pending{} & \pending{} & \pending{} & \pending{} & \pending{} \\
-CLAHE+Sharpen & \pending{} & \pending{} & \pending{} & \pending{} & \pending{} & \pending{} \\
-FUnIE-GAN & \pending{} & \pending{} & \pending{} & \fail{crash} & \fail{crash} & \fail{crash} \\
-U-Shape & \pending{} & \pending{} & \pending{} & \fail{crash} & \fail{crash} & \fail{crash} \\
-Semi-UIR & \pending{} & \pending{} & \pending{} & \pending{} & \pending{} & \pending{} \\
+raw & 2.235 & 3.069 & 1.511 & \textbf{0.273} & 0.674 & 1.122 \\
+CLAHE & \fail{scale} & \fail{scale} & \fail{scale} & 0.285 & 0.398 & 1.051 \\
+HE+Denoise & \fail{scale} & \fail{scale} & \fail{scale} & \fail{scale} & \fail{scale} & \fail{scale} \\
+CLAHE+Sharpen & \textbf{0.676} & 0.947 & 1.115 & 0.275 & 0.440 & 1.063 \\
+FUnIE-GAN & \fail{yield} & \fail{yield} & \fail{yield} & \fail{crash} & \fail{crash} & \fail{crash} \\
+U-Shape & \fail{yield} & \fail{yield} & \fail{yield} & \fail{crash} & \fail{crash} & \fail{crash} \\
+Semi-UIR & 0.833 & 1.013 & 1.097 & \fail{scale} & \fail{scale} & \fail{scale} \\
 \bottomrule
 \end{tabular}

@@ -43,7 +43,8 @@ LOG_PATH = RESULTS / "experiment_log.json"
 MAX_DT_ASSOC = 0.05      # s, nearest-neighbour association tolerance (same as all runners)
 RPE_DT = 1.0             # s
 RPE_DT_TOL = 0.10        # s
-YIELD_MIN = 0.50         # pose_yield gate
+YIELD_MIN = 0.50         # time_yield gate (fraction of sequence duration covered by poses, gaps <= GAP_MAX)
+GAP_MAX = 1.0            # s, a gap longer than this between emitted poses counts as uncovered time
 SCALE_RANGE = (0.1, 10.0)
 CAM_HZ = 20.0            # Alphasense cam0 nominal rate (used only when timestamps are absent)
 
@@ -122,6 +123,23 @@ def _n_input_frames(seq):
         n = sum(1 for line in open(p) if line.strip())
         return n, "timestamps.txt"
     return N_INPUT_FRAMES_FALLBACK[seq], "fallback-constant"
+
+
+def _seq_duration(seq):
+    """Image-stream duration [s] from <ntnu_data_root>/<seq>/timestamps.txt (first col), else n/20 Hz."""
+    p = ntnu_data_root() / seq / "timestamps.txt"
+    if p.exists():
+        ts = np.loadtxt(p, usecols=0)
+        return float(ts[-1] - ts[0])
+    return N_INPUT_FRAMES_FALLBACK[seq] / CAM_HZ
+
+
+def _time_yield(ts_emitted, seq_dur):
+    """Fraction of the sequence duration covered by emitted poses (gaps > GAP_MAX are uncovered)."""
+    if len(ts_emitted) < 2 or seq_dur <= 0:
+        return 0.0
+    d = np.diff(np.sort(ts_emitted))
+    return float(min(1.0, np.sum(d[d <= GAP_MAX]) / seq_dur))
 
 
 def _read_pred_B(d: Path):
@@ -210,13 +228,17 @@ def _rpe_dt(ts, pred_xyz_al, pred_R_al, gt_xyz, gt_R, dt=RPE_DT, tol=RPE_DT_TOL)
             float(np.median(t_err)), float(np.median(r_err)), off_deg)
 
 
-def _score(ts, pred, gt7, n_emitted, n_input, ts_source):
-    """pred: (N,7) tx..qw ; gt7: (N,7) matched pGT ; ts: (N,) seconds (or synthetic)."""
+def _score(ts, pred, gt7, n_emitted, n_input, ts_source, ts_emitted=None, seq_dur=None):
+    """pred: (N,7) tx..qw ; gt7: (N,7) matched pGT ; ts: (N,) seconds (or synthetic).
+    ts_emitted: timestamps of ALL emitted poses (for time coverage); defaults to ts."""
     pred_xyz, gt_xyz = pred[:, :3], gt7[:, :3]
     n = len(pred_xyz)
+    te = ts if ts_emitted is None else ts_emitted
+    sd = seq_dur if seq_dur else (te[-1] - te[0] if len(te) > 1 else 0.0)
     out = dict(n_matched=n, n_emitted=n_emitted, n_input_frames=n_input,
                gt_coverage=n / n_emitted if n_emitted else 0.0,
-               pose_yield=n_emitted / n_input if n_input else 0.0, ts_source=ts_source)
+               pose_yield=n_emitted / n_input if n_input else 0.0,
+               time_yield=_time_yield(np.asarray(te), sd), seq_duration_s=float(sd), ts_source=ts_source)
     if n < 10:
         out.update(status="FAIL_YIELD", note="fewer than 10 matched poses")
         return out
@@ -238,7 +260,7 @@ def _score(ts, pred, gt7, n_emitted, n_input, ts_source):
     out.update(rpe_trans_1s=rt, rpe_rot_1s=rr, rpe_pairs=npairs, rpe_trans_1s_median=rtm,
                rpe_rot_1s_median=rrm, cam_body_offset_deg=off)
     # gates
-    if out["pose_yield"] < YIELD_MIN:
+    if out["time_yield"] < YIELD_MIN:
         out["status"] = "FAIL_YIELD"
     elif not (SCALE_RANGE[0] <= s <= SCALE_RANGE[1]):
         out["status"] = "FAIL_SCALE"
@@ -285,7 +307,9 @@ def _score_cell(cell, seq, gt, log_entry):
             else:
                 ts, ts_source = np.arange(len(pred)) / CAM_HZ, f"index/{CAM_HZ:.0f}Hz"
             row["source_file"] = str(pf.relative_to(PROJECT_ROOT))
-            row.update(_score(ts, pred, gt7, n_emitted, n_input, ts_source))
+            row.update(_score(ts, pred, gt7, n_emitted, n_input, ts_source,
+                              ts_emitted=np.arange(n_emitted) / CAM_HZ if "index" in ts_source else img_ts,
+                              seq_dur=_seq_duration(seq)))
         elif cell["fmt"] in ("B", "T"):
             if cell["fmt"] == "B":
                 arr = _read_pred_B(d / seq)
@@ -304,7 +328,8 @@ def _score_cell(cell, seq, gt, log_entry):
                 return row
             j, ok = _associate(arr[:, 0], gt)
             pred = arr[ok, 1:8]; gt7 = gt[j[ok], 1:8]; ts = arr[ok, 0]
-            row.update(_score(ts, pred, gt7, len(arr), n_input, "pred timestamps"))
+            row.update(_score(ts, pred, gt7, len(arr), n_input, "pred timestamps",
+                              ts_emitted=arr[:, 0], seq_dur=_seq_duration(seq)))
         elif cell["fmt"] == "C":
             pf, tf = d / seq / "pred_poses.txt", d / seq / "timestamps.txt"
             if not pf.exists():
@@ -318,7 +343,8 @@ def _score_cell(cell, seq, gt, log_entry):
                 row["status"] = "NO_DATA"; row["note"] = "timestamps.txt missing"; return row
             n = min(len(ts), len(pred)); ts, pred = ts[:n], pred[:n]
             j, ok = _associate(ts, gt)
-            row.update(_score(ts[ok], pred[ok], gt[j[ok], 1:8], n, n_input, "timestamps.txt"))
+            row.update(_score(ts[ok], pred[ok], gt[j[ok], 1:8], n, n_input, "timestamps.txt",
+                              ts_emitted=ts, seq_dur=_seq_duration(seq)))
     except Exception as ex:  # keep going; record the failure
         row["status"] = "ERROR"; row["note"] = f"{type(ex).__name__}: {ex}"
     return row
@@ -359,13 +385,13 @@ def main():
             rows.append(r)
             st = r["status"]
             v = f"Sim3 {r.get('ate_sim3_rmse', float('nan')):.3f}  SE3 {r.get('ate_se3_rmse', float('nan')):.3f}  " \
-                f"s {r.get('scale', float('nan')):.3f}  yield {r.get('pose_yield', 0):.2f}" if st in ("OK", "FAIL_SCALE", "FAIL_YIELD") and "scale" in r else r["note"]
+                f"s {r.get('scale', float('nan')):.3f}  tyield {r.get('time_yield', 0):.2f} rate {r.get('pose_rate_hz', 0):.1f}" if st in ("OK", "FAIL_SCALE", "FAIL_YIELD") and "scale" in r else r["note"]
             print(f"{r['exp_id']:8s} {r['method'][:28]:28s} {r['enhancement']:14s} {seq}  {st:10s} {v}")
 
     OUT_DIR.mkdir(exist_ok=True)
     fields = ["exp_id", "method", "family", "enhancement", "seq", "platform", "status", "ate_sim3_rmse", "ate_se3_rmse",
               "scale", "ate_sim3_median", "ate_se3_median", "ate_sim3_rel_pct", "rpe_trans_1s", "rpe_rot_1s",
-              "rpe_pairs", "rpe_trans_1s_median", "rpe_rot_1s_median", "cam_body_offset_deg", "pose_yield", "gt_coverage", "n_input_frames", "n_emitted", "n_matched", "pose_rate_hz",
+              "rpe_pairs", "rpe_trans_1s_median", "rpe_rot_1s_median", "cam_body_offset_deg", "time_yield", "seq_duration_s", "pose_yield", "gt_coverage", "n_input_frames", "n_emitted", "n_matched", "pose_rate_hz",
               "eval_traj_len_m", "eval_duration_s", "ts_source", "n_input_src", "log_ate_sim3", "log_consistency",
               "source_file", "fmt", "note"]
     with open(OUT_DIR / "benchmark_rescored.csv", "w", newline="") as f:

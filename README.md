@@ -71,7 +71,8 @@ To prevent ID collisions when multiple Claude agents run experiments in parallel
 | **exp_120–exp_129** | **Stage 5 depth-anchored fusion** (barometer-Z + optional gyro yaw) | **done — exp_120–125** |
 | **exp_140–exp_149** | **Stage 6** — foundation-model depth anchor (Depth Anything V2 / Marigold) for monocular scale recovery | **planned** |
 | **exp_150–exp_169** | **Stage 7** — stereo cam1 + stereo-inertial (ORB-SLAM3 stereo, DROID stereo, VINS stereo) | **planned** |
-| exp_170+         | Future / Stage 4 (agentic adaptive selection) | pending |
+| exp_170–189      | Stage 9 sim→real distillation PoC | reserved (exp_173 done) |
+| exp_190–197      | Paper v1: TartanVO **scale-free** re-run (190 raw, 191 CLAHE, 192 HE+Denoise, 193 CLAHE+Sharpen, 194 FUnIE-GAN, 195 U-Shape, 196 Semi-UIR) + 197 barometer-Z anchor on 190. Replaces exp_003b/006/007/120 in paper tables (those had GT speed injected; see `paper_assets/reports/audit_2026-08-27.md`) | running 2026-08-27 |
 
 Rule: when starting a new model, claim the next free block of 10 IDs and update this table in the same commit. **Do not reuse or overwrite IDs already in `experiment_log.json`** — `generate_paper_assets.py` keys results by ID, so collisions silently corrupt paper tables.
 
