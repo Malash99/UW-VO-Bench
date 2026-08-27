@@ -105,6 +105,34 @@ def _apply_yaw_to_quat(quat_xyzw, dyaw):
     return Rotation.from_matrix(R_yaw @ R).as_quat()
 
 
+# Camera(OpenCV: x right, y down, z forward) -> NED (x forward, y right, z down) axis permutation.
+# TartanVO reports poses in the NED convention; DROID-SLAM / DPVO in the OpenCV camera convention.
+_P_NED_FROM_CV = np.array([[0.0, 0.0, 1.0],
+                           [1.0, 0.0, 0.0],
+                           [0.0, 1.0, 0.0]])
+
+
+def gravity_alignment(init: ImuInitResult, vo_frame: str = "cv") -> np.ndarray:
+    """Rotation R_up that maps the VO world frame (= camera frame at t=0) onto a gravity-aligned
+    frame with +z up, using ONLY the IMU gravity estimate (no reference trajectory involved).
+
+    vo_frame: "cv"  -> VO world axes = OpenCV camera axes at t=0 (DROID-SLAM, DPVO)
+              "ned" -> VO world axes = NED camera axes at t=0 (TartanVO)
+    """
+    g = np.asarray(init.g_world, dtype=float)          # gravity in the OpenCV cam0 frame
+    if vo_frame == "ned":
+        g = _P_NED_FROM_CV @ g
+    elif vo_frame != "cv":
+        raise ValueError(f"unknown vo_frame {vo_frame!r}")
+    g_hat = g / np.linalg.norm(g)
+    target = np.array([0.0, 0.0, -1.0])                 # gravity must point to -z (z up)
+    v = np.cross(g_hat, target); s = np.linalg.norm(v); c = float(g_hat @ target)
+    if s < 1e-9:
+        return np.eye(3) if c > 0 else np.diag([1.0, -1.0, -1.0])
+    vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + vx + vx @ vx * ((1 - c) / s ** 2)   # Rodrigues
+
+
 def fuse_depth_anchor(
     vo: VOTrajectory,
     barometer_path,
@@ -113,7 +141,20 @@ def fuse_depth_anchor(
     gt_z_at_vo: np.ndarray | None = None,
     yaw_correct: bool = False,
     yaw_window_frames: int = 200,
+    gravity_align: bool = False,
+    vo_frame: str = "cv",
 ) -> DepthAnchorResult:
+    """Replace the VO vertical coordinate by barometer depth.
+
+    LEGACY behaviour (gravity_align=False, gt_z_at_vo given): overwrites column z of the VO's OWN output
+    frame and fits the barometer gain against the reference z. For OpenCV-convention outputs (DROID,
+    DPVO) column z is the FORWARD axis, so this substituted depth into the wrong axis (audit 2026-08-27,
+    finding 15). Kept only for reproducing exp_120-125.
+
+    CORRECTED behaviour (gravity_align=True, gt_z_at_vo=None): the trajectory is first rotated into a
+    gravity-aligned frame (+z up) using the IMU gravity estimate, then z is replaced by
+    -(depth - depth_0) with the nominal rho*g barometer gain. No reference data is used.
+    """
     baro = load_barometer_csv(barometer_path)
     baro_depth = _interp_at(baro[:, 0], _baro_to_depth(baro[:, 1]), vo.timestamps)
 
@@ -121,16 +162,26 @@ def fuse_depth_anchor(
         valid = np.isfinite(baro_depth) & np.isfinite(gt_z_at_vo)
         slope = float(np.polyfit(baro_depth[valid], gt_z_at_vo[valid], 1)[0])
     else:
-        slope = -1.0
+        slope = -1.0                                     # z up, depth down: nominal gain, no fit
 
     z_rel = slope * (baro_depth - baro_depth[0])
 
+    pos = vo.poses[:, 0:3].copy()
+    quat = vo.poses[:, 3:7].copy()
+    if gravity_align:
+        if init is None:
+            raise ValueError("gravity_align=True requires the IMU init (gravity in the cam0 frame)")
+        R_up = gravity_alignment(init, vo_frame)
+        pos = pos @ R_up.T
+        quat = (Rotation.from_matrix(R_up) * Rotation.from_quat(quat)).as_quat()
+        pos -= pos[0]                                    # anchor at the first frame
+
     fused = np.zeros((len(vo.timestamps), 8))
     fused[:, 0] = vo.timestamps
-    fused[:, 1:4] = vo.poses[:, 0:3]
-    fused[:, 4:8] = vo.poses[:, 3:7]
+    fused[:, 1:4] = pos
+    fused[:, 4:8] = quat
     valid_z = np.isfinite(z_rel)
-    fused[valid_z, 3] = z_rel[valid_z]
+    fused[valid_z, 3] = pos[0, 2] + z_rel[valid_z]
 
     if yaw_correct:
         if imu is None or init is None:

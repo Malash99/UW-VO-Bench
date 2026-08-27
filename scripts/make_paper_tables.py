@@ -131,27 +131,18 @@ def table_enh(rows, method):
 
 
 def table_anchor(rows):
-    """T4: post-hoc Z-anchoring vs. its base VO."""
-    pairs = [("DPVO", "DPVO + barometer-Z anchor"), ("DPVO", "DPVO + rangefinder-Z anchor"),
-             ("DPVO", "DPVO + barometer-Z + gyro-yaw"),
-             ("DROID-SLAM", "DROID-SLAM + barometer-Z anchor"), ("DROID-SLAM", "DROID-SLAM + rangefinder-Z anchor"),
-             ("DROID-SLAM", "DROID-SLAM + barometer-Z + gyro-yaw"),
+    """T4: corrected (gravity-aligned, reference-free) barometer-Z anchoring vs. the base VO."""
+    pairs = [("DPVO", "DPVO + barometer-Z anchor"), ("DROID-SLAM", "DROID-SLAM + barometer-Z anchor"),
              ("TartanVO (scale-free)", "TartanVO (scale-free) + barometer-Z anchor")]
-    L = [r"\begin{tabular}{@{}llrrrr@{}}", r"\toprule",
-         r"Base VO & Variant & \multicolumn{2}{c}{ATE$_{\mathrm{SE}(3)}$ [m]} & \multicolumn{2}{c}{$\hat{s}$} " + BS + BS,
-         r"\cmidrule(lr){3-4}\cmidrule(lr){5-6}",
-         f" & & {SEQ_TEX['mclab_1']} & {SEQ_TEX['mclab_2']} & {SEQ_TEX['mclab_1']} & {SEQ_TEX['mclab_2']} " + BS + BS, r"\midrule"]
-    done = set()
+    L = [r"\begin{tabular}{@{}llrrrrrr@{}}", r"\toprule",
+         r"Base VO & Variant & \multicolumn{2}{c}{ATE$_{\mathrm{Sim}(3)}$ [m]} & \multicolumn{2}{c}{ATE$_{\mathrm{SE}(3)}$ [m]} & \multicolumn{2}{c}{$\hat{s}$} " + BS + BS,
+         r"\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}",
+         f" & & MC-1 & MC-2 & MC-1 & MC-2 & MC-1 & MC-2 " + BS + BS, r"\midrule"]
     for base, var in pairs:
-        if base not in done:
-            done.add(base)
-            rb = [cell(rows, base, "raw", s) for s in SEQS]
-            L.append(f"{METHOD_TEX[base]} & raw & {fmt(rb[0],'ate_se3_rmse')} & {fmt(rb[1],'ate_se3_rmse')} & "
-                     f"{fmt(rb[0],'scale')} & {fmt(rb[1],'scale')} " + BS + BS)
-        rv = [cell(rows, var, "raw", s) for s in SEQS]
-        label = var.replace(base + " + ", "+ ")
-        L.append(f" & {label} & {fmt(rv[0],'ate_se3_rmse')} & {fmt(rv[1],'ate_se3_rmse')} & "
-                 f"{fmt(rv[0],'scale')} & {fmt(rv[1],'scale')} " + BS + BS)
+        for label, m in (("raw", base), ("+ barometer-Z (gravity-aligned)", var)):
+            rr = [cell(rows, m, "raw", s) for s in SEQS]
+            L.append(f"{METHOD_TEX[base] if label == 'raw' else ''} & {label} & {fmt(rr[0],'ate_sim3_rmse')} & {fmt(rr[1],'ate_sim3_rmse')} & "
+                     f"{fmt(rr[0],'ate_se3_rmse')} & {fmt(rr[1],'ate_se3_rmse')} & {fmt(rr[0],'scale')} & {fmt(rr[1],'scale')} " + BS + BS)
     L += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(L)
 
@@ -210,6 +201,14 @@ def macros(rows):
         for grp, enhs in (("Learn", LEARN_ENH), ("Classic", CLASSIC_ENH)):
             cc = [cell(rows, m, e, s) for e in enhs for s in SEQS]
             out.append(nc("n" + tag_of(m) + grp + "Fail", sum(1 for r in cc if r and r["status"].startswith("FAIL"))))
+    for m, tag in (("DPVO + barometer-Z anchor", "DPVOAnchor"), ("DROID-SLAM + barometer-Z anchor", "DROIDSLAMAnchor"),
+                   ("TartanVO (scale-free) + barometer-Z anchor", "TartanVOAnchor")):
+        for seq in SEQS:
+            r = cell(rows, m, "raw", seq)
+            for field, suffix, nd in (("ate_sim3_rmse", "SimATE", 3), ("ate_se3_rmse", "SeATE", 3), ("scale", "Scale", 3)):
+                v = r[field] if r else None
+                out.append(nc(tag + SEQ_TAG[seq] + suffix, f"{v:.{nd}f}" if (r and r["status"] in PASS and v is not None) else "--"))
+    # pitch/roll (tilt) rate of the pGT, to support the "yaw-dominated" statement
     r = cell(rows, "DPVO", "raw", "mclab_2")
     if r and r["gt_coverage"]:
         out.append(nc("CovTwoPct", f"{100 * r['gt_coverage']:.0f}"))
@@ -229,13 +228,18 @@ def motion_macros():
         z = p[:, 2]
         yaw = np.unwrap(Rt.from_quat(g[:, 3:7]).as_euler("zyx")[:, 0])
         yawrate = np.degrees(np.abs(np.diff(yaw))) / dt
+        Rm = Rt.from_quat(g[:, 3:7]); bz = Rm.apply([0, 0, 1.0])            # body z in the pGT world frame
+        tilt = np.degrees(np.arccos(np.clip(np.abs(bz[:, 2]), -1, 1)))     # angle between body z and world z
+        tiltrate = np.abs(np.diff(tilt)) / dt
         horiz = np.linalg.norm(np.diff(p[:, :2], axis=0), axis=1).sum(); vert = np.abs(np.diff(z)).sum()
         a = np.gradient(np.convolve(v1, np.ones(20) / 20, "same"), dt)
         vals = {"Dur": (len(g) * dt, 0), "Len": (np.sum(np.linalg.norm(np.diff(p, axis=0), axis=1)), 1),
                 "SpeedMean": (v1.mean(), 2), "SpeedMed": (np.median(v1), 2), "SpeedPNF": (np.percentile(v1, 95), 2),
                 "ZRange": (z.max() - z.min(), 2), "VertFrac": (100 * vert / horiz, 1),
                 "YawRateMed": (np.median(yawrate), 1), "YawRatePNF": (np.percentile(yawrate, 95), 1),
-                "AccPNF": (np.percentile(np.abs(a), 95), 3), "NposeGT": (len(g), 0)}
+                "AccPNF": (np.percentile(np.abs(a), 95), 3), "NposeGT": (len(g), 0),
+                "TiltRateMed": (np.median(tiltrate), 1), "TiltRatePNF": (np.percentile(tiltrate, 95), 1),
+                "TiltRange": (np.percentile(tilt, 95) - np.percentile(tilt, 5), 1)}
         for k, (v, nd) in vals.items():
             out.append(nc("Mot" + SEQ_TAG[seq] + k, f"{v:.{nd}f}"))
     return out

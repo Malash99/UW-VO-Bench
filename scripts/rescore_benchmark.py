@@ -93,18 +93,24 @@ def _cells():
         cells.append(dict(exp=f"exp_{190+i:03d}", method="TartanVO (scale-free)", family="mono VO (learned)",
                           enh=e, fmt="C", dir=tsf_dirs[e], platform="GPU"))
     # Fusion / anchoring cells (post-hoc on stored VO)
-    for exp, base, name in [("exp_122", "DPVO", "DPVO + barometer-Z anchor"),
-                            ("exp_124", "DROID-SLAM", "DROID-SLAM + barometer-Z anchor"),
-                            ("exp_123", "DPVO", "DPVO + barometer-Z + gyro-yaw"),
-                            ("exp_125", "DROID-SLAM", "DROID-SLAM + barometer-Z + gyro-yaw")]:
+    # LEGACY (exp_122-125, 147-148): depth written into column z of the VO's own OpenCV frame = FORWARD axis
+    # (audit 2026-08-27 finding 15). Scored for the record, family "legacy-anchor", excluded from paper tables.
+    for exp, base, name in [("exp_122", "DPVO", "DPVO + barometer-Z anchor (legacy axis)"),
+                            ("exp_124", "DROID-SLAM", "DROID-SLAM + barometer-Z anchor (legacy axis)"),
+                            ("exp_123", "DPVO", "DPVO + barometer-Z + gyro-yaw (legacy axis)"),
+                            ("exp_125", "DROID-SLAM", "DROID-SLAM + barometer-Z + gyro-yaw (legacy axis)")]:
+        cells.append(dict(exp=exp, method=name, family="legacy-anchor", enh="raw", fmt="T",
+                          dir=f"depth_anchor/{exp}", platform="CPU", base=base))
+    for exp, base, name in [("exp_147", "DPVO", "DPVO + rangefinder-Z anchor (legacy axis)"),
+                            ("exp_148", "DROID-SLAM", "DROID-SLAM + rangefinder-Z anchor (legacy axis)")]:
+        cells.append(dict(exp=exp, method=name, family="legacy-anchor", enh="raw", fmt="T",
+                          dir=f"rangefinder_anchor/{exp}", platform="CPU", base=base))
+    # CORRECTED (exp_197-199): IMU-gravity-aligned frame, nominal rho*g gain, no reference data
+    for exp, base, name in [("exp_197", "TartanVO (scale-free)", "TartanVO (scale-free) + barometer-Z anchor"),
+                            ("exp_198", "DPVO", "DPVO + barometer-Z anchor"),
+                            ("exp_199", "DROID-SLAM", "DROID-SLAM + barometer-Z anchor")]:
         cells.append(dict(exp=exp, method=name, family="post-hoc fusion", enh="raw", fmt="T",
                           dir=f"depth_anchor/{exp}", platform="CPU", base=base))
-    for exp, base, name in [("exp_147", "DPVO", "DPVO + rangefinder-Z anchor"),
-                            ("exp_148", "DROID-SLAM", "DROID-SLAM + rangefinder-Z anchor")]:
-        cells.append(dict(exp=exp, method=name, family="post-hoc fusion", enh="raw", fmt="T",
-                          dir=f"rangefinder_anchor/{exp}", platform="CPU", base=base))
-    cells.append(dict(exp="exp_197", method="TartanVO (scale-free) + barometer-Z anchor", family="post-hoc fusion",
-                      enh="raw", fmt="T", dir="depth_anchor/exp_197", platform="CPU", base="TartanVO (scale-free)"))
     return cells
 
 

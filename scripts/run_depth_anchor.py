@@ -29,7 +29,8 @@ VO_RESULT_PATHS = {
     "tartanvo_sf": "results/tartanvo_sf_mclab_raw/{seq}/pred_poses.txt",   # scale-free re-run (exp_190)
 }
 
-# exp_id -> (vo_name, yaw_correct)
+# exp_id -> (vo_name, yaw_correct)            [LEGACY: z of the VO's own frame overwritten; gain fitted to pGT]
+# exp_id -> (vo_name, yaw_correct, "corrected", vo_frame)   [gravity-aligned via IMU, nominal gain, no pGT]
 EXP_CONFIGS = {
     "exp_120": ("tartanvo", False),
     "exp_121": ("tartanvo", True),
@@ -37,7 +38,9 @@ EXP_CONFIGS = {
     "exp_123": ("dpvo",     True),
     "exp_124": ("droid",    False),
     "exp_125": ("droid",    True),
-    "exp_197": ("tartanvo_sf", False),   # barometer-Z anchor on the scale-free TartanVO trajectory
+    "exp_197": ("tartanvo_sf", False, "corrected", "ned"),   # TartanVO scale-free, gravity-aligned, no pGT
+    "exp_198": ("dpvo",        False, "corrected", "cv"),
+    "exp_199": ("droid",       False, "corrected", "cv"),
 }
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -101,18 +104,24 @@ def plot_trajectory(seq, vo_name, yaw_corr, fused_tum, raw_pos, gt_pos, out_png,
     plt.close()
 
 
-def run_one(vo_name: str, seq: str, yaw_corr: bool, exp_id: str) -> dict:
+def run_one(vo_name: str, seq: str, yaw_corr: bool, exp_id: str, mode: str = "legacy", vo_frame: str = "cv") -> dict:
     vo_path = VO_RESULT_PATHS[vo_name].format(seq=seq)
     vo = load_vo_trajectory(vo_path, seq)
     imu = load_imu_csv(ntnu_seq_dir(seq) / "imu_alphasense.csv")
     init = init_from_imu(imu, window_s=2.0)
 
-    # GT Z for slope calibration (per exp_004a protocol)
-    gt_z = gt_z_at_timestamps(seq, vo.timestamps)
-
-    res = fuse_depth_anchor(vo, ntnu_seq_dir(seq) / "barometer.csv",
-                             imu=imu, init=init, gt_z_at_vo=gt_z,
-                             yaw_correct=yaw_corr, yaw_window_frames=200)
+    if mode == "corrected":
+        # gravity-aligned frame from the IMU, nominal barometer gain, NO reference data
+        res = fuse_depth_anchor(vo, ntnu_seq_dir(seq) / "barometer.csv",
+                                 imu=imu, init=init, gt_z_at_vo=None,
+                                 yaw_correct=yaw_corr, yaw_window_frames=200,
+                                 gravity_align=True, vo_frame=vo_frame)
+    else:
+        # LEGACY (exp_120-125): GT Z for slope calibration (per exp_004a protocol); wrong axis for cv-frame VO
+        gt_z = gt_z_at_timestamps(seq, vo.timestamps)
+        res = fuse_depth_anchor(vo, ntnu_seq_dir(seq) / "barometer.csv",
+                                 imu=imu, init=init, gt_z_at_vo=gt_z,
+                                 yaw_correct=yaw_corr, yaw_window_frames=200)
     fused = res.fused_tum
 
     gt = load_groundtruth_tum(seq)
@@ -136,7 +145,7 @@ def run_one(vo_name: str, seq: str, yaw_corr: bool, exp_id: str) -> dict:
                     ate_baseline["rmse"], ate_fused_sim3["rmse"])
 
     return {
-        "exp_id": exp_id, "seq": seq, "vo": vo_name, "yaw_correct": yaw_corr,
+        "exp_id": exp_id, "seq": seq, "vo": vo_name, "yaw_correct": yaw_corr, "mode": mode, "vo_frame": vo_frame,
         "baro_slope": res.baro_slope,
         "n_frames": int(len(pp)),
         "ate_baseline_sim3": float(ate_baseline["rmse"]),
@@ -162,14 +171,17 @@ def main():
 
     all_metrics = []
     for exp_id in exp_ids:
-        vo_name, yaw_corr = EXP_CONFIGS[exp_id]
+        cfg = EXP_CONFIGS[exp_id]
+        vo_name, yaw_corr = cfg[0], cfg[1]
+        mode = cfg[2] if len(cfg) > 2 else "legacy"
+        vo_frame = cfg[3] if len(cfg) > 3 else "cv"
         try:
             (Path(VO_RESULT_PATHS[vo_name].format(seq="mclab_1"))).exists()
         except Exception:
             pass
         for seq in seqs:
             try:
-                r = run_one(vo_name, seq, yaw_corr, exp_id)
+                r = run_one(vo_name, seq, yaw_corr, exp_id, mode=mode, vo_frame=vo_frame)
                 all_metrics.append(r)
                 print(f"[{exp_id}] {vo_name:9s} {seq}  yaw={yaw_corr}  "
                       f"baseline={r['ate_baseline_sim3']:.3f}m  "

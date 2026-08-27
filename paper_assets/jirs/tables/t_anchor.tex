@@ -1,18 +1,14 @@
-\begin{tabular}{@{}llrrrr@{}}
+\begin{tabular}{@{}llrrrrrr@{}}
 \toprule
-Base VO & Variant & \multicolumn{2}{c}{ATE$_{\mathrm{SE}(3)}$ [m]} & \multicolumn{2}{c}{$\hat{s}$} \\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}
- & & MC-1 & MC-2 & MC-1 & MC-2 \\
+Base VO & Variant & \multicolumn{2}{c}{ATE$_{\mathrm{Sim}(3)}$ [m]} & \multicolumn{2}{c}{ATE$_{\mathrm{SE}(3)}$ [m]} & \multicolumn{2}{c}{$\hat{s}$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+ & & MC-1 & MC-2 & MC-1 & MC-2 & MC-1 & MC-2 \\
 \midrule
-DPVO & raw & 8.977 & 7.254 & 0.424 & 0.447 \\
- & + barometer-Z anchor & 3.131 & 2.840 & 1.148 & 1.037 \\
- & + rangefinder-Z anchor & 3.131 & 2.841 & 1.148 & 1.037 \\
- & + barometer-Z + gyro-yaw & 3.899 & 3.040 & 1.054 & 1.010 \\
-DROID-SLAM & raw & 1.268 & 2.858 & 1.146 & 1.935 \\
- & + barometer-Z anchor & 5.173 & 4.930 & 3.138 & 4.557 \\
- & + rangefinder-Z anchor & 5.174 & 4.931 & 3.136 & 4.557 \\
- & + barometer-Z + gyro-yaw & 5.349 & 4.961 & 2.692 & 3.978 \\
-TartanVO & raw & 106.443 & 89.089 & 0.053$^\dagger$ & 0.059$^\dagger$ \\
- & + barometer-Z anchor & 93.514 & 87.195 & 0.065$^\dagger$ & 0.061$^\dagger$ \\
+DPVO & raw & 0.791 & 0.534 & 8.977 & 7.254 & 0.424 & 0.447 \\
+ & + barometer-Z (gravity-aligned) & 0.801 & 0.563 & 8.969 & 7.252 & 0.424 & 0.447 \\
+DROID-SLAM & raw & 0.954 & 0.425 & 1.268 & 2.858 & 1.146 & 1.935 \\
+ & + barometer-Z (gravity-aligned) & 0.924 & 0.459 & 1.259 & 2.862 & 1.150 & 1.935 \\
+TartanVO & raw & 2.949 & 1.799 & 106.443 & 89.089 & 0.053$^\dagger$ & 0.059$^\dagger$ \\
+ & + barometer-Z (gravity-aligned) & 1.947 & 1.436 & 90.498 & 85.994 & 0.065$^\dagger$ & 0.062$^\dagger$ \\
 \bottomrule
 \end{tabular}
