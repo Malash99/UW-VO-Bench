@@ -45,7 +45,9 @@ RPE_DT = 1.0             # s
 RPE_DT_TOL = 0.10        # s
 YIELD_MIN = 0.50         # time_yield gate (fraction of sequence duration covered by poses, gaps <= GAP_MAX)
 GAP_MAX = 1.0            # s, a gap longer than this between emitted poses counts as uncovered time
-SCALE_RANGE = (0.1, 10.0)
+SCALE_RANGE = (0.1, 10.0)   # outside -> SCALEOUT (reported, flagged) unless collapsed
+COLLAPSE_REL = 0.9          # Sim(3) ATE >= COLLAPSE_REL * pGT spatial spread  => trajectory ~ a point => FAIL_SCALE
+COLLAPSE_S = 0.01           # or |scale| below this
 CAM_HZ = 20.0            # Alphasense cam0 nominal rate (used only when timestamps are absent)
 
 # Input frame counts per sequence (extracted PNGs; from scripts/extract_ntnu_mclab.py output).
@@ -252,6 +254,9 @@ def _score(ts, pred, gt7, n_emitted, n_input, ts_source, ts_emitted=None, seq_du
                eval_duration_s=float(ts[-1] - ts[0]),
                pose_rate_hz=float((n - 1) / (ts[-1] - ts[0])) if ts[-1] > ts[0] else float("nan"))
     out["ate_sim3_rel_pct"] = 100 * out["ate_sim3_rmse"] / out["eval_traj_len_m"]
+    spread = float(np.sqrt(np.mean(np.sum((gt_xyz - gt_xyz.mean(0)) ** 2, axis=1))))   # RMS distance to centroid
+    out["gt_spread_m"] = spread
+    out["ate_sim3_over_spread"] = out["ate_sim3_rmse"] / spread if spread > 0 else float("nan")
     # RPE at fixed dt on Sim(3)-aligned prediction
     pred_R = Rotation.from_quat(pred[:, 3:7]).as_matrix()
     gt_R = Rotation.from_quat(gt7[:, 3:7]).as_matrix()
@@ -262,8 +267,10 @@ def _score(ts, pred, gt7, n_emitted, n_input, ts_source, ts_emitted=None, seq_du
     # gates
     if out["time_yield"] < YIELD_MIN:
         out["status"] = "FAIL_YIELD"
+    elif s < COLLAPSE_S or out["ate_sim3_over_spread"] >= COLLAPSE_REL:
+        out["status"] = "FAIL_SCALE"          # collapsed: alignment no better than a single point
     elif not (SCALE_RANGE[0] <= s <= SCALE_RANGE[1]):
-        out["status"] = "FAIL_SCALE"
+        out["status"] = "SCALEOUT"            # shape intact, scale grossly wrong: reported with a flag
     else:
         out["status"] = "OK"
     return out
@@ -385,14 +392,14 @@ def main():
             rows.append(r)
             st = r["status"]
             v = f"Sim3 {r.get('ate_sim3_rmse', float('nan')):.3f}  SE3 {r.get('ate_se3_rmse', float('nan')):.3f}  " \
-                f"s {r.get('scale', float('nan')):.3f}  tyield {r.get('time_yield', 0):.2f} rate {r.get('pose_rate_hz', 0):.1f}" if st in ("OK", "FAIL_SCALE", "FAIL_YIELD") and "scale" in r else r["note"]
+                f"s {r.get('scale', float('nan')):.3f}  tyield {r.get('time_yield', 0):.2f} rate {r.get('pose_rate_hz', 0):.1f}" if st in ("OK", "SCALEOUT", "FAIL_SCALE", "FAIL_YIELD") and "scale" in r else r["note"]
             print(f"{r['exp_id']:8s} {r['method'][:28]:28s} {r['enhancement']:14s} {seq}  {st:10s} {v}")
 
     OUT_DIR.mkdir(exist_ok=True)
     fields = ["exp_id", "method", "family", "enhancement", "seq", "platform", "status", "ate_sim3_rmse", "ate_se3_rmse",
               "scale", "ate_sim3_median", "ate_se3_median", "ate_sim3_rel_pct", "rpe_trans_1s", "rpe_rot_1s",
               "rpe_pairs", "rpe_trans_1s_median", "rpe_rot_1s_median", "cam_body_offset_deg", "time_yield", "seq_duration_s", "pose_yield", "gt_coverage", "n_input_frames", "n_emitted", "n_matched", "pose_rate_hz",
-              "eval_traj_len_m", "eval_duration_s", "ts_source", "n_input_src", "log_ate_sim3", "log_consistency",
+              "eval_traj_len_m", "eval_duration_s", "gt_spread_m", "ate_sim3_over_spread", "ts_source", "n_input_src", "log_ate_sim3", "log_consistency",
               "source_file", "fmt", "note"]
     with open(OUT_DIR / "benchmark_rescored.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
@@ -400,7 +407,7 @@ def main():
         for r in rows:
             w.writerow({k: (f"{v:.6g}" if isinstance(v, float) else v) for k, v in r.items()})
     json.dump(rows, open(OUT_DIR / "benchmark_rescored.json", "w"), indent=1, default=float)
-    n_ok = sum(r["status"] == "OK" for r in rows)
+    n_ok = sum(r["status"] in ("OK", "SCALEOUT") for r in rows)
     print(f"\nwrote {len(rows)} rows -> {OUT_DIR / 'benchmark_rescored.csv'}   OK={n_ok}  "
           f"{ {s: sum(r['status']==s for r in rows) for s in set(r['status'] for r in rows)} }")
 

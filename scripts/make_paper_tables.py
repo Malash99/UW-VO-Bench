@@ -74,15 +74,20 @@ def cell(rows, method, enh, seq):
     return None
 
 
+PASS = ("OK", "SCALEOUT")
+
+
 def fmt(r, key, nd=3, bold=False):
     if r is None:
         return BS + "pending{}"
-    if r["status"] != "OK":
+    if r["status"] not in PASS:
         return FAIL_TEX.get(r["status"], BS + "pending{}")
     v = r[key]
     if v is None:
         return "--"
     s = f"{v:.{nd}f}"
+    if r["status"] == "SCALEOUT" and key == "scale":
+        s += "$^" + BS + "dagger$"
     return BS + "textbf{" + s + "}" if bold else s
 
 
@@ -112,13 +117,13 @@ def table_enh(rows, method):
     best = {}
     for seq in SEQS:
         ok = [cell(rows, method, e, seq) for e in ENH_ORDER]
-        ok = [r for r in ok if r and r["status"] == "OK" and r["ate_sim3_rmse"] is not None]
+        ok = [r for r in ok if r and r["status"] in PASS and r["ate_sim3_rmse"] is not None]
         best[seq] = min((r["ate_sim3_rmse"] for r in ok), default=None)
     for e in ENH_ORDER:
         parts = [e]
         for seq in SEQS:
             r = cell(rows, method, e, seq)
-            b = r is not None and r["status"] == "OK" and r["ate_sim3_rmse"] == best[seq]
+            b = r is not None and r["status"] in PASS and r["ate_sim3_rmse"] == best[seq]
             parts += [fmt(r, "ate_sim3_rmse", bold=b), fmt(r, "ate_se3_rmse"), fmt(r, "scale")]
         L.append(" & ".join(parts) + " " + BS + BS)
     L += [r"\bottomrule", r"\end{tabular}"]
@@ -153,7 +158,7 @@ def table_anchor(rows):
 
 def table_status(rows):
     """Gate outcome for every cell of the 5x7x2 grid."""
-    sym = {"OK": BS + "ok", "FAIL_YIELD": BS + "fy", "FAIL_SCALE": BS + "fs", "FAIL_CRASH": BS + "fc"}
+    sym = {"OK": BS + "ok", "SCALEOUT": BS + "so", "FAIL_YIELD": BS + "fy", "FAIL_SCALE": BS + "fs", "FAIL_CRASH": BS + "fc"}
     L = [r"\begin{tabular}{@{}l" + "c" * (2 * len(ENH_ORDER)) + "@{}}", r"\toprule",
          "System & " + " & ".join(BS + "multicolumn{2}{c}{" + e + "}" for e in ENH_ORDER) + " " + BS + BS,
          " & " + " & ".join(f"{SEQ_TEX['mclab_1']} & {SEQ_TEX['mclab_2']}" for _ in ENH_ORDER) + " " + BS + BS, r"\midrule"]
@@ -174,7 +179,7 @@ def macros(rows):
            "% Do not edit by hand.",
            BS + "newcommand{" + BS + "fail}[1]{" + BS + "textsc{fail}" + BS + ",(#1)}",
            nc("pending", "--"), nc("ok", BS + "checkmark"), nc("fy", BS + "textsc{y}"),
-           nc("fs", BS + "textsc{s}"), nc("fc", BS + "textsc{c}")]
+           nc("fs", BS + "textsc{s}"), nc("fc", BS + "textsc{c}"), nc("so", BS + "checkmark$^" + BS + "dagger$")]
     for r in rows:
         if r["method"] not in METHOD_TEX:
             continue
@@ -184,21 +189,21 @@ def macros(rows):
                                   ("pose_rate_hz", "Rate", 1), ("gt_coverage", "Cov", 2), ("ate_sim3_rel_pct", "RelATE", 1),
                                   ("rpe_trans_1s_median", "RpeTMed", 3), ("rpe_rot_1s_median", "RpeRMed", 2)):
             v = r[field]
-            txt = f"{v:.{nd}f}" if (r["status"] in ("OK", "FAIL_SCALE", "FAIL_YIELD") and v is not None) else FAIL_TEX.get(r["status"], "--")
+            txt = f"{v:.{nd}f}" if (r["status"] in ("OK", "SCALEOUT", "FAIL_SCALE", "FAIL_YIELD") and v is not None) else FAIL_TEX.get(r["status"], "--")
             out.append(nc(k + suffix, txt))
         out.append(nc(k + "Status", r["status"]))
     grid = [r for r in rows if r["method"] in METHOD_TEX]
-    n_ok = sum(r["status"] == "OK" for r in grid)
+    n_ok = sum(r["status"] in PASS for r in grid)
     n_fail = sum(r["status"].startswith("FAIL") for r in grid)
     out += [nc("nGridCells", len(grid)), nc("nGridOK", n_ok), nc("nGridFail", n_fail),
             nc("nGridPending", len(grid) - n_ok - n_fail)]
     for m in METHOD_ORDER:
         rs = [cell(rows, m, "raw", s) for s in SEQS]
-        rs = [r for r in rs if r and r["status"] == "OK"]
+        rs = [r for r in rs if r and r["status"] in PASS]
         if rs:
             out.append(nc(tag_of(m) + "RawScaleErrMax", f"{max(abs(r['scale'] - 1) * 100 for r in rs):.0f}"))
         cells_ = [cell(rows, m, e, s) for e in ENH_ORDER for s in SEQS]
-        n_ok_m = sum(1 for r in cells_ if r and r["status"] == "OK")
+        n_ok_m = sum(1 for r in cells_ if r and r["status"] in PASS)
         n_fail_m = sum(1 for r in cells_ if r and r["status"].startswith("FAIL"))
         out += [nc("n" + tag_of(m) + "OK", n_ok_m), nc("n" + tag_of(m) + "Fail", n_fail_m),
                 nc("n" + tag_of(m) + "Pending", len(cells_) - n_ok_m - n_fail_m)]
@@ -298,12 +303,12 @@ def fig_sim3_vs_se3(rows):
     colors = {"TartanVO (scale-free)": "#6b6b6b", "DPVO": "#1f77b4", "DROID-SLAM": "#2ca02c",
               "ORB-SLAM3 mono-inertial": "#d62728", "VINS-Fusion mono-inertial": "#9467bd"}
     for r in rows:
-        if r["method"] not in METHOD_TEX or r["status"] != "OK":
+        if r["method"] not in METHOD_TEX or r["status"] not in PASS:
             continue
         ax.scatter(r["ate_sim3_rmse"], r["ate_se3_rmse"], marker=markers[r["seq"]], s=28,
                    color=colors[r["method"]], alpha=0.85, edgecolor="k", linewidth=0.4)
     ax.plot([0.1, 100], [0.1, 100], "k--", lw=0.8)
-    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(0.2, 10); ax.set_ylim(0.2, 100)
+    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(0.2, 10); ax.set_ylim(0.2, 300)
     ax.set_xlabel("ATE after Sim(3) alignment [m]"); ax.set_ylabel("ATE after SE(3) alignment [m]")
     h = [Line2D([], [], color=c, marker="o", ls="", label=METHOD_TEX[m]) for m, c in colors.items()]
     h += [Line2D([], [], color="k", marker="o", ls="", label="MC-1"), Line2D([], [], color="k", marker="s", ls="", label="MC-2"),
@@ -325,7 +330,7 @@ def fig_enh_matrix(rows):
         for i, m in enumerate(METHOD_ORDER):
             for j, e in enumerate(ENH_ORDER):
                 r = cell(rows, m, e, seq)
-                if r and r["status"] == "OK":
+                if r and r["status"] in PASS:
                     M[i, j] = r["ate_sim3_rmse"]
         im = ax.imshow(M, cmap="viridis_r", vmin=0.2, vmax=3.0, aspect="auto")
         for i in range(M.shape[0]):
@@ -333,7 +338,7 @@ def fig_enh_matrix(rows):
                 r = cell(rows, METHOD_ORDER[i], ENH_ORDER[j], seq)
                 if r is None or r["status"] in ("NO_DATA", "NO_GT", "ERROR"):
                     ax.text(j, i, "n/a", ha="center", va="center", fontsize=7, color="0.4")
-                elif r["status"] != "OK":
+                elif r["status"] not in PASS:
                     ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fill=True, color="0.9", hatch="///", ec="0.6"))
                     ax.text(j, i, "FAIL", ha="center", va="center", fontsize=7, color="k")
                 else:
