@@ -13,3 +13,4 @@ The working draft is always `paper_assets/jirs/uwvo_jirs.tex`; frozen copies are
 The MC-Lab bags contain **no motion-capture topic** (`/tf` and all topics listed in the audit). The only reference is
 `mclab_<n>_baseline.tum`, the output of ReAqROVIO (refractive VIO) run by the dataset authors. All errors in every
 version of this paper are therefore measured against a VIO estimate, not against mocap.
+| v1.1 | 2026-08-30 | `paper-v1.1` / `448acce` | Qualitative figures added (image-stream panel, Sim(3)-aligned trajectory overlays for raw and best cells, inertial failure asymmetry); pGT provenance statement backed by a bag-topic audit (no motion-capture topic exists); versioning system (paper_snapshot.py, CHANGELOG) | internal draft |
