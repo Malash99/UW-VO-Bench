@@ -58,14 +58,14 @@ SEQS = ["mclab_1", "mclab_2"]
 ENH = ["raw", "clahe", "he_denoise", "clahe_sharpen", "funiegan", "ushape", "semiuir"]
 ENH_LABEL = {"raw": "raw", "clahe": "CLAHE", "he_denoise": "HE+Denoise",
              "clahe_sharpen": "CLAHE+Sharpen", "funiegan": "FUnIE-GAN",
-             "ushape": "U-Shape", "semiuir": "Semi-UIR"}
+             "ushape": "U-Shape", "semiuir": "Semi-UIR", "resample": "Resample-only"}
 
 
 # ---------------------------------------------------------------------------------------------
 # Cell registry.  fmt:
 #   A = matched pred_poses.txt (tx..qw) + gt_poses_matched.txt, no timestamps (DROID/DPVO)
 #   B = pred_poses.txt "ts x y z qx qy qz qw" (all emitted poses), needs groundtruth.tum
-#   C = pred_poses.txt (tx..qw, index-aligned to matched GT) + timestamps.txt (TartanVO scale-free)
+#   C = pred_poses.txt (tx..qw, one row per fed frame) + timestamps.txt (TartanVO scale-free, all frames)
 #   T = TUM file "ts x y z qx qy qz qw" (fused trajectories), needs groundtruth.tum
 # ---------------------------------------------------------------------------------------------
 def _cells():
@@ -78,9 +78,11 @@ def _cells():
                              "orbslam3_mclab_clahesharpen", "orbslam3_mclab_funiegan",
                              "orbslam3_mclab_ushape", "orbslam3_mclab_semiuir"]))
     vins_dirs = {k: v.replace("orbslam3", "vinsfusion") for k, v in orb_dirs.items()}
-    tsf_dirs = dict(zip(ENH, ["tartanvo_sf_mclab_raw", "tartanvo_sf_mclab_clahe", "tartanvo_sf_mclab_he_denoise",
-                             "tartanvo_sf_mclab_clahe_sharpen", "tartanvo_sf_mclab_funiegan",
-                             "tartanvo_sf_mclab_ushape", "tartanvo_sf_mclab_semiuir"]))
+    # TartanVO scale-free, ALL frames fed (re-run 2026-09-02 after audit finding M3: the earlier
+    # tartanvo_sf_mclab_* runs iterated only the pGT-matched frames, so their yield was a runner artefact).
+    tsf_dirs = dict(zip(ENH, ["tartanvo_sfall_mclab_raw", "tartanvo_sfall_mclab_clahe", "tartanvo_sfall_mclab_he_denoise",
+                             "tartanvo_sfall_mclab_clahe_sharpen", "tartanvo_sfall_mclab_funiegan",
+                             "tartanvo_sfall_mclab_ushape", "tartanvo_sfall_mclab_semiuir"]))
     for i, e in enumerate(ENH):
         cells.append(dict(exp=f"exp_{10+i:03d}", method="DROID-SLAM", family="mono VO (learned)",
                           enh=e, fmt="A", dir=droid_dirs[e], platform="GPU"))
@@ -92,6 +94,12 @@ def _cells():
                           enh=e, fmt="B", dir=vins_dirs[e], platform="CPU-Docker"))
         cells.append(dict(exp=f"exp_{190+i:03d}", method="TartanVO (scale-free)", family="mono VO (learned)",
                           enh=e, fmt="C", dir=tsf_dirs[e], platform="GPU"))
+    # Resample-only CONTROL stream (raw -> 256x256 -> 720x540, no network): exp_047 ORB-SLAM3, exp_057 VINS-Fusion.
+    # Not part of the 70-cell grid (make_paper_tables filters on ENH_ORDER); reported in its own table.
+    cells.append(dict(exp="exp_047", method="ORB-SLAM3 mono-inertial", family="mono VIO (classical)", enh="resample",
+                      fmt="B", dir="orbslam3_mclab_resample", platform="CPU-Docker"))
+    cells.append(dict(exp="exp_057", method="VINS-Fusion mono-inertial", family="mono VIO (classical)", enh="resample",
+                      fmt="B", dir="vinsfusion_mclab_resample", platform="CPU-Docker"))
     # Fusion / anchoring cells (post-hoc on stored VO)
     # LEGACY (exp_122-125, 147-148): depth written into column z of the VO's own OpenCV frame = FORWARD axis
     # (audit 2026-08-27 finding 15). Scored for the record, family "legacy-anchor", excluded from paper tables.
@@ -105,11 +113,13 @@ def _cells():
                             ("exp_148", "DROID-SLAM", "DROID-SLAM + rangefinder-Z anchor (legacy axis)")]:
         cells.append(dict(exp=exp, method=name, family="legacy-anchor", enh="raw", fmt="T",
                           dir=f"rangefinder_anchor/{exp}", platform="CPU", base=base))
-    # CORRECTED (exp_197-199): IMU-gravity-aligned frame, nominal rho*g gain, no reference data
-    for exp, base, name in [("exp_197", "TartanVO (scale-free)", "TartanVO (scale-free) + barometer-Z anchor"),
-                            ("exp_198", "DPVO", "DPVO + barometer-Z anchor"),
-                            ("exp_199", "DROID-SLAM", "DROID-SLAM + barometer-Z anchor")]:
-        cells.append(dict(exp=exp, method=name, family="post-hoc fusion", enh="raw", fmt="T",
+    # exp_197-199 (gravity-aligned anchoring): INVALID -- audit 2026-09-01 finding C1. barometer.csv::pressure_pa is
+    # NOT in Pa of water column (~245 units/m, not rho*g = 10055 Pa/m), so the substituted "depth" spanned ~1.7 cm
+    # instead of ~0.7 m. Kept for traceability, excluded from all paper tables (family/note below).
+    for exp, base, name in [("exp_197", "TartanVO (scale-free)", "TartanVO (scale-free) + barometer-Z anchor (INVALID unit)"),
+                            ("exp_198", "DPVO", "DPVO + barometer-Z anchor (INVALID unit)"),
+                            ("exp_199", "DROID-SLAM", "DROID-SLAM + barometer-Z anchor (INVALID unit)")]:
+        cells.append(dict(exp=exp, method=name, family="legacy-anchor (invalid barometer unit)", enh="raw", fmt="T",
                           dir=f"depth_anchor/{exp}", platform="CPU", base=base))
     return cells
 
@@ -402,6 +412,14 @@ def main():
             print(f"{r['exp_id']:8s} {r['method'][:28]:28s} {r['enhancement']:14s} {seq}  {st:10s} {v}")
 
     OUT_DIR.mkdir(exist_ok=True)
+    if args.only and (OUT_DIR / "benchmark_rescored.json").exists():
+        # --only: MERGE into the existing canonical file instead of overwriting it (bug found 2026-09-27)
+        old = json.load(open(OUT_DIR / "benchmark_rescored.json"))
+        new_keys = {(r["exp_id"], r["seq"]) for r in rows}
+        order = [c["exp"] for c in _cells()]
+        merged = [r for r in old if (r["exp_id"], r["seq"]) not in new_keys] + rows
+        merged.sort(key=lambda r: (order.index(r["exp_id"]) if r["exp_id"] in order else 999, r["seq"]))
+        rows = merged
     fields = ["exp_id", "method", "family", "enhancement", "seq", "platform", "status", "ate_sim3_rmse", "ate_se3_rmse",
               "scale", "ate_sim3_median", "ate_se3_median", "ate_sim3_rel_pct", "rpe_trans_1s", "rpe_rot_1s",
               "rpe_pairs", "rpe_trans_1s_median", "rpe_rot_1s_median", "cam_body_offset_deg", "time_yield", "seq_duration_s", "pose_yield", "gt_coverage", "n_input_frames", "n_emitted", "n_matched", "pose_rate_hz",

@@ -18,9 +18,11 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
+import sys
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
 CSV = PROJECT_ROOT / "results" / "canonical" / "benchmark_rescored.csv"
 OUT = PROJECT_ROOT / "paper_assets" / "jirs"
 TABLES = OUT / "tables"
@@ -130,19 +132,15 @@ def table_enh(rows, method):
     return "\n".join(L)
 
 
-def table_anchor(rows):
-    """T4: corrected (gravity-aligned, reference-free) barometer-Z anchoring vs. the base VO."""
-    pairs = [("DPVO", "DPVO + barometer-Z anchor"), ("DROID-SLAM", "DROID-SLAM + barometer-Z anchor"),
-             ("TartanVO (scale-free)", "TartanVO (scale-free) + barometer-Z anchor")]
-    L = [r"\begin{tabular}{@{}llrrrrrr@{}}", r"\toprule",
-         r"Base VO & Variant & \multicolumn{2}{c}{ATE$_{\mathrm{Sim}(3)}$ [m]} & \multicolumn{2}{c}{ATE$_{\mathrm{SE}(3)}$ [m]} & \multicolumn{2}{c}{$\hat{s}$} " + BS + BS,
-         r"\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}",
-         f" & & MC-1 & MC-2 & MC-1 & MC-2 & MC-1 & MC-2 " + BS + BS, r"\midrule"]
-    for base, var in pairs:
-        for label, m in (("raw", base), ("+ barometer-Z (gravity-aligned)", var)):
-            rr = [cell(rows, m, "raw", s) for s in SEQS]
-            L.append(f"{METHOD_TEX[base] if label == 'raw' else ''} & {label} & {fmt(rr[0],'ate_sim3_rmse')} & {fmt(rr[1],'ate_sim3_rmse')} & "
-                     f"{fmt(rr[0],'ate_se3_rmse')} & {fmt(rr[1],'ate_se3_rmse')} & {fmt(rr[0],'scale')} & {fmt(rr[1],'scale')} " + BS + BS)
+def table_control(rows):
+    """Resample-only control (exp_047/057) next to the raw and learned-restoration cells of the two inertial systems."""
+    L = [r"\begin{tabular}{@{}llrrrr@{}}", r"\toprule",
+         r"System & Stream & Seq. & ATE$_{\mathrm{Sim}(3)}$ [m] & ATE$_{\mathrm{SE}(3)}$ [m] & $\hat{s}$ \\", r"\midrule"]
+    for m in ("ORB-SLAM3 mono-inertial", "VINS-Fusion mono-inertial"):
+        for e in ("raw", "Resample-only", "FUnIE-GAN", "U-Shape", "Semi-UIR"):
+            for seq in SEQS:
+                r = cell(rows, m, e, seq)
+                L.append(f"{METHOD_TEX[m]} & {e} & {SEQ_TEX[seq]} & {fmt(r,'ate_sim3_rmse')} & {fmt(r,'ate_se3_rmse')} & {fmt(r,'scale')} " + BS + BS)
     L += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(L)
 
@@ -183,7 +181,7 @@ def macros(rows):
             txt = f"{v:.{nd}f}" if (r["status"] in ("OK", "SCALEOUT", "FAIL_SCALE", "FAIL_YIELD") and v is not None) else FAIL_TEX.get(r["status"], "--")
             out.append(nc(k + suffix, txt))
         out.append(nc(k + "Status", r["status"]))
-    grid = [r for r in rows if r["method"] in METHOD_TEX]
+    grid = [r for r in rows if r["method"] in METHOD_TEX and r["enhancement"] in ENH_ORDER]
     n_ok = sum(r["status"] in PASS for r in grid)
     n_fail = sum(r["status"].startswith("FAIL") for r in grid)
     out += [nc("nGridCells", len(grid)), nc("nGridOK", n_ok), nc("nGridFail", n_fail),
@@ -201,13 +199,6 @@ def macros(rows):
         for grp, enhs in (("Learn", LEARN_ENH), ("Classic", CLASSIC_ENH)):
             cc = [cell(rows, m, e, s) for e in enhs for s in SEQS]
             out.append(nc("n" + tag_of(m) + grp + "Fail", sum(1 for r in cc if r and r["status"].startswith("FAIL"))))
-    for m, tag in (("DPVO + barometer-Z anchor", "DPVOAnchor"), ("DROID-SLAM + barometer-Z anchor", "DROIDSLAMAnchor"),
-                   ("TartanVO (scale-free) + barometer-Z anchor", "TartanVOAnchor")):
-        for seq in SEQS:
-            r = cell(rows, m, "raw", seq)
-            for field, suffix, nd in (("ate_sim3_rmse", "SimATE", 3), ("ate_se3_rmse", "SeATE", 3), ("scale", "Scale", 3)):
-                v = r[field] if r else None
-                out.append(nc(tag + SEQ_TAG[seq] + suffix, f"{v:.{nd}f}" if (r and r["status"] in PASS and v is not None) else "--"))
     # pitch/roll (tilt) rate of the pGT, to support the "yaw-dominated" statement
     r = cell(rows, "DPVO", "raw", "mclab_2")
     if r and r["gt_coverage"]:
@@ -216,32 +207,53 @@ def macros(rows):
 
 
 def motion_macros():
-    """Motion statistics of the pGT (DROID matched pGT files, 20 Hz)."""
+    """Motion statistics of the pGT on the 20 Hz image-matched samples (the same samples every cell is scored on).
+
+    Timestamps are recovered by re-associating <ntnu_data_root>/<seq>/timestamps.txt to groundtruth.tum
+    (nearest within 50 ms), so finite differences use the true dt and pairs straddling a reference gap
+    (dt > 0.1 s) are excluded. Acceleration (audit 2026-09-01, M1): VECTOR acceleration = d/dt of the
+    box-smoothed (1 s) velocity vector; includes the centripetal term; smoothing window stated in the caption.
+    """
     from scipy.spatial.transform import Rotation as Rt
-    out = ["% --- pGT motion statistics (results/droid_slam_mclab/<seq>/gt_poses_matched.txt, 20 Hz) ---"]
+    from src.utils.paths import ntnu_data_root
+    out = ["% --- pGT motion statistics (results/droid_slam_mclab/<seq>/gt_poses_matched.txt + re-associated timestamps, 20 Hz) ---"]
     for seq in SEQS:
         f = PROJECT_ROOT / "results" / "droid_slam_mclab" / seq / "gt_poses_matched.txt"
-        if not f.exists():
+        tsf = ntnu_data_root() / seq / "timestamps.txt"; gtf = ntnu_data_root() / seq / "groundtruth.tum"
+        if not (f.exists() and tsf.exists() and gtf.exists()):
             continue
-        g = np.loadtxt(f, skiprows=1); p = g[:, :3]; dt = 0.05
-        v1 = np.linalg.norm(p[20:] - p[:-20], axis=1)          # 1-s displacement = mean speed over 1 s
+        g = np.loadtxt(f, skiprows=1); p = g[:, :3]
+        img_ts = np.loadtxt(tsf, usecols=0); gt = np.loadtxt(gtf); gts = gt[:, 0]
+        idx = np.clip(np.searchsorted(gts, img_ts), 1, len(gts) - 1)
+        j = np.where(np.abs(gts[idx - 1] - img_ts) <= np.abs(gts[idx] - img_ts), idx - 1, idx)
+        ok = np.abs(gts[j] - img_ts) <= 0.05
+        t = gts[j[ok]]
+        assert len(t) == len(g), (seq, len(t), len(g))
+        dt = np.diff(t); good = (dt > 1e-3) & (dt <= 0.1)        # exclude duplicated samples and reference gaps
+        dts = np.where(good, dt, np.nan)
+        v = np.diff(p, axis=0) / dts[:, None]
         z = p[:, 2]
+        v1 = np.linalg.norm(p[20:] - p[:-20], axis=1) / (t[20:] - t[:-20])   # speed over a 1 s window
         yaw = np.unwrap(Rt.from_quat(g[:, 3:7]).as_euler("zyx")[:, 0])
-        yawrate = np.degrees(np.abs(np.diff(yaw))) / dt
+        yawrate = (np.degrees(np.abs(np.diff(yaw))) / dts)[good]
         Rm = Rt.from_quat(g[:, 3:7]); bz = Rm.apply([0, 0, 1.0])            # body z in the pGT world frame
         tilt = np.degrees(np.arccos(np.clip(np.abs(bz[:, 2]), -1, 1)))     # angle between body z and world z
-        tiltrate = np.abs(np.diff(tilt)) / dt
+        tiltrate = (np.abs(np.diff(tilt)) / dts)[good]
         horiz = np.linalg.norm(np.diff(p[:, :2], axis=0), axis=1).sum(); vert = np.abs(np.diff(z)).sum()
-        a = np.gradient(np.convolve(v1, np.ones(20) / 20, "same"), dt)
-        vals = {"Dur": (len(g) * dt, 0), "Len": (np.sum(np.linalg.norm(np.diff(p, axis=0), axis=1)), 1),
+        vg = v[good]; k = 20                                                # velocity, gap pairs removed, 1 s box
+        vs = np.array([np.convolve(vg[:, i], np.ones(k) / k, "same") for i in range(3)]).T
+        a = np.diff(vs, axis=0) / dt[good][1:, None]
+        acc = np.linalg.norm(a, axis=1)[k:-k]                              # drop the smoothing edges
+        vals = {"Dur": (t[-1] - t[0], 0), "Len": (np.sum(np.linalg.norm(np.diff(p, axis=0), axis=1)), 1),
                 "SpeedMean": (v1.mean(), 2), "SpeedMed": (np.median(v1), 2), "SpeedPNF": (np.percentile(v1, 95), 2),
                 "ZRange": (z.max() - z.min(), 2), "VertFrac": (100 * vert / horiz, 1),
                 "YawRateMed": (np.median(yawrate), 1), "YawRatePNF": (np.percentile(yawrate, 95), 1),
-                "AccPNF": (np.percentile(np.abs(a), 95), 3), "NposeGT": (len(g), 0),
+                "AccPNF": (np.percentile(acc, 95), 2), "AccMed": (np.median(acc), 2),
+                "AccPNFPctG": (100 * np.percentile(acc, 95) / 9.81, 0), "NposeGT": (len(g), 0),
                 "TiltRateMed": (np.median(tiltrate), 1), "TiltRatePNF": (np.percentile(tiltrate, 95), 1),
                 "TiltRange": (np.percentile(tilt, 95) - np.percentile(tilt, 5), 1)}
-        for k, (v, nd) in vals.items():
-            out.append(nc("Mot" + SEQ_TAG[seq] + k, f"{v:.{nd}f}"))
+        for k_, (v_, nd) in vals.items():
+            out.append(nc("Mot" + SEQ_TAG[seq] + k_, f"{v_:.{nd}f}"))
     return out
 
 
@@ -283,9 +295,6 @@ def runtime_macros():
     put("DPVOFpsOne", by.get("exp_020", {}).get("inference_fps_mclab1"), 0)
     put("VINSFusionWallOne", by.get("exp_050", {}).get("wallclock_s_mclab1"), 0)
     put("ORBSLAMWallOne", by.get("exp_040", {}).get("wallclock_s_mclab1"), 0)
-    w = by.get("exp_050", {}).get("wallclock_s_mclab1")
-    if isinstance(w, (int, float)):
-        out.append(nc("VINSFusionRTRatioOne", f"{w / 389.0:.1f}"))
     put("ORBSLAMFUnIEGANOnePoses", by.get("exp_044", {}).get("n_pred_poses_mclab_1"), 0)
     put("ORBSLAMUShapeOnePoses", by.get("exp_045", {}).get("n_pred_poses_mclab_1"), 0)
     hw = {e["id"]: e.get("hardware", "") for e in log}
@@ -362,8 +371,8 @@ def main():
     (TABLES / "t_raw.tex").write_text(table_raw(rows), encoding="utf-8")
     for m in METHOD_ORDER:
         (TABLES / f"t_enh_{re.sub(r'[^a-z]', '', METHOD_TEX[m].lower())}.tex").write_text(table_enh(rows, m), encoding="utf-8")
-    (TABLES / "t_anchor.tex").write_text(table_anchor(rows), encoding="utf-8")
     (TABLES / "t_status.tex").write_text(table_status(rows), encoding="utf-8")
+    (TABLES / "t_control.tex").write_text(table_control(rows), encoding="utf-8")
     (OUT / "numbers.tex").write_text("\n".join(macros(rows) + motion_macros() + oracle_macros() + runtime_macros()) + "\n", encoding="utf-8")
     fig_sim3_vs_se3(rows); fig_enh_matrix(rows)
     st = defaultdict(int)

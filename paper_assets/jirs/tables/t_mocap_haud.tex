@@ -1,0 +1,18 @@
+\begin{tabular}{@{}llrrrrrrrrrrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{Seq.~02} & \multicolumn{3}{c}{Seq.~04} & \multicolumn{3}{c}{Seq.~07} & \multicolumn{3}{c}{Seq.~09} \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-8} \cmidrule(lr){9-11} \cmidrule(lr){12-14}
+System & Stream & Sim(3) & SE(3) & $\hat{s}$ & Sim(3) & SE(3) & $\hat{s}$ & Sim(3) & SE(3) & $\hat{s}$ & Sim(3) & SE(3) & $\hat{s}$ \\
+\midrule
+TartanVO & raw & 0.541 & 76.525 & 0.008$^\dagger$ & 0.157 & 62.368 & 0.017$^\dagger$ & 0.235 & 32.236 & 0.008$^\dagger$ & 0.288 & 45.503 & 0.005$^\dagger$ \\
+TartanVO & CLAHE & 0.540 & 76.427 & 0.008$^\dagger$ & 0.159 & 62.437 & 0.017$^\dagger$ & 0.235 & 32.144 & 0.008$^\dagger$ & 0.288 & 45.534 & 0.005$^\dagger$ \\
+DPVO & raw & 0.070 & 0.279 & 1.505 & 0.208 & 0.957 & 0.537 & 0.041 & 0.043 & 0.971 & 0.027 & 0.118 & 1.471 \\
+DPVO & CLAHE & 0.065 & 0.185 & 0.823 & 0.213 & 0.823 & 0.577 & 0.042 & 0.046 & 0.946 & 0.027 & 0.125 & 1.514 \\
+DROID-SLAM & raw & 0.282 & 2.781 & 0.215 & 0.878 & 29.504 & 0.022$^\dagger$ & 0.039 & 0.988 & 0.256 & 0.043 & 0.691 & 0.341 \\
+DROID-SLAM & CLAHE & 0.310 & 2.939 & 0.203 & 0.883 & 32.921 & 0.020$^\dagger$ & 0.039 & 0.982 & 0.257 & 0.049 & 0.687 & 0.342 \\
+ORB-SLAM3 (MI) & raw & 0.052 & 0.052 & 0.999 & \multicolumn{3}{c}{\textsc{fail: yield}} & 0.015 & 0.020 & 1.037 & \multicolumn{3}{c}{\textsc{fail: yield}} \\
+ORB-SLAM3 (MI) & CLAHE & \multicolumn{3}{c}{\textsc{fail: crash}} & \multicolumn{3}{c}{\textsc{fail: yield}} & \multicolumn{3}{c}{\textsc{fail: yield}} & \multicolumn{3}{c}{\textsc{fail: yield}} \\
+VINS-Fusion (MI) & raw & 0.083 & 0.093 & 0.951 & \multicolumn{3}{c}{\textsc{fail: scale}} & 0.028 & 0.029 & 0.983 & 0.028 & 0.031 & 0.967 \\
+VINS-Fusion (MI) & CLAHE & 0.103 & 0.114 & 0.944 & \multicolumn{3}{c}{\textsc{fail: scale}} & 0.027 & 0.028 & 0.987 & 0.024 & 0.024 & 0.985 \\
+\bottomrule
+\end{tabular}

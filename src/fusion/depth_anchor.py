@@ -26,6 +26,11 @@ from src.fusion.imu_preintegration import _so3_exp
 
 WATER_RHO = 1025.0   # kg/m^3 (per exp_004a convention)
 GRAVITY   = 9.81     # m/s^2
+# AUDIT 2026-09-01 (finding C1): barometer.csv::pressure_pa (from /mavros/imu/static_pressure) is NOT in Pa of
+# water column on this dataset. Measured sensitivity ~245-250 units per metre of depth (vs rho*g = 10055 Pa/m),
+# i.e. the nominal conversion is wrong by ~40x. exp_197-199 used the nominal gain and are INVALID.
+# The physical unit of the field has not been identified; any future anchoring must pass an explicit,
+# independently determined gain (baro_units_per_m) -- there is no default.
 
 
 @dataclass
@@ -48,8 +53,15 @@ def _interp_at(ts_src, vals_src, ts_dst):
     return f(ts_dst)
 
 
-def _baro_to_depth(pressure_pa):
-    return pressure_pa / (WATER_RHO * GRAVITY)
+def _baro_to_depth(pressure_pa, units_per_m=None):
+    """Convert the stored barometer column to metres of depth.
+
+    units_per_m: sensitivity of the stored column in units per metre of depth. REQUIRED (see audit note
+    above); the nominal rho*g is not a valid default for this dataset.
+    """
+    if units_per_m is None:
+        raise ValueError("barometer column is not in Pa (audit 2026-09-01 C1); pass units_per_m explicitly")
+    return pressure_pa / units_per_m
 
 
 def _compute_imu_yaw(vo: VOTrajectory, imu: ImuStream, init: ImuInitResult) -> np.ndarray:
@@ -143,6 +155,7 @@ def fuse_depth_anchor(
     yaw_window_frames: int = 200,
     gravity_align: bool = False,
     vo_frame: str = "cv",
+    baro_units_per_m: float | None = None,
 ) -> DepthAnchorResult:
     """Replace the VO vertical coordinate by barometer depth.
 
@@ -156,7 +169,9 @@ def fuse_depth_anchor(
     -(depth - depth_0) with the nominal rho*g barometer gain. No reference data is used.
     """
     baro = load_barometer_csv(barometer_path)
-    baro_depth = _interp_at(baro[:, 0], _baro_to_depth(baro[:, 1]), vo.timestamps)
+    if gt_z_at_vo is not None and baro_units_per_m is None:
+        baro_units_per_m = 1.0        # legacy path: the gain is fitted against the reference below, unit absorbed
+    baro_depth = _interp_at(baro[:, 0], _baro_to_depth(baro[:, 1], baro_units_per_m), vo.timestamps)
 
     if gt_z_at_vo is not None:
         valid = np.isfinite(baro_depth) & np.isfinite(gt_z_at_vo)

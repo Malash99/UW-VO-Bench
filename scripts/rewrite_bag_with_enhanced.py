@@ -40,6 +40,7 @@ ENH_SUBDIRS = {
     "funiegan":      "images_funiegan",
     "ushape":        "images_ushape",
     "semiuir":       "images_semiuir",
+    "resample":      "images_resample",   # resample-only control (materialize_resample_control.py)
 }
 
 
@@ -60,8 +61,14 @@ def rewrite(seq: str, enh: str):
     from rosbags.rosbag1 import Writer
     import importlib
 
-    in_bag = BAG_ROOT / seq / f"{seq}.bag"
-    out_bag = BAG_ROOT / seq / f"{seq}_{enh}.bag"
+    if seq.startswith("haud_"):
+        in_bag = Path("E:/M A L A S H/Dataset/RawBagFiles/TestBag") / f"sequence_{seq[-2:]}.bag"
+        out_bag = ntnu_data_root() / seq / f"{seq}_{enh}.bag"
+        cam_topic = "/zed2/zed_node/left_raw/image_raw_color"
+    else:
+        in_bag = BAG_ROOT / seq / f"{seq}.bag"
+        out_bag = BAG_ROOT / seq / f"{seq}_{enh}.bag"
+        cam_topic = CAM_TOPIC
     if not in_bag.exists():
         print(f"FAIL: missing {in_bag}")
         return False
@@ -78,15 +85,18 @@ def rewrite(seq: str, enh: str):
     typestore = get_typestore(Stores.ROS1_NOETIC)
     with AnyReader([in_bag]) as reader, Writer(out_bag) as writer:
         conn_map = {}
+        seen = {}   # (topic, msgtype, digest) -> writer connection; HAUD bags carry duplicate /tf_static connections
         for c in reader.connections:
             msgdef_str = c.msgdef.data if hasattr(c.msgdef, "data") else str(c.msgdef)
-            new_conn = writer.add_connection(
-                c.topic, c.msgtype,
-                msgdef=msgdef_str, md5sum=c.digest,
-            )
-            conn_map[c.id] = new_conn
+            key = (c.topic, c.msgtype, c.digest)
+            if key not in seen:
+                seen[key] = writer.add_connection(
+                    c.topic, c.msgtype,
+                    msgdef=msgdef_str, md5sum=c.digest,
+                )
+            conn_map[c.id] = seen[key]
         # Pre-resolve the connection ID for cam0
-        cam0_conn_ids = {c.id for c in reader.connections if c.topic == CAM_TOPIC}
+        cam0_conn_ids = {c.id for c in reader.connections if c.topic == cam_topic}
 
         replaced = 0
         copied = 0
@@ -107,7 +117,7 @@ def rewrite(seq: str, enh: str):
                     # write the original bytes to keep timing intact
                     writer.write(new_conn, t, rawdata)
                     continue
-                img = cv2.imread(str(png_path), cv2.IMREAD_UNCHANGED)
+                img = cv2.imread(str(png_path), cv2.IMREAD_GRAYSCALE)   # enhanced streams are written as mono8
                 if img is None:
                     missing += 1
                     writer.write(new_conn, t, rawdata)
@@ -134,7 +144,7 @@ def rewrite(seq: str, enh: str):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--seq", choices=["mclab_1", "mclab_2"])
+    p.add_argument("--seq", help="mclab_1 | mclab_2 | haud_NN")
     p.add_argument("--all", action="store_true")
     p.add_argument("--enh", choices=list(ENH_SUBDIRS.keys()))
     p.add_argument("--enh-all", action="store_true")

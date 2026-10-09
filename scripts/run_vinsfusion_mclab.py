@@ -46,6 +46,25 @@ DOCKER_IMAGE   = "uwvo/vinsfusion:v1.0"
 SETTINGS_HOST  = ROOT / "configs" / "vinsfusion"
 RESULTS_ROOT   = ROOT / "results"
 BAG_ROOT       = Path("E:/NTNTU DATASET/subset-mclab")
+HAUD_BAG_ROOT  = Path("E:/M A L A S H/Dataset/RawBagFiles/TestBag")      # HAUD raw bags (sequence_NN.bag)
+TOPICS = {"mclab": ("/alphasense_driver_ros/cam0", "/alphasense_driver_ros/imu", "MCLab_mono_inertial.yaml"),
+          "haud":  ("/zed2/zed_node/left_raw/image_raw_color", "/zed2/zed_node/imu/data", "HAUD_mono_inertial.yaml")}
+
+
+def dataset_of(seq: str) -> str:
+    return "haud" if seq.startswith("haud_") else "mclab"
+
+
+def bag_for(seq: str, enh_label: str):
+    """(bag_path, bag_name) for a sequence/stream. Enhanced HAUD bags live under <ntnu_data_root>/<seq>/."""
+    if dataset_of(seq) == "haud":
+        if enh_label == "raw":
+            p = HAUD_BAG_ROOT / f"sequence_{seq[-2:]}.bag"
+        else:
+            p = Path("E:/NTNTU DATASET") / seq / f"{seq}_{enh_label}.bag"
+        return p, p.name
+    name = f"{seq}.bag" if enh_label == "raw" else f"{seq}_{enh_label}.bag"
+    return BAG_ROOT / seq / name, name
 
 
 def load_groundtruth(seq_dir: Path):
@@ -107,26 +126,52 @@ def match_to_gt(pred_ts, gt_ts, gt_poses, max_dt=0.05):
     return np.array(matched), np.array(valid, dtype=bool)
 
 
+CONFIG_OVERRIDE = None   # set by --config: name of a yaml in configs/vinsfusion to use instead of the dataset default
+
+
+def play_start_offset(bag_path: Path, cam_topic: str, imu_topic: str) -> float:
+    """Seconds to skip at the start of the bag so that no image precedes the first IMU message (HAUD seq 04: the IMU
+    stream starts 1.2 s after the camera; VINS-Fusion cannot bootstrap on such frames). 0.0 when the IMU starts first.
+    Uses the bag index only (first message per topic), so it is cheap even on multi-GB bags."""
+    from rosbags.highlevel import AnyReader
+    with AnyReader([bag_path]) as reader:
+        hdr, recv = {}, {}
+        for topic in (cam_topic, imu_topic):
+            conns = [c for c in reader.connections if c.topic == topic]
+            for conn, t, raw in reader.messages(connections=conns):
+                m = reader.deserialize(raw, conn.msgtype)
+                hdr[topic] = m.header.stamp.sec + m.header.stamp.nanosec * 1e-9   # VINS-Fusion orders by header stamp
+                recv[topic] = t; break
+        if cam_topic not in hdr or imu_topic not in hdr or hdr[imu_topic] <= hdr[cam_topic]:
+            return 0.0
+        # skip (in bag/receive time) up to the first camera message, plus the header-stamp lead of the camera over the IMU
+        return (recv[cam_topic] - reader.start_time) / 1e9 + (hdr[imu_topic] - hdr[cam_topic]) + 0.05
+
+
 def run_vinsfusion(seq: str, images_subdir: str = "images"):
     enh_label = "raw" if images_subdir == "images" else images_subdir.removeprefix("images_")
     print(f"\n{'='*60}\nVINS-Fusion mono-inertial: {seq}  (enh={enh_label})\n{'='*60}")
     sys.stdout.flush()
 
-    seq_run_label = f"vinsfusion_mclab_{enh_label}"
+    seq_run_label = f"vinsfusion_{dataset_of(seq)}_{enh_label}"
+    cam_topic, imu_topic, cfg_name = TOPICS[dataset_of(seq)]
+    if CONFIG_OVERRIDE:
+        cfg_name = CONFIG_OVERRIDE
     run_out = RESULTS_ROOT / seq_run_label / seq
     run_out.mkdir(parents=True, exist_ok=True)
 
     # Bag selection: raw → mclab_X.bag, enhancement → mclab_X_<enh>.bag (rewritten)
-    if enh_label == "raw":
-        bag_name = f"{seq}.bag"
-    else:
-        bag_name = f"{seq}_{enh_label}.bag"
-    bag_path = BAG_ROOT / seq / bag_name
+    bag_path, bag_name = bag_for(seq, enh_label)
     if not bag_path.exists():
         print(f"FAIL: missing bag {bag_path}")
         print(f"      For enhancement runs, first run: "
               f"python scripts/rewrite_bag_with_enhanced.py --seq {seq} --enh {enh_label}")
         return None
+
+    start_off = play_start_offset(bag_path, cam_topic, imu_topic)
+    play_opts = f"-s {start_off:.2f} " if start_off > 0 else ""
+    if start_off > 0:
+        print(f"  IMU stream starts after the camera: skipping the first {start_off:.2f} s of the bag (rosbag play -s)")
 
     cmd = [
         "docker", "run", "--rm",
@@ -139,11 +184,11 @@ def run_vinsfusion(seq: str, images_subdir: str = "images"):
         "source /opt/ros/noetic/setup.bash && "
         "source /root/catkin_ws/devel/setup.bash && "
         "roscore -p 11311 >/dev/null 2>&1 & sleep 2 && "
-        f"rosrun vins vins_node /cfg/MCLab_mono_inertial.yaml > /out/vins.log 2>&1 & "
+        f"rosrun vins vins_node /cfg/{cfg_name} > /out/vins.log 2>&1 & "
         "sleep 5 && "
         "rostopic echo -p /vins_estimator/odometry > /out/odom.csv 2>/dev/null & "
-        f"sleep 1 && rosbag play -d 2 /data/{bag_name} --clock --topics "
-        "/alphasense_driver_ros/cam0 /alphasense_driver_ros/imu && "
+        f"sleep 1 && rosbag play -d 2 {play_opts}/data/{bag_name} --clock --topics "
+        f"{cam_topic} {imu_topic} && "
         "sleep 5 && pkill -f vins_node; pkill -f rostopic; pkill -f roscore; "
         "echo done"
     ]
@@ -235,11 +280,22 @@ def run_vinsfusion(seq: str, images_subdir: str = "images"):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--seq", choices=["mclab_1", "mclab_2"], default="mclab_1")
+    p.add_argument("--seq", default="mclab_1", help="mclab_1 | mclab_2 | haud_NN")
     p.add_argument("--all", action="store_true")
+    p.add_argument("--results-root", default=None,
+                   help="Override the results root (default <repo>/results). Used by scripts/run_repeats.py "
+                        "to store repeated runs under results/repeats/run_<k>/ without touching the canonical cells.")
+    p.add_argument("--config", default=None, help="yaml in configs/vinsfusion to use instead of the dataset default (diagnostics)")
     p.add_argument("--images-subdir", default="images",
                    help="images, images_clahe, images_semiuir, etc.")
     args = p.parse_args()
+    if args.config:
+        global CONFIG_OVERRIDE
+        CONFIG_OVERRIDE = args.config
+    if args.results_root:
+        global RESULTS_ROOT
+        RESULTS_ROOT = Path(args.results_root).resolve()
+        RESULTS_ROOT.mkdir(parents=True, exist_ok=True)
 
     if not (SETTINGS_HOST / "MCLab_mono_inertial.yaml").exists():
         sys.exit(f"missing settings: {SETTINGS_HOST}/MCLab_mono_inertial.yaml")

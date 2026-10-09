@@ -20,6 +20,10 @@ results/*
 !results/canonical/
 results/canonical/*
 !results/canonical/benchmark_rescored.csv
+!results/canonical/mocap_rescored.csv
+!results/canonical/mocap_diag_rescored.csv
+!results/canonical/repeats_rescored.csv
+!results/canonical/repeats_summary.csv
 /figures/
 
 # IDE

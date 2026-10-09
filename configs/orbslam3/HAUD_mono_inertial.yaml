@@ -1,0 +1,68 @@
+%YAML:1.0
+
+# ============================================================================
+# ORB-SLAM3 mono-inertial settings for HAUD (Song et al., IEEE Sensors 2021):
+# ZED2 left camera (672x376, 30 Hz) + ZED2 IMU (404 Hz), Vicon ground truth.
+#
+# Calibration sources (E:\M A L A S H\Dataset\CalibFiles\):
+#   camera_calib.yaml      cam0 pinhole + radtan (underwater: fx 357 px vs ~265 px in air)
+#   camera_imu_calib.yaml  T_imu_cam0  (cam0 -> IMU)  == ORB-SLAM3 IMU.T_b_c1 directly
+#   imu_calib.yaml         NOT used for the noise terms (see IMU.Noise* below): the distributed values make the
+#                          estimator fail to initialise; HAUD_mono_inertial_haudnoise.yaml keeps them for the record
+# ============================================================================
+
+File.version: "1.0"
+
+Camera.type: "PinHole"
+
+Camera1.fx: 356.9395
+Camera1.fy: 356.9283
+Camera1.cx: 336.8249
+Camera1.cy: 197.6402
+
+# radtan: k1 k2 p1 p2 (k3 = 0)
+Camera1.k1: 0.2420
+Camera1.k2: 0.2928
+Camera1.p1: 0.0065
+Camera1.p2: -0.00063
+
+Camera.width: 672
+Camera.height: 376
+Camera.fps: 30
+Camera.RGB: 0     # input PNGs are BGR; 0 => BGR2GRAY
+
+# T_b_c1 = T_imu_cam0 from camera_imu_calib.yaml (cam -> body), used as given.
+IMU.T_b_c1: !!opencv-matrix
+   rows: 4
+   cols: 4
+   dt: f
+   data: [ 1.0774367281234598e-02, 1.3722450259400609e-02, 9.9984779210066166e-01, 2.2191769991406866e-03,
+          -9.9988318376806129e-01, 1.0988668661093715e-02, 1.0623934247843136e-02, 1.5661063006466382e-02,
+          -1.0841209689645359e-02, -9.9984545981863393e-01, 1.3839243206554386e-02, -6.6675934139888496e-03,
+           0.0, 0.0, 0.0, 1.0 ]
+
+# IMU noise: ORB-SLAM3's own EuRoC/TUM-VI example values (the HAUD imu_calib.yaml values, 100-1000x smaller,
+# make both inertial systems diverge; see paper_assets/jirs/versions/CHANGELOG.md v1.5)
+IMU.NoiseGyro: 1.7e-04
+IMU.NoiseAcc:  2.0e-03
+IMU.GyroWalk:  1.9393e-05
+IMU.AccWalk:   3.0e-03
+IMU.Frequency: 400.0
+
+# ORB extractor: same settings as the MC-Lab runs (TUM-VI example values)
+ORBextractor.nFeatures: 1500
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 20
+ORBextractor.minThFAST: 7
+
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 0.9
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.08
+Viewer.CameraLineWidth: 3.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -0.7
+Viewer.ViewpointZ: -3.5
+Viewer.ViewpointF: 500.0

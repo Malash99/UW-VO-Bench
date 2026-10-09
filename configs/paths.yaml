@@ -46,7 +46,8 @@ ntnu_mclab_T_cam_imu:
   - [0.005987169593925534, 0.000620632174701985,  0.9999818841438872,     0.009450948074592454]
   - [0.9999655687047404,  -0.0057497036576725224, -0.005983503393123035, -0.04817561052281795]
   - [0.0, 0.0, 0.0, 1.0]
-# t_cam = t_imu + timeshift
+# Kalibr convention (results-imucam-stereo-extrinsics-air.txt): "timeshift cam0 to imu0: t_imu = t_cam + shift".
+# (An earlier comment here had the sign reversed; corrected 2026-09-01. VINS-Fusion td uses the same convention.)
 ntnu_mclab_timeshift_cam_imu: 0.0017656238182069367
 
 # IMU noise parameters (Alphasense, from Kalibr calibration)

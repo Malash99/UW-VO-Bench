@@ -61,7 +61,26 @@ _NTNU_ROOT = ntnu_data_root()
 SEQUENCES = {
     "mclab_1": _NTNU_ROOT / "mclab_1",
     "mclab_2": _NTNU_ROOT / "mclab_2",
+    # NTNU subset-3 "Dumbbell" (Dec 2023, dim lighting E0+O1) with MOTION-CAPTURE ground truth.
+    # Only selectable with --seq dumbbell (never part of --all); use --out-dir results/mocap/<system>_<stream>.
+    "dumbbell": _NTNU_ROOT / "dumbbell",
+    # HAUD (Song et al., IEEE Sensors 2021): ZED2 left camera, Vicon ground truth. Extract with scripts/extract_haud.py.
+    **{f"haud_{i:02d}": _NTNU_ROOT / f"haud_{i:02d}" for i in range(1, 11)},
 }
+# Per-dataset calibration. Default (NTNU): equidistant fisheye, K_RAW / D_COEFFS / IMG_SIZE below.
+HAUD_K = [[356.9395, 0.0, 336.8249], [0.0, 356.9283, 197.6402], [0.0, 0.0, 1.0]]   # CalibFiles/camera_calib.yaml cam0
+HAUD_D = [0.2420, 0.2928, 0.0065, -0.00063]                                          # radtan k1 k2 p1 p2
+HAUD_SIZE = (672, 376)
+
+
+def undistort_maps_for(seq_name):
+    """(K_new, map1, map2) for the dataset a sequence belongs to."""
+    import numpy as _np
+    if seq_name.startswith("haud_"):
+        from src.utils.undistort import build_undistort_maps_radtan
+        return build_undistort_maps_radtan(_np.array(HAUD_K), _np.array(HAUD_D), HAUD_SIZE)
+    return build_undistort_maps(K_RAW, D_COEFFS, IMG_SIZE)
+MCLAB_SEQS = ["mclab_1", "mclab_2"]
 
 # Underwater Kalibr intrinsics (equidistant fisheye)
 K_RAW = np.array([
@@ -135,7 +154,7 @@ def run_dpvo(seq_name: str, seq_dir: Path, out_dir: Path, stride: int = 1,
     sys.stdout.flush()
 
     # Precompute undistortion maps
-    K_new, map1, map2 = build_undistort_maps(K_RAW, D_COEFFS, IMG_SIZE)
+    K_new, map1, map2 = undistort_maps_for(seq_name)
     fx = K_new[0, 0]; fy = K_new[1, 1]
     cx = K_new[0, 2]; cy = K_new[1, 2]
     intrinsics_np = np.array([fx, fy, cx, cy], dtype=np.float32)
@@ -348,7 +367,7 @@ def main():
     if not args.all and args.seq is None:
         parser.error("Specify --seq or --all")
 
-    seqs = list(SEQUENCES.keys()) if args.all else [args.seq]
+    seqs = list(MCLAB_SEQS) if args.all else [args.seq]
     if args.out_dir:
         out_dir = Path(args.out_dir)
     elif args.enhancement == "none":

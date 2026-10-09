@@ -1,0 +1,56 @@
+%YAML:1.0
+
+# VINS-Fusion mono-inertial config for HAUD (Song et al., IEEE Sensors 2021).
+# ZED2 left camera (pinhole + radtan, calibrated under water) + ZED2 IMU (404 Hz).
+# Identical parameter set to MCLab_mono_inertial.yaml except camera, extrinsics, IMU noise, topics, rates.
+
+imu: 1
+num_of_cam: 1
+
+imu_topic: "/zed2/zed_node/imu/data"
+image0_topic: "/zed2/zed_node/left_raw/image_raw_color"
+output_path: "/out/"
+
+cam0_calib: "haud_cam0.yaml"
+image_width: 672
+image_height: 376
+
+estimate_extrinsic: 0
+
+# body_T_cam0 = T_imu_cam0 from HAUD CalibFiles/camera_imu_calib.yaml (cam -> IMU), used as given.
+body_T_cam0: !!opencv-matrix
+   rows: 4
+   cols: 4
+   dt: d
+   data: [ 1.0774367281234598e-02, 1.3722450259400609e-02, 9.9984779210066166e-01, 2.2191769991406866e-03,
+          -9.9988318376806129e-01, 1.0988668661093715e-02, 1.0623934247843136e-02, 1.5661063006466382e-02,
+          -1.0841209689645359e-02, -9.9984545981863393e-01, 1.3839243206554386e-02, -6.6675934139888496e-03,
+           0.0, 0.0, 0.0, 1.0]
+
+multiple_thread: 1
+
+max_cnt: 150
+min_dist: 30
+freq: 10
+F_threshold: 1.0
+show_track: 0
+flow_back: 1
+
+max_solver_time: 0.04
+max_num_iterations: 8
+keyframe_parallax: 10.0
+
+# ZED2 IMU noise as distributed with HAUD (imu_calib.yaml), no inflation
+acc_n: 0.00082964
+gyr_n: 0.00006831
+acc_w: 0.00005379
+gyr_w: 0.00000005
+g_norm: 9.81007
+
+# no camera-IMU time offset is distributed with HAUD
+estimate_td: 0
+td: 0.0
+
+load_previous_pose_graph: 0
+pose_graph_save_path: "/out/pose_graph/"
+save_image: 0

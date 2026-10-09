@@ -40,6 +40,11 @@ MCLAB_DATA = {
     "mclab_1": str(_NTNU_ROOT / "mclab_1"),
     "mclab_2": str(_NTNU_ROOT / "mclab_2"),
 }
+# NTNU subset-3 "Dumbbell" (motion-capture ground truth). Only via --sequence dumbbell, never part of --all.
+MOCAP_DATA = {"dumbbell": str(_NTNU_ROOT / "dumbbell"), **{f"haud_{i:02d}": str(_NTNU_ROOT / f"haud_{i:02d}") for i in range(1, 11)}}
+# HAUD ZED2 left camera (CalibFiles/camera_calib.yaml), pinhole + radtan, calibrated under water
+HAUD_INTRINSICS = {"fx": 356.9395, "fy": 356.9283, "cx": 336.8249, "cy": 197.6402, "width": 672, "height": 376,
+                   "distortion_model": "radtan", "distortion_coeffs": [0.2420, 0.2928, 0.0065, -0.00063]}
 
 
 def load_underwater_intrinsics() -> dict:
@@ -54,7 +59,7 @@ class MCLabTartanVODataset(Dataset):
     """Wraps MCLab NTNU data for TartanVO's expected format."""
 
     def __init__(self, ntnu_seq: NTNUSequence, crop_size=(448, 640), undistort: bool = False,
-                 gt_scale: bool = True):
+                 gt_scale: bool = True, all_frames: bool = False):
         """gt_scale=True (legacy, exp_003b/006/007) feeds the GT per-frame translation norm to
         TartanVO via the 'motion' key, which TartanVO.py uses to RESCALE its predicted translation.
         That injects ground-truth speed into the prediction (see paper_assets/reports/
@@ -62,7 +67,12 @@ class MCLabTartanVODataset(Dataset):
         self.seq = ntnu_seq
         self.gt_scale = gt_scale
         self.crop_h, self.crop_w = crop_size
-        self.N = len(ntnu_seq) - 1
+        # all_frames=True (audit 2026-09-01, finding M3): iterate EVERY image in timestamps.txt, not only
+        # the pGT-matched subset exposed by NTNUSequence.valid_indices. Requires gt_scale=False.
+        self.all_frames = all_frames
+        if all_frames and gt_scale:
+            raise ValueError("all_frames=True requires gt_scale=False (no per-frame GT motion for unmatched frames)")
+        self.N = (len(ntnu_seq.timestamps) if all_frames else len(ntnu_seq)) - 1
         self.do_undistort = undistort
         self.map1 = self.map2 = None
 
@@ -74,7 +84,11 @@ class MCLabTartanVODataset(Dataset):
                                [0, 0, 1]], dtype=np.float64)
             D = np.array(intr["distortion_coeffs"], dtype=np.float64)
             image_size = (intr["width"], intr["height"])
-            self.K_new, self.map1, self.map2 = build_undistort_maps(K_raw, D, image_size)
+            if intr.get("distortion_model") == "radtan":
+                from src.utils.undistort import build_undistort_maps_radtan
+                self.K_new, self.map1, self.map2 = build_undistort_maps_radtan(K_raw, D, image_size)
+            else:
+                self.K_new, self.map1, self.map2 = build_undistort_maps(K_raw, D, image_size)
             # Use the new pinhole matrix values as effective intrinsics
             self.focalx = float(self.K_new[0, 0])
             self.focaly = float(self.K_new[1, 1])
@@ -88,6 +102,15 @@ class MCLabTartanVODataset(Dataset):
 
         self.orig_w = intr["width"]
         self.orig_h = intr["height"]
+        # If the frame is smaller than the crop (HAUD 672x376 < 640x448), _load_and_preprocess upscales it by a
+        # fixed factor before cropping; the intrinsics must be scaled by the same factor (bug fixed 2026-10-08).
+        if self.orig_h < self.crop_h or self.orig_w < self.crop_w:
+            s_up = max(self.crop_h / self.orig_h, self.crop_w / self.orig_w)
+            new_w, new_h = int(self.orig_w * s_up) + 1, int(self.orig_h * s_up) + 1
+            self.focalx *= new_w / self.orig_w; self.centerx *= new_w / self.orig_w
+            self.focaly *= new_h / self.orig_h; self.centery *= new_h / self.orig_h
+            self.orig_w, self.orig_h = new_w, new_h
+        self.enhance_fn = None
 
         gt_poses = ntnu_seq.get_gt_poses()
         self.gt_motions = []
@@ -99,7 +122,7 @@ class MCLabTartanVODataset(Dataset):
         return self.N
 
     def _load_and_preprocess(self, idx):
-        img_path = self.seq.get_image_path(idx)
+        img_path = self.seq.image_files[idx] if self.all_frames else self.seq.get_image_path(idx)
         img = cv2.imread(img_path)
         if img is None:
             raise RuntimeError(f"Failed to load: {img_path}")
@@ -109,6 +132,8 @@ class MCLabTartanVODataset(Dataset):
 
         if self.do_undistort and self.map1 is not None:
             img = undistort_image(img, self.map1, self.map2)
+        if self.enhance_fn is not None:
+            img = self.enhance_fn(img)
 
         h, w = img.shape[:2]
 
@@ -152,7 +177,7 @@ class MCLabTartanVODataset(Dataset):
 
 def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
                        images_subdir: str = "images", results_subdir: str = None,
-                       gt_scale: bool = True):
+                       gt_scale: bool = True, all_frames: bool = False, enhance: str = None):
     """Run TartanVO on one MCLab sequence.
 
     images_subdir: <ntnu_data_root>/<seq>/<images_subdir>/ — used to point at enhanced
@@ -168,12 +193,12 @@ def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
         results_subdir = "tartanvo_mclab_undistorted" if undistort else "tartanvo_mclab"
     results_dir = os.path.join(PROJECT_ROOT, "results", results_subdir)
 
-    data_dir = MCLAB_DATA[sequence]
+    data_dir = {**MCLAB_DATA, **MOCAP_DATA}[sequence]
 
     if undistort:
-        uw_intr = load_underwater_intrinsics()
+        uw_intr = HAUD_INTRINSICS if sequence.startswith("haud_") else load_underwater_intrinsics()
         seq = NTNUSequence(data_dir, intrinsics=uw_intr, images_subdir=images_subdir)
-        intr_mode = "underwater_kalibr"
+        intr_mode = "haud_radtan" if sequence.startswith("haud_") else "underwater_kalibr"
     else:
         seq = NTNUSequence(data_dir, images_subdir=images_subdir)
         intr_mode = "air_approximate"
@@ -188,8 +213,13 @@ def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
     testvo = TartanVO("tartanvo_1914.pkl")
     os.chdir(original_cwd)
 
-    dataset = MCLabTartanVODataset(seq, undistort=undistort, gt_scale=gt_scale)
+    dataset = MCLabTartanVODataset(seq, undistort=undistort, gt_scale=gt_scale, all_frames=all_frames)
+    if enhance:
+        from src.utils.enhance import ENHANCERS
+        dataset.enhance_fn = ENHANCERS[enhance]
+        print(f"Classical enhancement after undistortion: {enhance}")
     print(f"GT scale injection: {'ON (legacy)' if gt_scale else 'OFF (scale-free)'}")
+    print(f"Frame set: {'ALL frames in timestamps.txt' if all_frames else 'pGT-matched subset only'} ({len(dataset)} pairs)")
     if max_frames and max_frames < len(dataset):
         print(f"Limiting to {max_frames} pairs (of {len(dataset)})")
 
@@ -217,16 +247,32 @@ def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
     pose_list = ses2poses_quat(np.array(motion_list))
 
     pred_poses = [quat_to_pose_matrix(*row) for row in pose_list]
-    gt_poses = seq.get_gt_poses()
-    n = min(len(pred_poses), len(gt_poses))
-    pred_poses = pred_poses[:n]
-    gt_poses = gt_poses[:n]
+    if all_frames:
+        # Poses are index-aligned to ALL image frames; associate to pGT by timestamp (nearest, <= 50 ms),
+        # exactly as scripts/rescore_benchmark.py (fmt C) does. Local metrics below use the matched subset.
+        n_all = len(pred_poses)
+        ts_all = np.asarray(seq.timestamps[:n_all])
+        gt_ts = seq.gt_timestamps
+        j = np.clip(np.searchsorted(gt_ts, ts_all), 1, len(gt_ts) - 1)
+        j = np.where(np.abs(gt_ts[j - 1] - ts_all) <= np.abs(gt_ts[j] - ts_all), j - 1, j)
+        ok = np.abs(gt_ts[j] - ts_all) <= seq.max_gt_offset
+        gt_poses = [quat_to_pose_matrix(*seq.gt_poses_raw[k]) for k in j[ok]]
+        pred_poses_matched = [pred_poses[i] for i in np.where(ok)[0]]
+        n = len(pred_poses_matched)
+        pred_eval, gt_eval = pred_poses_matched, gt_poses
+    else:
+        gt_poses = seq.get_gt_poses()
+        n = min(len(pred_poses), len(gt_poses))
+        pred_poses = pred_poses[:n]
+        gt_poses = gt_poses[:n]
+        n_all = n
+        pred_eval, gt_eval = pred_poses, gt_poses
 
-    pred_pos = poses_to_positions(pred_poses)
-    gt_pos = poses_to_positions(gt_poses)
+    pred_pos = poses_to_positions(pred_eval)
+    gt_pos = poses_to_positions(gt_eval)
 
     ate = compute_ate(pred_pos, gt_pos, align=True)
-    rpe = compute_rpe(pred_poses, gt_poses, delta=1)
+    rpe = compute_rpe(pred_eval, gt_eval, delta=1)
 
     print(f"\n--- Results: {sequence} (intrinsics={intr_mode}) ---")
     print(f"ATE RMSE:  {ate['rmse']:.4f} m")
@@ -246,7 +292,9 @@ def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
         "undistort": undistort,
         "intrinsics_mode": intr_mode,
         "gt_scale_injected": gt_scale,
+        "all_frames": all_frames,
         "num_frames": n,
+        "num_frames_emitted": n_all,
         "tracking_rate": 100.0,
         "fps": round(fps, 1),
         "total_time_s": round(total_time, 1),
@@ -256,23 +304,24 @@ def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
     with open(f"{seq_results_dir}/metrics.json", "w") as f:
         json.dump(metrics, f, indent=2)
 
-    np.savetxt(f"{seq_results_dir}/pred_poses.txt", pose_list[:n])
+    np.savetxt(f"{seq_results_dir}/pred_poses.txt", pose_list[:n_all])
     try:
-        ts = np.asarray([seq.get_image_timestamp(i) for i in range(n)])
+        ts = np.asarray(seq.timestamps[:n_all]) if all_frames else \
+            np.asarray([seq.get_image_timestamp(i) for i in range(n)])
         np.savetxt(f"{seq_results_dir}/timestamps.txt", ts, fmt="%.9f")
     except Exception as e:  # pragma: no cover
         print(f"WARN: could not save timestamps: {e}")
 
     s, R, t, _ = umeyama_alignment(pred_pos, gt_pos)
     aligned_poses = []
-    for T in pred_poses:
+    for T in pred_eval:
         T_a = np.eye(4)
         T_a[:3, :3] = s * R @ T[:3, :3]
         T_a[:3, 3] = s * R @ T[:3, 3] + t
         aligned_poses.append(T_a)
 
     title = f"TartanVO on MCLab {sequence} [{intr_mode}] (ATE: {ate['rmse']:.3f}m)"
-    plot_trajectory(gt_poses, aligned_poses, title=title,
+    plot_trajectory(gt_eval, aligned_poses, title=title,
                     save_path=f"{seq_results_dir}/trajectory.png")
 
     print(f"Results saved to {seq_results_dir}/")
@@ -281,7 +330,9 @@ def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--sequence", choices=["mclab_1", "mclab_2"])
+    parser.add_argument("--sequence", help="mclab_1 | mclab_2 | dumbbell | haud_NN")
+    parser.add_argument("--enhance", default=None, choices=["clahe", "he_denoise", "clahe_sharpen"],
+                        help="Classical enhancement applied on the fly after undistortion")
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--undistort", action="store_true", default=False,
                         help="Apply fisheye undistortion using underwater Kalibr intrinsics (exp_003b)")
@@ -289,6 +340,9 @@ def main():
     parser.add_argument("--no-gt-scale", action="store_true", default=False,
                         help="Scale-free inference: do NOT feed GT per-frame translation norm "
                              "to TartanVO (removes GT speed leakage; exp_190+).")
+    parser.add_argument("--all-frames", action="store_true", default=False,
+                        help="Feed EVERY image in timestamps.txt to TartanVO (not only the pGT-matched "
+                             "subset). Requires --no-gt-scale. Audit 2026-09-01 finding M3 (exp_190+ re-run).")
     parser.add_argument("--images-subdir", default="images",
                         help="Subdir under <ntnu_data_root>/<seq>/ holding frames "
                              "(e.g. 'images_funiegan'). Default 'images'.")
@@ -309,7 +363,8 @@ def main():
                                      max_frames=args.max_frames,
                                      images_subdir=args.images_subdir,
                                      results_subdir=args.results_subdir,
-                                     gt_scale=not args.no_gt_scale)
+                                     gt_scale=not args.no_gt_scale,
+                                     all_frames=args.all_frames, enhance=args.enhance)
         all_metrics.append(metrics)
 
     if args.results_subdir is not None:

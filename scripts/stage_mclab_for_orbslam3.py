@@ -42,7 +42,7 @@ def _filename_to_ns(fname: str) -> int:
 def stage_sequence(seq: str, images_subdir: str = "images") -> Path:
     seq_dir = ntnu_data_root() / seq
     src_images = seq_dir / images_subdir
-    src_imu = seq_dir / "imu_alphasense.csv"
+    src_imu = seq_dir / ("imu_zed2.csv" if seq.startswith("haud_") else "imu_alphasense.csv")
     src_ts = seq_dir / "timestamps.txt"
 
     if not src_images.is_dir():
@@ -58,6 +58,16 @@ def stage_sequence(seq: str, images_subdir: str = "images") -> Path:
     cam_dir.mkdir(parents=True, exist_ok=True)
     imu_dir.mkdir(parents=True, exist_ok=True)
 
+    # ── First valid IMU sample: images before it cannot be preintegrated and crash ORB-SLAM3 (HAUD seq 04: the IMU
+    # stream starts 1.2 s after the camera). Rows with a zero/unset stamp (HAUD seqs 02, 07 carry one) are ignored.
+    t_imu_first_ns = None
+    with open(src_imu) as fin:
+        for row in csv.DictReader(fin):
+            t = float(row["timestamp"])
+            if t > 1e6:
+                t_imu_first_ns = int(round(t * 1_000_000_000)); break
+    n_dropped_before_imu = 0
+
     # ── Hardlink images ── 00000.png-style or already-timestamped ───────────────
     timestamps_ns: list[int] = []
     n_linked = 0
@@ -69,6 +79,9 @@ def stage_sequence(seq: str, images_subdir: str = "images") -> Path:
                 continue
             _, fname = parts[0], parts[1]
             ts_ns = _filename_to_ns(fname)
+            if t_imu_first_ns is not None and ts_ns < t_imu_first_ns:
+                n_dropped_before_imu += 1
+                continue
             timestamps_ns.append(ts_ns)
             src_png = src_images / fname
             dst_png = cam_dir / f"{ts_ns}.png"
@@ -101,13 +114,16 @@ def stage_sequence(seq: str, images_subdir: str = "images") -> Path:
                          "a_RS_S_y [m s^-2]", "a_RS_S_z [m s^-2]"])
         for row in reader:
             t_sec = float(row["timestamp"])
+            if t_sec <= 1e6:
+                continue   # unset stamp
             ts_ns = int(round(t_sec * 1_000_000_000))
             writer.writerow([ts_ns, row["wx"], row["wy"], row["wz"],
                              row["ax"], row["ay"], row["az"]])
             n_imu += 1
 
     print(f"  staged {seq}/{images_subdir}: {n_linked} hardlinks, "
-          f"{n_skipped} already present, {n_imu} IMU samples")
+          f"{n_skipped} already present, {n_imu} IMU samples, "
+          f"{n_dropped_before_imu} images before the first IMU sample dropped")
     print(f"    layout: {stage_dir}")
     print(f"    sequence path arg: {stage_dir}")
     print(f"    timestamps arg:    {ts_file}")
@@ -116,7 +132,7 @@ def stage_sequence(seq: str, images_subdir: str = "images") -> Path:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--seq", choices=["mclab_1", "mclab_2"], default="mclab_1")
+    parser.add_argument("--seq", default="mclab_1", help="mclab_1 | mclab_2 | dumbbell | haud_NN")
     parser.add_argument("--images-subdir", default="images",
                         help="images, images_funiegan, images_semiuir, images_ushape, etc.")
     parser.add_argument("--all", action="store_true",

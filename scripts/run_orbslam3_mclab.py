@@ -47,6 +47,16 @@ ORB_SLAM3_ROOT_IN_IMAGE = "/opt/ORB_SLAM3"
 VOCAB_IN_IMAGE = f"{ORB_SLAM3_ROOT_IN_IMAGE}/Vocabulary/ORBvoc.txt"
 MONO_INERTIAL_BIN = f"{ORB_SLAM3_ROOT_IN_IMAGE}/Examples/Monocular-Inertial/mono_inertial_euroc"
 SETTINGS_HOST = ROOT / "configs" / "orbslam3" / "MCLab_mono_inertial.yaml"
+SETTINGS_HAUD = ROOT / "configs" / "orbslam3" / "HAUD_mono_inertial.yaml"   # HAUD (ZED2, pinhole+radtan, 404 Hz IMU)
+
+
+SETTINGS_OVERRIDE = None   # set by --settings: yaml name in configs/orbslam3 (diagnostics / HAUD noise variants)
+
+
+def settings_for(seq: str) -> Path:
+    if SETTINGS_OVERRIDE:
+        return ROOT / "configs" / "orbslam3" / SETTINGS_OVERRIDE
+    return SETTINGS_HAUD if seq.startswith("haud_") else SETTINGS_HOST
 RESULTS_ROOT = ROOT / "results"
 
 # Stage script lives in scripts/; reuse its function rather than re-implementing
@@ -119,13 +129,13 @@ def run_orbslam3(seq: str, images_subdir: str = "images", max_frames: int | None
         ts_file = ts_file_trunc
 
     # 2. Output dir on host (we'll bind-mount this for ORB-SLAM3 to write into)
-    seq_run_label = f"orbslam3_mclab_{enh_label}"
+    seq_run_label = f"orbslam3_{'haud' if seq.startswith('haud_') else 'mclab'}_{enh_label}"
     run_out = RESULTS_ROOT / seq_run_label / seq
     run_out.mkdir(parents=True, exist_ok=True)
 
     # 3. Docker run — mount staging dir + settings + output
     nix_root = "/data"     # path inside container that maps to staging on E:
-    nix_settings = "/cfg/MCLab_mono_inertial.yaml"
+    nix_settings = "/cfg/" + settings_for(seq).name
     nix_output = "/out"
 
     file_name_arg = "mclab"  # ORB-SLAM3 prepends f_/kf_ → f_mclab.txt, kf_mclab.txt
@@ -244,13 +254,24 @@ def run_orbslam3(seq: str, images_subdir: str = "images", max_frames: int | None
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--seq", choices=["mclab_1", "mclab_2"], default="mclab_1")
+    p.add_argument("--seq", default="mclab_1", help="mclab_1 | mclab_2 | haud_NN")
     p.add_argument("--all", action="store_true")
+    p.add_argument("--results-root", default=None,
+                   help="Override the results root (default <repo>/results). Used by scripts/run_repeats.py "
+                        "to store repeated runs under results/repeats/run_<k>/ without touching the canonical cells.")
+    p.add_argument("--settings", default=None, help="yaml in configs/orbslam3 to use instead of the dataset default")
     p.add_argument("--images-subdir", default="images",
                    help="images, images_funiegan, images_semiuir, images_ushape, etc.")
     p.add_argument("--max-frames", type=int, default=None,
                    help="Smoke test: cap the number of frames fed to ORB-SLAM3")
     args = p.parse_args()
+    if args.settings:
+        global SETTINGS_OVERRIDE
+        SETTINGS_OVERRIDE = args.settings
+    if args.results_root:
+        global RESULTS_ROOT
+        RESULTS_ROOT = Path(args.results_root).resolve()
+        RESULTS_ROOT.mkdir(parents=True, exist_ok=True)
 
     if not SETTINGS_HOST.exists():
         sys.exit(f"missing settings: {SETTINGS_HOST}")

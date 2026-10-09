@@ -44,14 +44,14 @@ def materialize(seq: str, method: str):
 
     print(f"  {seq}/{out_subdir}: {len(todo)} images to process")
     for p in tqdm(todo, desc=f"{seq}/{method}"):
-        img = cv2.imread(str(p), cv2.IMREAD_UNCHANGED)
+        img = cv2.imread(str(p), cv2.IMREAD_GRAYSCALE)    # all streams are treated as monochrome
         out = fn(img)
         cv2.imwrite(str(out_dir / p.name), out)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--seq", choices=["mclab_1", "mclab_2"])
+    ap.add_argument("--seq", help="mclab_1 | mclab_2 | haud_NN")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--method", choices=list(ENHANCERS.keys()) + ["all"], default="all")
     args = ap.parse_args()

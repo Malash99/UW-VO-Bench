@@ -126,6 +126,15 @@
   doi       = {10.1109/ICRA.2019.8793604}
 }
 
+@inproceedings{wu2017wheels,
+  author    = {Wu, Kejian J. and Guo, Chao X. and Georgiou, Georgios and Roumeliotis, Stergios I.},
+  title     = {{VINS} on Wheels},
+  booktitle = {2017 IEEE International Conference on Robotics and Automation (ICRA)},
+  year      = {2017},
+  pages     = {5155--5162},
+  doi       = {10.1109/ICRA.2017.7989603}
+}
+
 @article{forster2017preint,
   author  = {Forster, Christian and Carlone, Luca and Dellaert, Frank and Scaramuzza, Davide},
   title   = {On-Manifold Preintegration for Real-Time Visual--Inertial Odometry},
@@ -262,11 +271,20 @@
 % ---------------- NTNU dataset + ReAqROVIO ----------------
 @misc{ntnu_underwater_dataset,
   author       = {Singh, Mohit and Alexis, Kostas},
-  title        = {Multi-Camera Underwater Visual-Inertial Dataset ({ntnu-arl/underwater-datasets})},
-  howpublished = {NTNU Autonomous Robots Lab, Hugging Face dataset repository},
+  title        = {Multi-Camera Underwater Visual-Inertial Dataset},
+  howpublished = {Autonomous Robots Lab, Norwegian University of Science and Technology ({NTNU}); Hugging Face dataset repository \texttt{ntnu-arl/underwater-datasets}},
   year         = {2025},
   url          = {https://huggingface.co/datasets/ntnu-arl/underwater-datasets},
-  note         = {Accessed 2026-08-27. BSD-3-Clause. Subsets: subset-mclab (2 trajectories, Marine Cybernetics Laboratory pool) and subset-fjord (6 trajectories, Trondheim Fjord); 5 cameras + Alphasense Core IMU + barometer + actuator commands on a BlueROV2 Heavy. Reference trajectories produced with ReAqROVIO. The dataset card asks users to cite \cite{singh2024refractive}}
+  note         = {BSD 3-Clause License. Accessed 2026-08-27}
+}
+
+@misc{ntnu_underwater_dataset_github,
+  author       = {Singh, Mohit and Dharmadhikari, Mihir and Alexis, Kostas},
+  title        = {Multi Camera Underwater Visual Inertial Dataset (subsets 1--3, including trajectories with motion-capture ground truth)},
+  howpublished = {Autonomous Robots Lab, Norwegian University of Science and Technology ({NTNU}); GitHub repository \texttt{ntnu-arl/underwater-datasets}},
+  year         = {2024},
+  url          = {https://github.com/ntnu-arl/underwater-datasets},
+  note         = {BSD 3-Clause License. Accessed 2026-09-28}
 }
 
 @inproceedings{singh2024refractive,
@@ -316,4 +334,14 @@
   year      = {2019},
   pages     = {7227--7233},
   doi       = {10.1109/IROS40897.2019.8968049}
+}
+
+@inproceedings{song2021haud,
+  author    = {Song, Yang and Qian, Jiuchao and Miao, Ruihang and Xue, Wuyang and Ying, Rendong and Liu, Peilin},
+  title     = {{HAUD}: A High-Accuracy Underwater Dataset for Visual-Inertial Odometry},
+  booktitle = {2021 IEEE Sensors},
+  year      = {2021},
+  pages     = {1--4},
+  publisher = {IEEE},
+  doi       = {10.1109/SENSORS47087.2021.9639465}
 }

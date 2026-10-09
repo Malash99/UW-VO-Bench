@@ -40,6 +40,13 @@ ALLOWED = {
     "9.81",
     # hardware / software / image geometry constants (documented in CLAUDE.md and the runners)
     "5060", "14400", "22.04", "4.5", "256", "512", "384", "448", "640", "7000", "95", "0.5", "0.30",
+    # ORB extractor features (TUM-VI example, configs/orbslam3), unsharp amount (src/utils/enhance.py), lever arm cm
+    "1500", "1.5",
+    # HAUD validation (Song et al. 2021; configs/*/HAUD_mono_inertial.yaml, scripts/extract_haud.py): image size, rates,
+    # focal lengths water/air, pool size, IMU start offset on seq 04, noise-value ratios, TartanVO upscale factor
+    "672", "376", "30", "150", "400", "357", "265", "1.2", "2.5", "1.19",
+    # HAUD sequence identifiers
+    "02", "04", "07", "09",
 }
 NUM_RE = re.compile(r"(?<![A-Za-z\\{_])(-?\d+(?:\.\d+)?)(?![\d}])")
 
@@ -48,6 +55,7 @@ def strip_tex(src: str) -> str:
     src = re.sub(r"(?<!\\)%.*", "", src)                       # comments
     src = re.sub(r"exp\\_\d+(--\d+)?", " ", src)                # experiment ids (exp\_122--125)
     src = re.sub(r"i5-14400F", " ", src)                         # CPU model name
+    src = re.sub(r"\\texttt\{[0-9a-f]{7,40}\}", " ", src)           # git commit hashes
     src = re.sub(r"\\begin\{(table|figure|equation|align|tabular)\*?\}.*?\\end\{\1\*?\}", " ", src, flags=re.S)
     src = re.sub(r"\\(cite[pt]?|ref|eqref|label|input|includegraphics|bibliography|bibliographystyle)\*?(\[[^\]]*\])?\{[^}]*\}", " ", src)
     src = re.sub(r"\$[^$]*\$", " ", src)                        # inline math (equations are symbolic)
@@ -73,6 +81,10 @@ def main():
                 canonical.add(f"{abs(f):.{nd}f}")
     if NUMBERS.exists():
         canonical |= set(re.findall(r"\{(-?\d+(?:\.\d+)?)\}", NUMBERS.read_text(encoding="utf-8")))
+    for extra in (NUMBERS.parent / "numbers_repeats.tex", NUMBERS.parent / "numbers_control.tex",
+                  NUMBERS.parent / "numbers_mocap.tex"):
+        if extra.exists():
+            canonical |= set(re.findall(r"\{(-?\d+(?:\.\d+)?)\}", extra.read_text(encoding="utf-8")))
     cfg = yaml.safe_load(open(PATHS))
     def walk(o):
         if isinstance(o, dict):
