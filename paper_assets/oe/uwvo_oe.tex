@@ -45,9 +45,8 @@
 \author[asu]{Nancy Emad Elhady}
 \ead{nancy_emad@eng.asu.edu.eg}
 \cortext[cor1]{Corresponding author.}
-%% TODO(authors): the journal requires the full postal address (street, postcode) of each affiliation.
-\affiliation[asu]{organization={Faculty of Engineering, Ain Shams University}, city={Cairo}, country={Egypt}}
-\affiliation[qut]{organization={Centre for Accident Research and Road Safety -- Queensland (CARRS-Q), Queensland University of Technology}, city={Brisbane}, country={Australia}}
+\affiliation[asu]{organization={Faculty of Engineering, Ain Shams University}, addressline={1 El-Sarayat Street, Abbassia}, city={Cairo}, postcode={11517}, country={Egypt}}
+\affiliation[qut]{organization={Centre for Accident Research and Road Safety -- Queensland (CARRS-Q), Queensland University of Technology}, addressline={K Block, 130 Victoria Park Road, Kelvin Grove}, city={Brisbane}, postcode={QLD 4059}, country={Australia}}
 
 \begin{abstract}
 Monocular visual odometry (VO) and visual--inertial odometry (VIO) are attractive for small underwater vehicles, but are rarely measured under water with a common protocol. We benchmark five open-source systems (TartanVO, DPVO and DROID-SLAM, and ORB-SLAM3 and VINS-Fusion in monocular-inertial mode) on two real sequences from a depth-keeping underwater vehicle, each on raw images and six enhanced image streams (\nGridCells{} cells). Each cell is scored with Sim(3) and SE(3) error, alignment scale, and gates on yield and collapse. The reference is itself the output of a refractive VIO (\pgt{}). Learned monocular VO recovers trajectory shape but not metric scale. No enhancement makes a learned system fail a gate, though several raise its shape error, whereas the two monocular-inertial systems fail on many enhanced streams; a resample-only control shows that the restoration pipelines' 256$\times$256 working resolution suffices for most, not all, of these failures. Contrast-limited adaptive histogram equalisation lowers VINS-Fusion's error repeatably over five runs, whereas ORB-SLAM3's outcome changes between runs. The vehicle's slow, nearly planar motion makes monocular-inertial scale weakly observable. Seven motion-capture sequences, two on the benchmark vehicle, confirm the shape-without-scale finding; VINS-Fusion recovers scale to within 6\,\% in every cell that passes the gates, ORB-SLAM3 does not.
@@ -297,7 +296,7 @@ During the preparation of this work the authors used AI-assisted tools (Claude, 
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 
 \section*{Data availability}
-Trajectories, Docker images, the canonical results file and every script used to produce the tables and figures of this paper are available in the public repository \url{https://github.com/Malash99/UW-VO-Bench} (release tag \texttt{paper-v1.6}); an archived copy of that release with a persistent DOI will be deposited on Zenodo upon acceptance. The NTNU dataset is the property of its authors and is available from them \citep{ntnu_underwater_dataset,ntnu_underwater_dataset_github} under the BSD 3-Clause licence; HAUD is available from its authors \citep{song2021haud}; neither is redistributed with our repository.
+Trajectories, Docker images, the canonical results file and every script used to produce the tables and figures of this paper are available in the public repository \url{https://github.com/Malash99/UW-VO-Bench} (release tag \texttt{paper-v1.7}); an archived copy of that release with a persistent DOI will be deposited on Zenodo upon acceptance. The NTNU dataset is the property of its authors and is available from them \citep{ntnu_underwater_dataset,ntnu_underwater_dataset_github} under the BSD 3-Clause licence; HAUD is available from its authors \citep{song2021haud}; neither is redistributed with our repository.
 
 \begingroup\linespread{1.0}\selectfont
 \bibliographystyle{elsarticle-harv}
