@@ -54,6 +54,7 @@ NUM_RE = re.compile(r"(?<![A-Za-z\\{_])(-?\d+(?:\.\d+)?)(?![\d}])")
 
 
 def strip_tex(src: str) -> str:
+    src = re.sub(r"^\\\\(affiliation|affil|ead|cortext)\\b.*$", " ", src, flags=re.M)  # author-block lines (postal addresses, e-mails)
     src = re.sub(r"(?<!\\)%.*", "", src)                       # comments
     src = re.sub(r"exp\\_\d+(--\d+)?", " ", src)                # experiment ids (exp\_122--125)
     src = re.sub(r"i5-14400F", " ", src)                         # CPU model name
