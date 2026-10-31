@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src.utils.paths import ntnu_data_root
 
 MCLAB_ROOT = "E:/NTNTU DATASET/subset-mclab"
+SUBSET3_ROOT = "E:/NTNTU DATASET/subset3/mclab-2023-multicam/subset-3-mocap-gt"
 OUTPUT_ROOT = str(ntnu_data_root())
 
 BAGS = {
@@ -40,6 +41,10 @@ BAGS = {
         "bag": f"{MCLAB_ROOT}/mclab_2/mclab_2.bag",
         "output": f"{OUTPUT_ROOT}/mclab_2",
     },
+    **{f"mocap_{i:02d}": {
+        "bag": f"{SUBSET3_ROOT}/traj_{i:02d}/traj_{i:02d}.bag",
+        "output": f"{OUTPUT_ROOT}/mocap_{i:02d}",
+    } for i in range(1, 7)},
 }
 
 TOPICS = {
@@ -223,13 +228,13 @@ def main():
     parser = argparse.ArgumentParser(
         description="Extract IMU + barometer from NTNU MCLab ROS bags"
     )
-    parser.add_argument("--bag", choices=["mclab_1", "mclab_2", "all"],
+    parser.add_argument("--bag", choices=[*BAGS.keys(), "all"],
                         default="all", help="Which bag to extract (default: all)")
     parser.add_argument("--no-pixhawk", action="store_true",
                         help="Skip Pixhawk IMU extraction")
     args = parser.parse_args()
 
-    bags = list(BAGS.keys()) if args.bag == "all" else [args.bag]
+    bags = ["mclab_1", "mclab_2"] if args.bag == "all" else [args.bag]
 
     for bag_name in bags:
         extract_bag(bag_name, skip_pixhawk=args.no_pixhawk)

@@ -1,0 +1,68 @@
+%% Supplementary material for the Ocean Engineering manuscript uwvo_oe.tex. Table bodies are the generated files of
+%% ../jirs/tables (from results/canonical/benchmark_rescored.csv); nothing is typed by hand.
+%% Build: pdflatex uwvo_oe_supplement (twice)
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{caption}
+\input{numbers}
+\renewcommand{\thetable}{S\arabic{table}}
+\newcommand{\tabnote}[1]{\par\vspace{4pt}\begin{minipage}{\linewidth}\footnotesize\raggedright #1\end{minipage}}
+\newcommand{\enhnote}{ATE: absolute trajectory error [m] after Sim(3) and after SE(3) alignment; $\hat{s}$: alignment scale (reference over estimate); MC-1, MC-2: the two benchmark sequences.}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Supplementary material}\\[6pt]
+Benchmarking Monocular Visual and Visual--Inertial Odometry on a Depth-Keeping Underwater Vehicle: Image Enhancement and Scale Observability\\[6pt]
+Ahmed Malash, Nancy Emad Elhady, Mohamed Medhat Gaber, Mohammed Ibrahim Awad
+\end{center}
+
+\noindent Tables S1--S5 give the full enhancement matrix of each system on the benchmark grid (single runs; the Sim(3) values are those shown in the heat map of the main paper). Table S6 gives the per-sequence results of the validation against motion-capture ground truth on the HAUD dataset. All values are generated from the canonical results file with the same scoring script as the main paper.
+
+\begin{table}[!ht]
+\centering
+\caption{DROID-SLAM, enhancement matrix}
+\small \input{tables/t_enh_droidslam}
+\tabnote{\enhnote{} Bold: lowest Sim(3) ATE per sequence.}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{DPVO, enhancement matrix}
+\small \input{tables/t_enh_dpvo}
+\tabnote{\enhnote{} Bold: lowest Sim(3) ATE per sequence.}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{TartanVO (run scale-free), enhancement matrix}
+\small \input{tables/t_enh_tartanvo}
+\tabnote{\enhnote{} Bold: lowest Sim(3) ATE per sequence. $\dagger$: scale outside $[0.1,10]$ with intact shape; the SE(3) error is then dominated by scale.}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{ORB-SLAM3 (monocular-inertial), enhancement matrix}
+\small \input{tables/t_enh_orbslammi}
+\tabnote{\enhnote{} Bold: lowest Sim(3) ATE per sequence. \textsc{fail}\,(reason): the cell did not pass a gate of the evaluation protocol (yield: time yield below 0.5; scale: scale collapse; crash: the process exited without a trajectory).}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{VINS-Fusion (monocular-inertial), enhancement matrix}
+\small \input{tables/t_enh_vinsfusionmi}
+\tabnote{\enhnote{} Bold: lowest Sim(3) ATE per sequence. \textsc{fail}\,(scale): the cell did not pass the scale-collapse gate of the evaluation protocol.}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{Validation against motion-capture ground truth on four HAUD sequences (single runs, same protocol and gates as the benchmark grid).}
+\resizebox{\linewidth}{!}{\input{tables/t_mocap_haud}}
+\tabnote{Sim(3), SE(3): absolute trajectory error [m] after the respective alignment; $\hat{s}$: alignment scale. $\dagger$: scale outside $[0.1,10]$ with the shape intact. \textsc{fail} cells give the gate: \emph{yield} (poses for less than half of the sequence; for ORB-SLAM3 always a late inertial initialisation), \emph{scale} (collapse or divergence: the Sim(3) error reaches the reference spread), \emph{crash} (the estimator exited without a trajectory). MI: monocular-inertial. The inertial systems ran with their example IMU noise values (see the main text).}
+\end{table}
+
+\end{document}

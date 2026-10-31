@@ -1,0 +1,15 @@
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\multirow{2}{*}{Enhancement} & \multicolumn{3}{c}{MC-1} & \multicolumn{3}{c}{MC-2} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & ATE$_{\mathrm{Sim}(3)}$ & ATE$_{\mathrm{SE}(3)}$ & $\hat{s}$ & ATE$_{\mathrm{Sim}(3)}$ & ATE$_{\mathrm{SE}(3)}$ & $\hat{s}$ \\
+\midrule
+raw & \textbf{2.956} & 106.963 & 0.052$^\dagger$ & 1.791 & 89.219 & 0.059$^\dagger$ \\
+CLAHE & 3.246 & 108.323 & 0.051$^\dagger$ & 1.945 & 89.723 & 0.058$^\dagger$ \\
+HE+Denoise & 2.963 & 106.580 & 0.053$^\dagger$ & 1.807 & 89.526 & 0.059$^\dagger$ \\
+CLAHE+Sharpen & 3.239 & 108.453 & 0.051$^\dagger$ & 1.958 & 89.837 & 0.058$^\dagger$ \\
+FUnIE-GAN & 4.010 & 109.242 & 0.046$^\dagger$ & 4.233 & 123.487 & 0.032$^\dagger$ \\
+U-Shape & 3.937 & 108.700 & 0.047$^\dagger$ & 2.405 & 92.979 & 0.054$^\dagger$ \\
+Semi-UIR & 3.295 & 107.734 & 0.051$^\dagger$ & \textbf{1.689} & 89.282 & 0.059$^\dagger$ \\
+\bottomrule
+\end{tabular}

@@ -132,7 +132,7 @@ def stage_sequence(seq: str, images_subdir: str = "images") -> Path:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--seq", default="mclab_1", help="mclab_1 | mclab_2 | dumbbell | haud_NN")
+    parser.add_argument("--seq", default="mclab_1", help="mclab_1 | mclab_2 | dumbbell | haud_NN | mocap_NN")
     parser.add_argument("--images-subdir", default="images",
                         help="images, images_funiegan, images_semiuir, images_ushape, etc.")
     parser.add_argument("--all", action="store_true",

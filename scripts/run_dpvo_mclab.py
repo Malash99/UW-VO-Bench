@@ -66,6 +66,8 @@ SEQUENCES = {
     "dumbbell": _NTNU_ROOT / "dumbbell",
     # HAUD (Song et al., IEEE Sensors 2021): ZED2 left camera, Vicon ground truth. Extract with scripts/extract_haud.py.
     **{f"haud_{i:02d}": _NTNU_ROOT / f"haud_{i:02d}" for i in range(1, 11)},
+    # NTNU subset-3 motion-capture trajectories 01-06 (same vehicle/calibration as mclab). Extract with scripts/extract_ntnu_mclab.py --bag mocap_NN.
+    **{f"mocap_{i:02d}": _NTNU_ROOT / f"mocap_{i:02d}" for i in range(1, 7)},
 }
 # Per-dataset calibration. Default (NTNU): equidistant fisheye, K_RAW / D_COEFFS / IMG_SIZE below.
 HAUD_K = [[356.9395, 0.0, 336.8249], [0.0, 356.9283, 197.6402], [0.0, 0.0, 1.0]]   # CalibFiles/camera_calib.yaml cam0

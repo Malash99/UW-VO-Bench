@@ -32,6 +32,7 @@ from src.utils.paths import ntnu_data_root
 
 CAM_TOPIC = "/alphasense_driver_ros/cam0"
 BAG_ROOT = Path("E:/NTNTU DATASET/subset-mclab")
+SUBSET3_BAG_ROOT = Path("E:/NTNTU DATASET/subset3/mclab-2023-multicam/subset-3-mocap-gt")
 
 ENH_SUBDIRS = {
     "clahe":         "images_clahe",
@@ -68,6 +69,9 @@ def rewrite(seq: str, enh: str):
     else:
         in_bag = BAG_ROOT / seq / f"{seq}.bag"
         out_bag = BAG_ROOT / seq / f"{seq}_{enh}.bag"
+        if seq.startswith("mocap_"):          # NTNU subset-3 (HF layout); enhanced bag next to the extraction
+            in_bag = SUBSET3_BAG_ROOT / f"traj_{seq[-2:]}" / f"traj_{seq[-2:]}.bag"
+            out_bag = ntnu_data_root() / seq / f"{seq}_{enh}.bag"
         cam_topic = CAM_TOPIC
     if not in_bag.exists():
         print(f"FAIL: missing {in_bag}")
@@ -144,7 +148,7 @@ def rewrite(seq: str, enh: str):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--seq", help="mclab_1 | mclab_2 | haud_NN")
+    p.add_argument("--seq", help="mclab_1 | mclab_2 | haud_NN | mocap_NN")
     p.add_argument("--all", action="store_true")
     p.add_argument("--enh", choices=list(ENH_SUBDIRS.keys()))
     p.add_argument("--enh-all", action="store_true")

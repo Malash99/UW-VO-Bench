@@ -41,7 +41,8 @@ MCLAB_DATA = {
     "mclab_2": str(_NTNU_ROOT / "mclab_2"),
 }
 # NTNU subset-3 "Dumbbell" (motion-capture ground truth). Only via --sequence dumbbell, never part of --all.
-MOCAP_DATA = {"dumbbell": str(_NTNU_ROOT / "dumbbell"), **{f"haud_{i:02d}": str(_NTNU_ROOT / f"haud_{i:02d}") for i in range(1, 11)}}
+MOCAP_DATA = {"dumbbell": str(_NTNU_ROOT / "dumbbell"), **{f"haud_{i:02d}": str(_NTNU_ROOT / f"haud_{i:02d}") for i in range(1, 11)},
+              **{f"mocap_{i:02d}": str(_NTNU_ROOT / f"mocap_{i:02d}") for i in range(1, 7)}}
 # HAUD ZED2 left camera (CalibFiles/camera_calib.yaml), pinhole + radtan, calibrated under water
 HAUD_INTRINSICS = {"fx": 356.9395, "fy": 356.9283, "cx": 336.8249, "cy": 197.6402, "width": 672, "height": 376,
                    "distortion_model": "radtan", "distortion_coeffs": [0.2420, 0.2928, 0.0065, -0.00063]}
@@ -330,7 +331,7 @@ def run_tartanvo_mclab(sequence: str, undistort: bool = False, max_frames=None,
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--sequence", help="mclab_1 | mclab_2 | dumbbell | haud_NN")
+    parser.add_argument("--sequence", help="mclab_1 | mclab_2 | dumbbell | haud_NN | mocap_NN")
     parser.add_argument("--enhance", default=None, choices=["clahe", "he_denoise", "clahe_sharpen"],
                         help="Classical enhancement applied on the fly after undistortion")
     parser.add_argument("--all", action="store_true")

@@ -24,6 +24,7 @@ from src.utils.paths import ntnu_data_root
 
 # Paths
 MCLAB_ROOT = "E:/NTNTU DATASET/subset-mclab"
+SUBSET3_ROOT = "E:/NTNTU DATASET/subset3/mclab-2023-multicam/subset-3-mocap-gt"
 OUTPUT_ROOT = str(ntnu_data_root())
 
 BAGS = {
@@ -37,6 +38,12 @@ BAGS = {
         "gt": f"{MCLAB_ROOT}/mclab_2/mclab_2_baseline.tum",
         "output": f"{OUTPUT_ROOT}/mclab_2",
     },
+    # NTNU subset-3 (motion-capture ground truth, same vehicle/sensors as mclab_1/2). Sequence name mocap_NN.
+    **{f"mocap_{i:02d}": {
+        "bag": f"{SUBSET3_ROOT}/traj_{i:02d}/traj_{i:02d}.bag",
+        "gt": f"{SUBSET3_ROOT}/traj_{i:02d}/traj_{i:02d}_mocap.tum",
+        "output": f"{OUTPUT_ROOT}/mocap_{i:02d}",
+    } for i in range(1, 7)},
 }
 
 CAMERA_TOPIC = "/alphasense_driver_ros/cam0"
@@ -132,11 +139,11 @@ def extract_bag(bag_name: str):
 
 def main():
     parser = argparse.ArgumentParser(description="Extract NTNU MCLab images from ROS bags")
-    parser.add_argument("--bag", choices=["mclab_1", "mclab_2", "all"], default="all",
+    parser.add_argument("--bag", choices=[*BAGS.keys(), "all"], default="all",
                         help="Which bag to extract (default: all)")
     args = parser.parse_args()
 
-    bags_to_extract = list(BAGS.keys()) if args.bag == "all" else [args.bag]
+    bags_to_extract = ["mclab_1", "mclab_2"] if args.bag == "all" else [args.bag]
 
     for bag_name in bags_to_extract:
         extract_bag(bag_name)

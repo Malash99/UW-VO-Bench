@@ -1,0 +1,14 @@
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+Image stream & \multicolumn{2}{c}{TartanVO} & \multicolumn{2}{c}{DPVO} & \multicolumn{2}{c}{DROID-SLAM} & \multicolumn{2}{c}{ORB-SLAM3} & \multicolumn{2}{c}{VINS-Fusion} \\
+ & MC-1 & MC-2 & MC-1 & MC-2 & MC-1 & MC-2 & MC-1 & MC-2 & MC-1 & MC-2 \\
+\midrule
+raw & \so & \so & \ok & \ok & \ok & \ok & \ok & \ok & \ok & \ok \\
+CLAHE & \so & \so & \ok & \ok & \ok & \ok & \fs & \ok & \ok & \ok \\
+HE+Denoise & \so & \so & \ok & \ok & \ok & \ok & \fs & \fs & \ok & \ok \\
+CLAHE+Sharpen & \so & \so & \ok & \ok & \ok & \ok & \ok & \ok & \fs & \ok \\
+FUnIE-GAN & \so & \so & \ok & \ok & \ok & \ok & \fy & \fc & \ok & \fs \\
+U-Shape & \so & \so & \ok & \ok & \ok & \ok & \fy & \fc & \fs & \ok \\
+Semi-UIR & \so & \so & \ok & \ok & \ok & \ok & \ok & \fs & \fs & \ok \\
+\bottomrule
+\end{tabular}

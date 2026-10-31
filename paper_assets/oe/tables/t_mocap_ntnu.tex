@@ -1,0 +1,18 @@
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{MoCap-1} & \multicolumn{3}{c}{MoCap-2} \\
+\cmidrule(lr){3-5} \cmidrule(lr){6-8}
+System & Stream & Sim(3) & SE(3) & $\hat{s}$ & Sim(3) & SE(3) & $\hat{s}$ \\
+\midrule
+TartanVO & raw & 2.194 & 69.156 & 0.047$^\dagger$ & 3.121 & 79.905 & 0.029$^\dagger$ \\
+TartanVO & CLAHE & 2.317 & 68.626 & 0.046$^\dagger$ & 3.073 & 78.427 & 0.030$^\dagger$ \\
+DPVO & raw & 0.423 & 0.852 & 1.225 & 0.570 & 1.430 & 1.509 \\
+DPVO & CLAHE & 0.398 & 1.287 & 1.437 & 0.570 & 1.787 & 1.773 \\
+DROID-SLAM & raw & 0.117 & 2.100 & 2.077 & 0.130 & 2.002 & 2.037 \\
+DROID-SLAM & CLAHE & 0.093 & 2.136 & 2.118 & 0.105 & 2.019 & 2.056 \\
+ORB-SLAM3 (MI) & raw & \multicolumn{3}{c}{\textsc{fail: yield}} & \multicolumn{3}{c}{\textsc{fail: yield}} \\
+ORB-SLAM3 (MI) & CLAHE & \multicolumn{3}{c}{\textsc{fail: yield}} & 3.170 & 3.421 & 0.672 \\
+VINS-Fusion (MI) & raw & 0.754 & 0.778 & 1.050 & 0.686 & 0.716 & 1.055 \\
+VINS-Fusion (MI) & CLAHE & 0.595 & 0.630 & 1.054 & 0.504 & 0.529 & 1.043 \\
+\bottomrule
+\end{tabular}

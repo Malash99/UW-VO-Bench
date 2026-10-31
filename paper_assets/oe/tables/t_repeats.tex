@@ -1,0 +1,14 @@
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+System & Stream & Seq. & Pass & ATE$_{\mathrm{Sim}(3)}$ [m] med.\ [min, max] & $\hat{s}$ med.\ [min, max] \\
+\midrule
+ORB-SLAM3 (MI) & raw & MC-1 & 1/5 & 2.053 & 1.400 \\
+ORB-SLAM3 (MI) & raw & MC-2 & 4/5 & 0.278 [0.269, 0.409] & 1.218 [1.129, 1.765] \\
+ORB-SLAM3 (MI) & CLAHE & MC-1 & 5/5 & 0.481 [0.405, 0.858] & 1.260 [1.131, 1.542] \\
+ORB-SLAM3 (MI) & CLAHE & MC-2 & 2/5 & 0.313 [0.281, 0.344] & 1.405 [1.349, 1.460] \\
+VINS-Fusion (MI) & raw & MC-1 & 5/5 & 0.947 [0.947, 0.949] & 1.056 [1.056, 1.056] \\
+VINS-Fusion (MI) & raw & MC-2 & 5/5 & 0.436 [0.436, 0.436] & 1.031 [1.031, 1.031] \\
+VINS-Fusion (MI) & CLAHE & MC-1 & 5/5 & 0.679 [0.678, 0.679] & 1.029 [1.029, 1.029] \\
+VINS-Fusion (MI) & CLAHE & MC-2 & 5/5 & 0.335 [0.335, 0.335] & 1.014 [1.014, 1.014] \\
+\bottomrule
+\end{tabular}

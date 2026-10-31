@@ -46,6 +46,7 @@ DOCKER_IMAGE   = "uwvo/vinsfusion:v1.0"
 SETTINGS_HOST  = ROOT / "configs" / "vinsfusion"
 RESULTS_ROOT   = ROOT / "results"
 BAG_ROOT       = Path("E:/NTNTU DATASET/subset-mclab")
+SUBSET3_BAG_ROOT = Path("E:/NTNTU DATASET/subset3/mclab-2023-multicam/subset-3-mocap-gt")   # NTNU subset-3 mocap trajectories
 HAUD_BAG_ROOT  = Path("E:/M A L A S H/Dataset/RawBagFiles/TestBag")      # HAUD raw bags (sequence_NN.bag)
 TOPICS = {"mclab": ("/alphasense_driver_ros/cam0", "/alphasense_driver_ros/imu", "MCLab_mono_inertial.yaml"),
           "haud":  ("/zed2/zed_node/left_raw/image_raw_color", "/zed2/zed_node/imu/data", "HAUD_mono_inertial.yaml")}
@@ -60,6 +61,12 @@ def bag_for(seq: str, enh_label: str):
     if dataset_of(seq) == "haud":
         if enh_label == "raw":
             p = HAUD_BAG_ROOT / f"sequence_{seq[-2:]}.bag"
+        else:
+            p = Path("E:/NTNTU DATASET") / seq / f"{seq}_{enh_label}.bag"
+        return p, p.name
+    if seq.startswith("mocap_"):                      # NTNU subset-3: raw bag in the HF layout, enhanced bags next to the extraction
+        if enh_label == "raw":
+            p = SUBSET3_BAG_ROOT / f"traj_{seq[-2:]}" / f"traj_{seq[-2:]}.bag"
         else:
             p = Path("E:/NTNTU DATASET") / seq / f"{seq}_{enh_label}.bag"
         return p, p.name
@@ -280,7 +287,7 @@ def run_vinsfusion(seq: str, images_subdir: str = "images"):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--seq", default="mclab_1", help="mclab_1 | mclab_2 | haud_NN")
+    p.add_argument("--seq", default="mclab_1", help="mclab_1 | mclab_2 | haud_NN | mocap_NN")
     p.add_argument("--all", action="store_true")
     p.add_argument("--results-root", default=None,
                    help="Override the results root (default <repo>/results). Used by scripts/run_repeats.py "

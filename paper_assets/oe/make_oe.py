@@ -1,4 +1,7 @@
-"""Regenerate paper_assets/oe/uwvo_oe.tex (Elsevier elsarticle, Ocean Engineering) from the JIRS master.
+"""RETIRED since v1.6: uwvo_oe.tex is now hand-maintained (shortened, supplementary tables split out to follow the
+Ocean Engineering guide). Running this script would overwrite those edits with the JIRS body. Kept for reference only.
+
+Original purpose: regenerate paper_assets/oe/uwvo_oe.tex (Elsevier elsarticle, Ocean Engineering) from the JIRS master.
 
 The OE file's front matter (documentclass ... \section{Introduction}) and tail (\section*{CRediT ...} ... \end{document})
 are hand-maintained and preserved verbatim; only the body between them is replaced by the JIRS body with the

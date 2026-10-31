@@ -254,7 +254,7 @@ def run_orbslam3(seq: str, images_subdir: str = "images", max_frames: int | None
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--seq", default="mclab_1", help="mclab_1 | mclab_2 | haud_NN")
+    p.add_argument("--seq", default="mclab_1", help="mclab_1 | mclab_2 | haud_NN | mocap_NN")
     p.add_argument("--all", action="store_true")
     p.add_argument("--results-root", default=None,
                    help="Override the results root (default <repo>/results). Used by scripts/run_repeats.py "

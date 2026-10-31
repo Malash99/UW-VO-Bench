@@ -1,0 +1,26 @@
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+System & Stream & Seq. & ATE$_{\mathrm{Sim}(3)}$ [m] & ATE$_{\mathrm{SE}(3)}$ [m] & $\hat{s}$ \\
+\midrule
+ORB-SLAM3 (MI) & raw & MC-1 & 2.235 & 3.069 & 1.511 \\
+ORB-SLAM3 (MI) & raw & MC-2 & 0.273 & 0.674 & 1.122 \\
+ORB-SLAM3 (MI) & Resample-only & MC-1 & \fail{yield} & \fail{yield} & \fail{yield} \\
+ORB-SLAM3 (MI) & Resample-only & MC-2 & \fail{scale} & \fail{scale} & \fail{scale} \\
+ORB-SLAM3 (MI) & FUnIE-GAN & MC-1 & \fail{yield} & \fail{yield} & \fail{yield} \\
+ORB-SLAM3 (MI) & FUnIE-GAN & MC-2 & \fail{crash} & \fail{crash} & \fail{crash} \\
+ORB-SLAM3 (MI) & U-Shape & MC-1 & \fail{yield} & \fail{yield} & \fail{yield} \\
+ORB-SLAM3 (MI) & U-Shape & MC-2 & \fail{crash} & \fail{crash} & \fail{crash} \\
+ORB-SLAM3 (MI) & Semi-UIR & MC-1 & 0.833 & 1.013 & 1.097 \\
+ORB-SLAM3 (MI) & Semi-UIR & MC-2 & \fail{scale} & \fail{scale} & \fail{scale} \\
+VINS-Fusion (MI) & raw & MC-1 & 0.947 & 1.009 & 1.056 \\
+VINS-Fusion (MI) & raw & MC-2 & 0.436 & 0.470 & 1.031 \\
+VINS-Fusion (MI) & Resample-only & MC-1 & 1.077 & 1.107 & 1.041 \\
+VINS-Fusion (MI) & Resample-only & MC-2 & \fail{scale} & \fail{scale} & \fail{scale} \\
+VINS-Fusion (MI) & FUnIE-GAN & MC-1 & 0.866 & 0.867 & 0.993 \\
+VINS-Fusion (MI) & FUnIE-GAN & MC-2 & \fail{scale} & \fail{scale} & \fail{scale} \\
+VINS-Fusion (MI) & U-Shape & MC-1 & \fail{scale} & \fail{scale} & \fail{scale} \\
+VINS-Fusion (MI) & U-Shape & MC-2 & 1.146 & 1.159 & 0.970 \\
+VINS-Fusion (MI) & Semi-UIR & MC-1 & \fail{scale} & \fail{scale} & \fail{scale} \\
+VINS-Fusion (MI) & Semi-UIR & MC-2 & 0.454 & 0.457 & 1.009 \\
+\bottomrule
+\end{tabular}
