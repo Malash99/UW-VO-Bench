@@ -34,18 +34,20 @@
 \begin{document}
 \begin{frontmatter}
 
-\title{Benchmarking Monocular Visual and Visual--Inertial Odometry on a Depth-Keeping Underwater Vehicle: Image Enhancement and Scale Observability}
+\title{Scale Observability in Underwater Monocular-Inertial Odometry: A Benchmark}
 
 \author[asu]{Ahmed Malash\corref{cor1}}
 \ead{ahmed.malash@eng.asu.edu.eg}
-\author[asu]{Nancy Emad Elhady}
-\ead{nancy_emad@eng.asu.edu.eg}
-\author[asu]{Mohamed Medhat Gaber}
+\author[qut]{Mohamed Medhat Gaber}
+\ead{mohamed.gaber@qut.edu.au}
 \author[asu]{Mohammed Ibrahim Awad}
 \ead{mohammed.awad@eng.asu.edu.eg}
+\author[asu]{Nancy Emad Elhady}
+\ead{nancy_emad@eng.asu.edu.eg}
 \cortext[cor1]{Corresponding author.}
-%% TODO(authors): the journal requires the full postal address (street, postcode) of the affiliation.
+%% TODO(authors): the journal requires the full postal address (street, postcode) of each affiliation.
 \affiliation[asu]{organization={Faculty of Engineering, Ain Shams University}, city={Cairo}, country={Egypt}}
+\affiliation[qut]{organization={Centre for Accident Research and Road Safety -- Queensland (CARRS-Q), Queensland University of Technology}, city={Brisbane}, country={Australia}}
 
 \begin{abstract}
 Monocular visual odometry (VO) and visual--inertial odometry (VIO) are attractive for small underwater vehicles, but their underwater behaviour is rarely measured with a common protocol. We benchmark five open-source systems (TartanVO, DPVO and DROID-SLAM, and ORB-SLAM3 and VINS-Fusion in monocular-inertial mode) on two real sequences from a depth-keeping underwater vehicle, each on raw images and six enhanced image streams (\nGridCells{} cells). Each cell is scored with Sim(3) and SE(3) error, alignment scale, and gates on yield and collapse. The reference is itself the output of a refractive VIO (\pgt{}). Learned monocular VO recovers trajectory shape but not metric scale. No enhancement makes a learned system fail a gate, though several raise its shape error, whereas the two monocular-inertial systems fail on many enhanced streams; a resample-only control shows that the restoration pipelines' 256$\times$256 working resolution alone suffices. Contrast-limited adaptive histogram equalisation lowers VINS-Fusion's error repeatably over five runs, whereas ORB-SLAM3's outcome changes between runs. The vehicle's slow, nearly planar motion makes monocular-inertial scale weakly observable. Seven motion-capture sequences, two on the benchmark vehicle, confirm the shape-without-scale finding; VINS-Fusion recovers scale to within 6\,\% in every cell that passes the gates, ORB-SLAM3 does not. Trajectories and scoring scripts are released.
@@ -90,7 +92,7 @@ We are explicit about what the study cannot establish. The reference trajectory 
 \section{Dataset and sensors}\label{sec:data}
 
 \subsection{Sequences}
-All grid data used in this paper are from the Multi-Camera Underwater Visual--Inertial Dataset recorded and released by the Autonomous Robots Lab of the Norwegian University of Science and Technology (NTNU) under the BSD 3-Clause licence \citep{ntnu_underwater_dataset,ntnu_underwater_dataset_github,singh2024refractive}; the vehicle, sensor suite, calibration and reference trajectories are theirs. We use the two \emph{MC-Lab} sequences of that dataset, recorded in the Marine Cybernetics Laboratory basin at NTNU with a BlueROV2-class vehicle carrying an Alphasense multi-camera/IMU unit, for the benchmark grid; three sequences of its motion-capture subset \citep{singh2024refractive,singh2024online} and four sequences of a second dataset, HAUD \citep{song2021haud}, serve only for validation against motion-capture ground truth (Sect.~\ref{sec:mocap}). We use the front-left camera (cam0, 720$\times$540 monochrome, 20\,Hz) and the Alphasense IMU (200\,Hz) for the inertial systems. Table~\ref{tab:motion} summarises the motion of the vehicle as measured from the \pgt{} samples matched to the 20\,Hz image stream: the two runs cover \MotOneLen\,m in \MotOneDur\,s and \MotTwoLen\,m in \MotTwoDur\,s respectively.
+All grid data used in this paper are from the Multi-Camera Underwater Visual--Inertial Dataset recorded and released by the Autonomous Robots Lab of the Norwegian University of Science and Technology (NTNU) under the BSD 3-Clause licence \citep{ntnu_underwater_dataset,ntnu_underwater_dataset_github,singh2024refractive}; the vehicle, sensor suite, calibration and reference trajectories are theirs. We use the two \emph{MC-Lab} sequences of that dataset, recorded in the Marine Cybernetics Laboratory basin at NTNU with a BlueROV2-class vehicle carrying an Alphasense multi-camera/IMU unit, for the benchmark grid; three sequences of its motion-capture subset \citep{singh2024refractive,reaqrovio} and four sequences of a second dataset, HAUD \citep{song2021haud}, serve only for validation against motion-capture ground truth (Sect.~\ref{sec:mocap}). We use the front-left camera (cam0, 720$\times$540 monochrome, 20\,Hz) and the Alphasense IMU (200\,Hz) for the inertial systems. Table~\ref{tab:motion} summarises the motion of the vehicle as measured from the \pgt{} samples matched to the 20\,Hz image stream: the two runs cover \MotOneLen\,m in \MotOneDur\,s and \MotTwoLen\,m in \MotTwoDur\,s respectively.
 
 \begin{table}[t]
 \caption{Motion statistics of the two benchmark sequences, computed from the \pgt{} samples matched to the 20\,Hz image stream.}\label{tab:motion}
@@ -320,9 +322,9 @@ We benchmarked five unmodified open-source monocular VO/VIO systems with seven i
 
 \section*{CRediT authorship contribution statement}
 \textbf{Ahmed Malash:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Visualization, Writing -- original draft.
-\textbf{Nancy Emad Elhady:} Supervision, Methodology, Writing -- review \& editing.
 \textbf{Mohamed Medhat Gaber:} Supervision, Writing -- review \& editing.
 \textbf{Mohammed Ibrahim Awad:} Supervision, Conceptualization, Project administration, Resources, Writing -- review \& editing.
+\textbf{Nancy Emad Elhady:} Supervision, Methodology, Writing -- review \& editing.
 
 \section*{Declaration of competing interest}
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
