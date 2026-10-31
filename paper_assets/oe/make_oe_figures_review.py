@@ -202,7 +202,7 @@ def fig_pipeline():
     # column 2: streams + association/gates
     _box(ax, 3.2, 3.7, 2.9, 1.6, "7 image streams\nraw; CLAHE, HE+denoise,\nCLAHE+sharpen (native resolution);\nFUnIE-GAN, U-Shape, Semi-UIR\n(256×256, upsampled)", "white", 6.9)
     _arrow(ax, (2.7, 4.5), (3.2, 4.5))
-    _box(ax, 3.2, 1.5, 2.9, 1.8, "Association and gates\nnearest reference sample ≤ 50 ms\ntime yield ≥ 0.5 (gaps > 1 s uncovered)\nshape: Sim(3) ATE < 0.9 × spread, ŝ ≥ 0.01\nscale flag if ŝ outside [0.1, 10]", c["gate"], 6.7)
+    _box(ax, 3.2, 1.5, 2.9, 1.8, "Association and gates\nnearest reference $\\leq$ 50 ms\ntime yield $\\geq$ 0.5, gaps > 1 s uncovered\nshape: Sim(3) ATE < 0.9 $\\times$ spread, $\\hat{s} \\geq$ 0.01\nscale flag if $\\hat{s}$ outside [0.1, 10]", c["gate"], 6.2)
     _arrow(ax, (2.7, 2.4), (3.2, 2.4))
     # column 3: estimators + alignment
     _box(ax, 6.6, 4.45, 2.6, 0.95, "Learned monocular VO\nTartanVO, DPVO, DROID-SLAM\n(scale-free output)", c["learned"], 7.0)

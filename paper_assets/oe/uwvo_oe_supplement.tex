@@ -9,7 +9,12 @@
 \usepackage{booktabs}
 \usepackage{caption}
 \input{numbers}
+\input{numbers_mocap}
+\providecommand{\pgt}{pseudo-ground-truth}
+\providecommand{\ie}{i.e.}
+\providecommand{\ok}{\checkmark}\providecommand{\so}{$\dagger$}\providecommand{\fy}{\textsc{fail: yield}}\providecommand{\fs}{\textsc{fail: shape}}
 \renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
 \newcommand{\tabnote}[1]{\par\vspace{4pt}\begin{minipage}{\linewidth}\footnotesize\raggedright #1\end{minipage}}
 \newcommand{\enhnote}{ATE: absolute trajectory error [m] after Sim(3) and after SE(3) alignment; $\hat{s}$: alignment scale (reference over estimate); MC-1, MC-2: the two benchmark sequences.}
 
@@ -17,11 +22,11 @@
 
 \begin{center}
 {\large\bfseries Supplementary material}\\[6pt]
-Benchmarking Monocular Visual and Visual--Inertial Odometry on a Depth-Keeping Underwater Vehicle: Image Enhancement and Scale Observability\\[6pt]
-Ahmed Malash, Nancy Emad Elhady, Mohamed Medhat Gaber, Mohammed Ibrahim Awad
+Scale Observability in Underwater Monocular-Inertial Odometry: A Benchmark\\[6pt]
+Ahmed Malash, Mohamed Medhat Gaber, Mohammed Ibrahim Awad, Nancy Emad Elhady
 \end{center}
 
-\noindent Tables S1--S5 give the full enhancement matrix of each system on the benchmark grid (single runs; the Sim(3) values are those shown in the heat map of the main paper). Table S6 gives the per-sequence results of the validation against motion-capture ground truth on the HAUD dataset. All values are generated from the canonical results file with the same scoring script as the main paper.
+\noindent Tables S1--S5 give the full enhancement matrix of each system on the benchmark grid (single runs; the Sim(3) values are those shown in the heat map of the main paper). Table S6 gives the per-sequence results of the validation against motion-capture ground truth on the HAUD dataset, Table S7 the five repeated runs of the inertial cells, and Tables S8 and S9 the validation on the Dumbbell and MoCap-1/2 sequences. Table S10 gives the resample-only control and Fig. S1 the sequence asymmetry of the inertial failures. Sects. S1--S3 hold the HAUD protocol detail, the software configuration and the runtime figures of the main paper. All values are generated from the canonical results file with the same scoring script as the main paper.
 
 \begin{table}[!ht]
 \centering
@@ -65,4 +70,54 @@ Ahmed Malash, Nancy Emad Elhady, Mohamed Medhat Gaber, Mohammed Ibrahim Awad
 \tabnote{Sim(3), SE(3): absolute trajectory error [m] after the respective alignment; $\hat{s}$: alignment scale. $\dagger$: scale outside $[0.1,10]$ with the shape intact. \textsc{fail} cells give the gate: \emph{yield} (poses for less than half of the sequence; for ORB-SLAM3 always a late inertial initialisation), \emph{scale} (collapse or divergence: the Sim(3) error reaches the reference spread), \emph{crash} (the estimator exited without a trajectory). MI: monocular-inertial. The inertial systems ran with their example IMU noise values (see the main text).}
 \end{table}
 
+\clearpage
+\section*{S1 HAUD validation in detail}
+\paragraph{Setup and departures from the grid protocol} HAUD (Song et al., 2021) was recorded by a different group with a different sensor: a ZED2 stereo camera with built-in IMU, moved through a $4\times2$\,m pool with three floor textures, and tracked by a 150\,Hz optical motion-capture system that its authors state to be accurate to the millimetre and whose trajectory is released at the image stamps. We use the left image (672$\times$376, 30\,Hz, colour converted to grey) and the IMU (400\,Hz) of four of its ten sequences (02, 04, 07, 09): \HaudMotTotalLen\,m of path in \HaudMotTotalDur\,s, \HaudMotHaudNineLen--\HaudMotHaudFourLen\,m per sequence, median speed over 1\,s windows \HaudMotHaudSevenSpeedMed--\HaudMotHaudFourSpeedMed\,m/s, depth range \HaudMotHaudFourZRange--\HaudMotHaudTwoZRange\,m and vertical path fraction \HaudMotHaudNineVertFrac--\HaudMotHaudTwoVertFrac\,\% (positions smoothed over 1\,s). The motion is thus slower than and about as planar as the benchmark vehicle's, over a much shorter path, so that errors are centimetres rather than decimetres. The camera is a pinhole with radial--tangential distortion calibrated under water by the dataset authors; the learned systems receive undistorted frames and ORB-SLAM3 and VINS-Fusion consume the model natively, with the camera--IMU extrinsic as distributed. Three departures from the grid protocol were forced by the data. (a)~With the IMU noise parameters distributed with the dataset neither inertial system works (on sequence 09 ORB-SLAM3 reaches a time yield of \MocapDiagORBSLAMRawHaudNineHaudnoiseYield{} and VINS-Fusion collapses in scale). Those parameters are smaller than the example values that ship with each system by factors of about 2.5 (noise densities) to 400 (gyroscope random walk), and the dataset's own calibration file records an accelerometer noise density eleven times the distributed one; both systems were therefore run with their own EuRoC example noise values. (b)~On sequence 04 the IMU stream starts 1.2\,s after the camera, and frames that precede the first IMU sample are not fed to the inertial systems. (c)~The frames are smaller than TartanVO's 640$\times$448 crop and are upscaled by 1.19 with the intrinsics scaled alike. Two streams were run, raw and CLAHE: \nHaudCells{} cells (Table~S6).
+
+\paragraph{Learned monocular VO} Against millimetre ground truth the picture of the grid is unchanged. DPVO and DROID-SLAM pass every cell and reproduce the shape to \MocapDPVORawHaudNineSimATE--\MocapDPVORawHaudFourSimATE\,m and \MocapDROIDSLAMRawHaudSevenSimATE--\MocapDROIDSLAMRawHaudFourSimATE\,m (raw), while their scale factors are arbitrary and change from sequence to sequence: \MocapDPVORawHaudFourScale--\MocapDPVORawHaudTwoScale{} for DPVO and \MocapDROIDSLAMRawHaudFourScale--\MocapDROIDSLAMRawHaudNineScale{} for DROID-SLAM, so that the SE(3) errors are up to an order of magnitude larger than the Sim(3) errors and, for DROID-SLAM on sequence 04 (the fastest sequence, $\hat{s}$ = \MocapDROIDSLAMRawHaudFourScale), the Sim(3) error itself approaches the reference spread. TartanVO is scale-flagged on every cell ($\hat{s}$ of \MocapTartanVORawHaudNineScale--\MocapTartanVORawHaudFourScale) with shape errors of \MocapTartanVORawHaudFourSimATE--\MocapTartanVORawHaudTwoSimATE\,m.
+
+\paragraph{Classical monocular-inertial} HAUD gives a second check of the two inertial systems, on a different sensor rig and against a reference that does not share their IMU. VINS-Fusion's scale is again correct in every cell that passes the gates, and here ORB-SLAM3's is too: VINS-Fusion passes \HaudVINSFusionRawPass{} of \HaudVINSFusionRawN{} raw cells with $\hat{s}$ = \MocapVINSFusionRawHaudTwoScale--\MocapVINSFusionRawHaudSevenScale{} and SE(3) errors of \MocapVINSFusionRawHaudSevenSeATE--\MocapVINSFusionRawHaudTwoSeATE\,m, and ORB-SLAM3 passes \HaudORBSLAMRawPass{} of \HaudORBSLAMRawN{} with $\hat{s}$ = \MocapORBSLAMRawHaudTwoScale{} and \MocapORBSLAMRawHaudSevenScale{} and SE(3) errors of \MocapORBSLAMRawHaudSevenSeATE\,m and \MocapORBSLAMRawHaudTwoSeATE\,m, the smallest errors of the study. The near-unity scale factors of the grid are therefore not an artefact of the shared IMU. The failures are of the kind the grid predicts for slow motion. In \HaudORBSLAMFailN{} of its \HaudORBSLAMN{} cells ORB-SLAM3 reports ``not enough motion'' at every inertial-initialisation attempt until the final seconds and emits poses for a small fraction of the sequence only (time yields \MocapORBSLAMCLAHEHaudFourYield--\MocapORBSLAMCLAHEHaudNineYield), or never initialises and exits without a trajectory (CLAHE, sequence 02); which sequences it passes is not simply a matter of speed, since it passes sequence 07, the slowest. VINS-Fusion fails only on sequence 04, the fastest, on both streams: its estimator diverges within seconds of initialisation (positions grow to kilometres amid repeated linear-solver failures), which the scale gate catches; dropping the frames before the first IMU sample (departure~b) does not change this, and sequence 04 is also the one on which DROID-SLAM's scale factor falls to \MocapDROIDSLAMRawHaudFourScale. CLAHE leaves VINS-Fusion's three passing cells at \MocapVINSFusionCLAHEHaudNineSeATE--\MocapVINSFusionCLAHEHaudTwoSeATE\,m SE(3) error with $\hat{s}$ = \MocapVINSFusionCLAHEHaudTwoScale--\MocapVINSFusionCLAHEHaudNineScale, below raw on sequences 07 and 09 and above it on 02, differences within the ground-truth frame uncertainty discussed below. Each of these outcomes is a single run, so the pass counts, not the identity of the failing sequences, are the result.
+
+Two caveats bound this check. The frame of the released ground truth (motion-capture marker or IMU) is not documented; applying the distributed marker--IMU calibration in either direction changes the ATEs by less than 1\,cm, which is therefore the resolution of the inertial comparisons. And the sequences are short and confined to a $4\times2$\,m pool, so drift over tens of metres, which dominates the grid, is not exercised.
+
+\section*{S2 Software configuration}
+ORB-SLAM3 was built from the upstream repository (commit \texttt{4452a3c}, after the v1.0 release) with the Kannala--Brandt camera model and the ORB-extractor settings of its TUM-VI fisheye example (1500 features), loop closing active, and run CPU-only inside a Docker image built from source (Ubuntu 22.04, OpenCV 4.5.4). VINS-Fusion was run as the VIO front end only (the loop-closure node was not launched), CPU-only inside a Docker image (ROS Noetic) from a rosbag replayed in real time. In its default multi-threaded mode the feature tracker runs on every frame but the estimator ingests every second tracked frame, so its sliding-window optimiser runs at 10\,Hz; no frame was dropped for lack of compute (the emitted poses are uniformly spaced and end on the last image). The learned systems run on an NVIDIA RTX~5060\,Ti (16\,GB) with their released weights; the classical systems run on an Intel i5-14400F.
+
+\section*{S3 Runtime}
+DROID-SLAM runs at about \DROIDSLAMFpsOne{} and DPVO at about \DPVOFpsOne{} frames per second on the RTX~5060\,Ti (MC-1, front end only: the final global bundle adjustment and trajectory filling are excluded from the timing and from the GPU memory peaks of about \DROIDSLAMGpuGB\,GB and \DPVOGpuGB\,GB). ORB-SLAM3 and VINS-Fusion run on the CPU inside Docker; ORB-SLAM3 required \ORBSLAMWallOne\,s of wall-clock time, including container start-up and vocabulary loading, for the \MotOneDur\,s MC-1 sequence, and VINS-Fusion consumed its rosbag at real-time playback rate without falling behind. These figures are indicative only: the two families run on different hardware and the classical systems were not tuned for throughput.
+
+\section*{Tables S7--S10 and Fig. S1}
+\begin{table}[!ht]
+\centering
+\caption{Five repeated runs of the two monocular-inertial systems on the raw and CLAHE streams.}
+\footnotesize\setlength{\tabcolsep}{4pt}\resizebox{\linewidth}{!}{\input{tables/t_repeats}}
+\tabnote{Same protocol as the grid; the single-run grid cell is excluded. Pass: runs that passed both gates. Statistics are the median [minimum, maximum] over passing runs; a single value is given where only one run passed. One ORB-SLAM3 raw MC-1 run terminated without writing a trajectory and is counted as a failure. MI: monocular-inertial.}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{Validation against motion-capture ground truth on the \emph{Dumbbell} sequence of the NTNU dataset (raw images, same protocol as the grid).}
+\footnotesize\setlength{\tabcolsep}{4pt}\input{tables/t_mocap}
+\tabnote{$\dagger$: scale outside $[0.1,10]$. The monocular-inertial systems could not be run because the inertial data of this sequence were not available to us.}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{Validation against motion-capture ground truth on two sequences of the benchmark vehicle (MoCap-1, rectangle; MoCap-2, figure of eight): raw and CLAHE streams, same calibration, protocol and gates as the grid (single runs).}
+\footnotesize\setlength{\tabcolsep}{4pt}\input{tables/t_mocap_ntnu}
+\tabnote{Sim(3), SE(3): absolute trajectory error [m] after the respective alignment; $\hat{s}$: alignment scale; $\dagger$: scale outside $[0.1,10]$ with the shape intact; \textsc{fail: yield}: poses for less than half of the duration.}
+\end{table}
+
+
+\begin{table}[!ht]
+\centering
+\caption{Resample-only control for the two monocular-inertial systems, next to the raw and learned-restoration cells of the grid (single runs).}
+\footnotesize\setlength{\tabcolsep}{4pt}\input{tables/t_control}
+\tabnote{Resample-only: raw frames passed through the 256$\times$256 down- and up-sampling of the learned restoration pipeline with no network. \textsc{fail}\,(reason): the cell did not pass a gate (Sect.~5 of the main paper). MI: monocular-inertial.}
+\end{table}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{figures/failure_asymmetry}
+\caption{Sequence asymmetry of the classical monocular-inertial failures. The same enhancement can collapse the scale on one sequence (the estimate diverges to many times the size of the reference; $\hat{s}\le0.06$) and pass with a near-metric scale on the other. Left pair: ORB-SLAM3 with CLAHE and with Semi-UIR; right pair: VINS-Fusion with CLAHE+Sharpen and with Semi-UIR. The ORB-SLAM3 CLAHE collapse on MC-1 shown here did not recur in five repeated runs of that cell (Sect.~6.4 of the main paper).}
+\end{figure}
 \end{document}
