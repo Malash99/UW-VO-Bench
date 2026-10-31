@@ -42,6 +42,8 @@ ALLOWED = {
     "5060", "14400", "22.04", "4.5", "256", "512", "384", "448", "640", "7000", "95", "0.5", "0.30",
     # ORB extractor features (TUM-VI example, configs/orbslam3), unsharp amount (src/utils/enhance.py), lever arm cm
     "1500", "1.5",
+    # Kalibr camera-IMU timeshift, ms (configs/vinsfusion/MCLab_mono_inertial.yaml: td = 1.766 ms)
+    "1.8",
     # HAUD validation (Song et al. 2021; configs/*/HAUD_mono_inertial.yaml, scripts/extract_haud.py): image size, rates,
     # focal lengths water/air, pool size, IMU start offset on seq 04, noise-value ratios, TartanVO upscale factor
     "672", "376", "30", "150", "400", "357", "265", "1.2", "2.5", "1.19",
