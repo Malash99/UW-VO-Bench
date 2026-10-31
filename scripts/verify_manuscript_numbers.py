@@ -59,7 +59,7 @@ def strip_tex(src: str) -> str:
     src = re.sub(r"i5-14400F", " ", src)                         # CPU model name
     src = re.sub(r"\\texttt\{[0-9a-f]{7,40}\}", " ", src)           # git commit hashes
     src = re.sub(r"\\begin\{(table|figure|equation|align|tabular)\*?\}.*?\\end\{\1\*?\}", " ", src, flags=re.S)
-    src = re.sub(r"\\(cite[pt]?|ref|eqref|label|input|includegraphics|bibliography|bibliographystyle)\*?(\[[^\]]*\])?\{[^}]*\}", " ", src)
+    src = re.sub(r"\\(cite[pt]?|ref|eqref|label|input|includegraphics|bibliography|bibliographystyle|affiliation|affil|ead|cortext)\*?(\[[^\]]*\])?\{[^}]*\}", " ", src)
     src = re.sub(r"\$[^$]*\$", " ", src)                        # inline math (equations are symbolic)
     src = re.sub(r"\\[A-Za-z]+", " ", src)                      # remaining macros (incl. number macros)
     return src
