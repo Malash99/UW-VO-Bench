@@ -19,6 +19,7 @@
 \input{numbers_repeats}
 \input{numbers_control}
 \input{numbers_mocap}
+\input{numbers_metrics}
 
 \newcommand{\pgt}{pseudo-ground-truth}
 \newcommand{\Pgt}{Pseudo-ground-truth}
@@ -162,6 +163,36 @@ Every cell of the grid is scored by one script from the stored trajectory, and e
 
 \paragraph{Scale-free inputs} TartanVO's public inference code accepts an optional per-frame motion norm and rescales its translation to it. Supplying the reference motion norm, as the example scripts do, injects the reference speed into the estimate at every frame. We run TartanVO without it; its results are therefore scale-free and comparable with the other systems, and its translational RPE is a genuine measurement rather than a direction-only error.
 
+\paragraph{Performance metrics}\label{sec:metrics} Table~\ref{tab:metrics} lists the metrics we report, what each measures, and where it is used in the analysis. Let $\hat{p}_i$ and $p_i$ be the estimated and reference positions of the $N$ associated poses, $T$ the sequence duration and $L$ the path length of the evaluated cell. The Umeyama alignment finds the scale $\hat{s}$ (reference over estimate), rotation $R$ and translation $t$ that minimise $\sum_i\|p_i-(sR\hat{p}_i+t)\|^2$; the SE(3) alignment is the same with $s=1$. The metrics are
+\begin{align}
+\mathrm{ATE}_{\mathrm{Sim}(3)} &= \sqrt{\tfrac{1}{N}\textstyle\sum_i \|p_i-(\hat{s}R\hat{p}_i+t)\|^2}, & \mathrm{ATE}_{\mathrm{SE}(3)} &= \sqrt{\tfrac{1}{N}\textstyle\sum_i \|p_i-(R'\hat{p}_i+t')\|^2}, \label{eq:ate}\\
+\varepsilon_s &= 100\,|\hat{s}-1|\;\%, & D_{X} &= 100\,\frac{\mathrm{ATE}_{X}}{L}\;\%, \label{eq:drift}\\
+Y &= \frac{T_{\mathrm{cov}}}{T}, & C &= \mathbf{1}\!\left[\mathrm{ATE}_{\mathrm{Sim}(3)} \ge 0.9\,\sigma_{\mathrm{ref}} \;\text{or}\; \hat{s}<0.01\right], \label{eq:gates}\\
+\mathrm{RPE}^{1\,\mathrm{s}}_t &= \sqrt{\tfrac{1}{M}\textstyle\sum_{(i,j)} \|(\tilde{p}_j-\tilde{p}_i)-(p_j-p_i)\|^2}, & \hat{\pi}_{\pm} &= \frac{\hat{\pi}+\frac{z^2}{2n}\pm z\sqrt{\frac{\hat{\pi}(1-\hat{\pi})}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}}, \label{eq:rpe}
+\end{align}
+where $R',t'$ are the SE(3) alignment, $\tilde{p}_i=\hat{s}R\hat{p}_i+t$ the Sim(3)-aligned estimate, $(i,j)$ the $M$ pose pairs one second apart, $T_{\mathrm{cov}}$ the duration spanned by emitted poses (gaps longer than one second excluded), $\sigma_{\mathrm{ref}}$ the root-mean-square distance of the reference from its centroid, $X\in\{\mathrm{Sim}(3),\mathrm{SE}(3)\}$, and $\hat{\pi}_{\pm}$ the Wilson score interval of the pass rate $\hat{\pi}=k/n$ ($k$ passing runs of $n$, $z=1.96$ for 95\,\%). Shape and scale are separated on purpose: $\mathrm{ATE}_{\mathrm{Sim}(3)}$ and $D_{\mathrm{Sim}(3)}$ judge the trajectory with scale removed, $\varepsilon_s$ and $D_{\mathrm{SE}(3)}$ judge what a vehicle would navigate with. The drift $D$ normalises the error by the distance travelled, which makes cells evaluated over different intervals comparable (Table~\ref{tab:derived}).
+
+\begin{table}[t]
+\caption{Performance metrics used in the analysis.}\label{tab:metrics}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{2.5cm}p{1.9cm}p{5.0cm}p{3.5cm}@{}}
+\toprule
+Metric & Symbol & Measures & Used in \\
+\midrule
+Shape error & $\mathrm{ATE}_{\mathrm{Sim}(3)}$ & Trajectory error with scale and pose removed (m) & Gate, grid, Figs.~\ref{fig:sim3se3}--\ref{fig:enhmatrix} \\
+Metric error & $\mathrm{ATE}_{\mathrm{SE}(3)}$ & Shape plus scale error: what the vehicle would navigate with (m) & Tables~\ref{tab:raw}, \ref{tab:derived}, Fig.~\ref{fig:sim3se3} \\
+Alignment scale & $\hat{s}$ & Reference over estimate; one means metric scale & Gate flag, Sects.~\ref{sec:raw}--\ref{sec:mocap} \\
+Scale error & $\varepsilon_s$ & Percentage deviation of $\hat{s}$ from one & Table~\ref{tab:derived}, Sect.~\ref{sec:motion} \\
+Drift & $D_{\mathrm{Sim}(3)}$, $D_{\mathrm{SE}(3)}$ & Error as a percentage of path length & Table~\ref{tab:derived}, Sect.~\ref{sec:raw} \\
+Time yield & $Y$ & Fraction of the sequence with emitted poses & Gate, Table~\ref{tab:status} \\
+Collapse & $C$ & Severe shape error or scale divergence & Gate, Table~\ref{tab:status} \\
+Local error & $\mathrm{RPE}^{1\,\mathrm{s}}_t$ & Drift of the aligned estimate over one second (m) & Table~\ref{tab:raw} \\
+Pass rate & $k/n$, $\hat{\pi}_{\pm}$ & Repeatability over runs, with Wilson interval & Table~\ref{tab:pass}, Fig.~\ref{fig:repeats} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
 \section{Results}\label{sec:results}
 
 \subsection{Gate outcomes}
@@ -190,6 +221,15 @@ Table~\ref{tab:raw} reports the raw-image baselines, Fig.~\ref{fig:trajraw} show
 \end{figure} Two patterns are visible. The learned monocular VO systems produce good trajectory \emph{shape}: DROID-SLAM reaches a Sim(3) ATE of \DROIDSLAMRawOneSimATE\,m on MC-1 and \DROIDSLAMRawTwoSimATE\,m on MC-2, DPVO \DPVORawOneSimATE\,m and \DPVORawTwoSimATE\,m. Their scale, however, is not metric: $\hat{s}$ is \DROIDSLAMRawOneScale{} and \DROIDSLAMRawTwoScale{} for DROID-SLAM and \DPVORawOneScale{} and \DPVORawTwoScale{} for DPVO, so the SE(3) errors are \DROIDSLAMRawOneSeATE, \DROIDSLAMRawTwoSeATE, \DPVORawOneSeATE{} and \DPVORawTwoSeATE\,m respectively. This is expected---a monocular VO without an inertial or range sensor has no source of metric scale, and neither loop closure nor bundle adjustment supplies one---but it is invisible in a Sim(3)-only table. TartanVO, run scale-free, is the extreme case: its trajectory shape is coarser (Sim(3) ATE \TartanVORawOneSimATE{} and \TartanVORawTwoSimATE\,m) and its scale is $\hat{s}$ = \TartanVORawOneScale{} and \TartanVORawTwoScale, \ie{} the estimate is about twenty times too large, so the cells are flagged ($\dagger$) and the SE(3) error (\TartanVORawOneSeATE{} and \TartanVORawTwoSeATE\,m) is meaningless as a navigation figure.
 
 The monocular-inertial systems have the IMU as a scale source; note that the reference was produced with the same IMU, so agreement with its scale is agreement between two estimators that share one inertial sensor, not an independent metric check (Sect.~\ref{sec:pgt}). VINS-Fusion recovers scale close to the reference ($\hat{s}$ = \VINSFusionRawOneScale{} on MC-1, \VINSFusionRawTwoScale{} on MC-2) and its Sim(3) and SE(3) errors are correspondingly close (\VINSFusionRawOneSimATE{} vs.\ \VINSFusionRawOneSeATE\,m; \VINSFusionRawTwoSimATE{} vs.\ \VINSFusionRawTwoSeATE\,m). ORB-SLAM3 recovers scale less reliably ($\hat{s}$ = \ORBSLAMRawOneScale{} and \ORBSLAMRawTwoScale) with Sim(3) errors of \ORBSLAMRawOneSimATE{} and \ORBSLAMRawTwoSimATE\,m. ORB-SLAM3's time yields on the raw streams (\ORBSLAMRawOneYield{} and \ORBSLAMRawTwoYield) reflect its inertial initialisation: the first pose is emitted tens of seconds after the first image, after repeated map resets. That initialisation is not repeatable (Sect.~\ref{sec:repeats}), so the single-run ORB-SLAM3 values in Table~\ref{tab:raw} are one draw from a wide distribution. One entry of Table~\ref{tab:raw} deserves a note: DROID-SLAM's translational RPE on MC-1 (\DROIDSLAMRawOneRpeT\,m RMS against a median of \DROIDSLAMRawOneRpeTMed\,m) is dominated by a few transients, so the median is the more representative figure for that cell.
+
+\begin{table}[t]
+\caption{Derived performance metrics of the unmodified systems on raw images (Eqs.~\ref{eq:ate}--\ref{eq:drift}): drift as a percentage of the evaluated path length $L$ after Sim(3) and SE(3) alignment, and scale error $\varepsilon_s$. $\dagger$: scale outside $[0.1,10]$ with intact shape.}\label{tab:derived}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\input{tables/t_metrics_derived}
+\end{table}
+
+Read through these metrics (Table~\ref{tab:derived}) the systems separate differently than through shape alone. On shape, DROID-SLAM and VINS-Fusion are indistinguishable: Sim(3) drift of \DROIDSLAMRawOneDriftSim\,\% and \VINSFusionRawOneDriftSim\,\% of the path on MC-1, and \DROIDSLAMRawTwoDriftSim\,\% and \VINSFusionRawTwoDriftSim\,\% on MC-2. What separates them is scale. VINS-Fusion's scale error is \VINSFusionRawOneScaleErr\,\% and \VINSFusionRawTwoScaleErr\,\%, so its SE(3) drift (\VINSFusionRawOneDriftSe\,\% and \VINSFusionRawTwoDriftSe\,\%) is close to its shape drift; DROID-SLAM's scale error of \DROIDSLAMRawOneScaleErr\,\% and \DROIDSLAMRawTwoScaleErr\,\% raises its SE(3) drift to \DROIDSLAMRawOneDriftSe\,\% and \DROIDSLAMRawTwoDriftSe\,\%, and DPVO's (\DPVORawOneScaleErr\,\% and \DPVORawTwoScaleErr\,\%) to \DPVORawOneDriftSe\,\% and \DPVORawTwoDriftSe\,\%. TartanVO's SE(3) drift of \TartanVORawOneDriftSe\,\% and \TartanVORawTwoDriftSe\,\% of the path is the scale failure in its purest form: its shape drift is only \TartanVORawOneDriftSim\,\% and \TartanVORawTwoDriftSim\,\%. ORB-SLAM3's SE(3) drift on MC-1 (\ORBSLAMRawOneDriftSe\,\%) is several times that on MC-2 (\ORBSLAMRawTwoDriftSe\,\%), consistent with the sequence asymmetry of its initialisation (Sect.~\ref{sec:repeats}). A ranking by $\mathrm{ATE}_{\mathrm{Sim}(3)}$ alone would therefore reward the learned systems for a quantity that does not transfer to navigation, whereas SE(3) drift and $\varepsilon_s$ agree on VINS-Fusion as the only system that approaches metric accuracy on both sequences.
+
 
 \begin{table}[t]
 \caption{Unmodified systems on raw images.}\label{tab:raw}
@@ -257,6 +297,15 @@ The learned systems behave as on the grid. DROID-SLAM reproduces both trajectori
 \FloatBarrier
 \paragraph{Runtime} Indicative throughput and memory figures for all systems are given in Sect.~S3 of the supplementary material; the two families run on different hardware and the classical systems were not tuned for throughput.
 
+
+\begin{table}[t]
+\caption{Pass rate of the repeated inertial cells with the 95\,\% Wilson score interval (Eq.~\ref{eq:rpe}); five runs per cell, the single-run grid cell not included.}\label{tab:pass}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\input{tables/t_metrics_pass}
+\end{table}
+
+The intervals in Table~\ref{tab:pass} state how much five runs can support. Five passes out of five bound the pass probability from below only at \RepVINSFusionRawOneWilsonLo\,\% (VINS-Fusion, raw MC-1), so even the repeatable system is not shown to be infallible. For ORB-SLAM3 the intervals are wide: raw MC-1 spans \RepORBSLAMRawOneWilsonLo--\RepORBSLAMRawOneWilsonHi\,\% and CLAHE MC-1 \RepORBSLAMCLAHEOneWilsonLo--\RepORBSLAMCLAHEOneWilsonHi\,\%, which overlap only marginally, so five runs support at most a tentative conclusion about the effect of the stream on ORB-SLAM3.
+
 \FloatBarrier
 \section{Discussion}\label{sec:discussion}
 
@@ -264,7 +313,7 @@ The learned systems behave as on the grid. DROID-SLAM reproduces both trajectori
 Monocular-inertial estimators recover metric scale by matching the accelerometer's integrated displacement to the up-to-scale visual displacement. The closed-form analyses of \citet{martinelli2012,martinelli2014} and the review of \citet{huang2019vins} identify the motions for which this problem is degenerate: constant velocity (no specific-force signal beyond gravity) and motions that do not rotate the gravity vector in the camera frame. The measured motion of the benchmark vehicle (Table~\ref{tab:motion}) is close to that regime: the median acceleration is about \MotOneAccMed\,m/s$^2$ on both sequences and its 95th percentile \MotOneAccPNF--\MotTwoAccPNF\,m/s$^2$ (velocity smoothed over 1\,s; the accelerometer rotated into the reference frame gives the same figures), about \MotOneAccPNFPctG\,\% of gravity; the vertical path fraction is \MotTwoVertFrac--\MotOneVertFrac\,\%, so the motion is nearly planar; and the large rotations are yaw (95th-percentile yaw rate \MotOneYawRatePNF--\MotTwoYawRatePNF\,$^\circ$/s against \MotOneTiltRatePNF--\MotTwoTiltRatePNF\,$^\circ$/s for pitch/roll), with the tilt itself confined to a \MotOneTiltRange--\MotTwoTiltRange$^\circ$ band, so the gravity vector is swept through only a narrow cone of the camera frame. Scale is thus weakly, not un-, observable, and its estimate depends on the few transients (turns, depth changes) that happen to fall in an initialisation window. This is consistent with what we observe: VINS-Fusion, which refines scale continuously in a sliding-window optimisation, ends with $\hat{s}$ near one on both sequences, while ORB-SLAM3, whose inertial initialisation is a discrete event, ends with a scale that differs between the two sequences, between map resets within a sequence, and between repeated runs of the same sequence (Sect.~\ref{sec:repeats}). This is an explanation consistent with our data, not a demonstrated cause: the two systems also differ in configuration (Sect.~\ref{sec:limitations}).
 
 \subsection{Practical recommendation}
-VINS-Fusion is the only system that passed the gates with a scale within a few percent of the reference (which shares its IMU) on both sequences for the raw stream and for the majority of the classical-enhancement streams; among those, CLAHE gave the lowest errors (Sim(3) ATE \VINSFusionCLAHEOneSimATE\,m and \VINSFusionCLAHETwoSimATE\,m, $\hat{s}$ = \VINSFusionCLAHEOneScale{} and \VINSFusionCLAHETwoScale). Among the configurations that were repeated (Sect.~\ref{sec:repeats}), it is the only one whose result is repeatable. On this vehicle and in this basin, VINS-Fusion with CLAHE pre-processing is the configuration our data support, with the caveat that the CLAHE+Sharpen stream made the scale diverge on MC-1 while giving the best MC-2 result of the grid, so the choice of classical operator is not innocuous. We do not generalise this to other vehicles, water conditions or cameras.
+VINS-Fusion is the only system that passed the gates with a scale within a few percent of the reference (which shares its IMU) on both sequences for the raw stream and for the majority of the classical-enhancement streams; among those, CLAHE gave the lowest errors (Sim(3) ATE \VINSFusionCLAHEOneSimATE\,m and \VINSFusionCLAHETwoSimATE\,m, $\hat{s}$ = \VINSFusionCLAHEOneScale{} and \VINSFusionCLAHETwoScale). In drift terms its raw cells lose \VINSFusionRawOneDriftSe\,\% and \VINSFusionRawTwoDriftSe\,\% of the path in SE(3) (Table~\ref{tab:derived}), the lowest of the five systems on both sequences, although on MC-1 its margin over DROID-SLAM lies within the resolution of the reference (Sect.~\ref{sec:pgt}). Among the configurations that were repeated (Sect.~\ref{sec:repeats}), it is the only one whose result is repeatable. On this vehicle and in this basin, VINS-Fusion with CLAHE pre-processing is the configuration our data support, with the caveat that the CLAHE+Sharpen stream made the scale diverge on MC-1 while giving the best MC-2 result of the grid, so the choice of classical operator is not innocuous. We do not generalise this to other vehicles, water conditions or cameras.
 
 \section{Limitations}\label{sec:limitations}
 \begin{itemize}
