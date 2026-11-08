@@ -131,6 +131,42 @@ def fig_pipeline():
     save(fig, "pipeline_v18")
 
 
+# ---------------------------------------------------------------- Fig. 9  motion-capture validation (legend outside the data)
+def fig_mocap():
+    import make_oe_figures_review as r
+    mpf, fnum, read = r.mpf, r.fnum, r.read
+    rows = [x for x in read("mocap_rescored.csv") if x["seq"].startswith(("dumbbell", "haud_", "mocap_"))]
+    src = {"dumbbell": ("Dumbbell", "o"), "haud": ("HAUD", "s"), "mocap": ("MoCap-1/2", "^")}
+    systems = ["TartanVO (scale-free)", "DPVO", "DROID-SLAM", r.ORB, r.VINS]
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(7.2, 4.3), gridspec_kw={"width_ratios": [1.2, 1]})
+    for x in rows:
+        if x["status"] in ("FAIL_YIELD", "FAIL_SCALE", "FAIL_CRASH", "NO_DATA"):
+            continue
+        k = x["seq"].split("_")[0]
+        ax.plot(fnum(x["ate_sim3_rmse"]), fnum(x["ate_se3_rmse"]), src[k][1], ms=7, color=mpf.COLORS[x["method"]], mec="black", mew=0.5, alpha=0.9)
+    lim = (0.01, 200); ax.plot(lim, lim, ls="--", color="0.5", lw=0.8)
+    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(0.01, 10); ax.set_ylim(lim)
+    ax.set_xlabel("Sim(3) ATE [m] (shape)", fontsize=9.5); ax.set_ylabel("SE(3) ATE [m] (metric)", fontsize=9.5)
+    ax.set_title("Cells passing the gates (scale-flagged included)", fontsize=10); ax.grid(lw=0.3, alpha=0.5); ax.tick_params(labelsize=9)
+    for i, m in enumerate(systems):
+        rr = [x for x in rows if x["method"] == m]; ok = [x for x in rr if x["status"] in ("OK", "SCALEOUT")]; nf = len(rr) - len(ok)
+        xs = i + np.linspace(-0.25, 0.25, max(len(ok), 1))
+        for xi, x in zip(xs, ok):
+            ax2.plot(xi, fnum(x["scale"]), src[x["seq"].split("_")[0]][1], ms=6.5, color=mpf.COLORS[m], mec="black", mew=0.5)
+        ax2.text(i, 60, f"{len(ok)}/{len(rr)}\npass", ha="center", va="center", fontsize=9, color=r.FAIL_COLOR if nf else "0.3")
+    ax2.axhline(1.0, color="0.5", lw=0.8, ls="--"); ax2.set_yscale("log"); ax2.set_ylim(0.003, 150)
+    ax2.set_xticks(range(5)); ax2.set_xticklabels(["TartanVO", "DPVO", "DROID-\nSLAM", "ORB-\nSLAM3", "VINS-\nFusion"], fontsize=9)
+    ax2.set_xlim(-0.6, 4.6); ax2.set_ylabel("alignment scale $\\hat{s}$ (log)", fontsize=9.5); ax2.set_title("Scale factor", fontsize=10)
+    ax2.grid(axis="y", lw=0.3, alpha=0.5); ax2.tick_params(axis="y", labelsize=9)
+    from matplotlib.patches import Patch
+    h_src = [plt.Line2D([], [], marker=mk, ls="", ms=7, color="0.8", mec="black", mew=0.5, label=lab) for lab, mk in src.values()]
+    h_sys = [Patch(fc=mpf.COLORS[m], ec="black", lw=0.5, label=mpf.SHORT[m]) for m in systems]
+    fig.tight_layout(rect=(0, 0.13, 1, 1))
+    l1 = fig.legend(handles=h_src, loc="lower center", bbox_to_anchor=(0.5, 0.065), ncol=3, frameon=False, fontsize=9, title="Marker = sequence source", title_fontsize=8.5, alignment="center")
+    fig.legend(handles=h_sys, loc="lower center", bbox_to_anchor=(0.5, -0.01), ncol=5, frameon=False, fontsize=9, columnspacing=1.2, handlelength=1.3)
+    save(fig, "mocap_validation_v18")
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    fig_streams(); fig_pipeline()
+    fig_streams(); fig_pipeline(); fig_mocap()
