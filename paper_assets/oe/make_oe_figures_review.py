@@ -146,7 +146,7 @@ def fig_availability():
     panels = [("mclab_1", "MC-1 (pseudo-ground-truth)", bench, streams), ("mclab_2", "MC-2 (pseudo-ground-truth)", bench, streams),
               ("mocap_01", "MoCap-1 (motion capture)", moc, ["raw", "CLAHE"]), ("mocap_02", "MoCap-2 (motion capture)", moc, ["raw", "CLAHE"])]
     fig, axes = plt.subplots(2, 2, figsize=(8.6, 7.2), gridspec_kw={"height_ratios": [16, 4.6]})
-    stat = {"FAIL_YIELD": "fail: yield", "FAIL_SCALE": "fail: shape", "FAIL_CRASH": "crash", "NO_DATA": "no data", "SCALEOUT": "scale flag"}
+    stat = {"FAIL_YIELD": "fail: yield", "FAIL_SCALE": "fail: collapse", "FAIL_CRASH": "crash", "NO_DATA": "no data", "SCALEOUT": "scale flag"}
     for ax, (seq, lab, rows, strs) in zip(axes.ravel(), panels):
         root = ntnu_data_root() / seq
         ts = np.loadtxt(root / "timestamps.txt", usecols=0)
