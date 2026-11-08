@@ -101,7 +101,7 @@ def box(ax, x, y, w, h, head, lines, fc, num=None):
     ax.text(x + 0.16, y + h - 0.15, head, fontsize=9, fontweight="bold", va="top", ha="left")
     ax.text(x + 0.16, y + h - 0.48, "\n".join(lines), fontsize=8, va="top", ha="left", linespacing=1.3)
     if num is not None:
-        ax.add_patch(Circle((x - 0.02, y + h + 0.0), 0.17, fc="0.15", ec="white", lw=1.2, zorder=5))
+        ax.add_patch(Circle((x - 0.02, y + h + 0.0), 0.17, fc="0.15", ec="white", lw=1.2, zorder=5, clip_on=False))
         ax.text(x - 0.02, y + h + 0.0, str(num), color="white", fontsize=9, fontweight="bold", ha="center", va="center", zorder=6)
 
 
@@ -112,14 +112,14 @@ def arrow(ax, p, q):
 def fig_pipeline():
     with open(ROOT / "results" / "canonical" / "mocap_rescored.csv", encoding="utf-8", errors="replace") as f:
         n_mocap = sum(r["seq"].startswith(("dumbbell", "haud_", "mocap_")) for r in csv.DictReader(f))
-    fig, ax = plt.subplots(figsize=(6.7, 5.9)); ax.set_xlim(0, 10.0); ax.set_ylim(0, 8.9); ax.axis("off")
+    fig, ax = plt.subplots(figsize=(6.7, 5.9)); ax.set_xlim(-0.3, 10.0); ax.set_ylim(0, 8.9); ax.axis("off")
     w, h = 3.05, 2.6; xs = [0.1, 3.475, 6.85]; yt, ym = 5.95, 2.95
     box(ax, xs[0], yt, w, h, "Vehicle data", ["NTNU MC-Lab ROV", "cam0 20 Hz, 720×540", "IMU 200 Hz", "Underwater calibration"], C["data"], 1)
-    box(ax, xs[1], yt, w, h, "Seven image streams", ["Native resolution:", " raw, CLAHE, HE+Denoise,", " CLAHE+Sharpen", "256×256 networks:", " FUnIE-GAN, U-Shape,", " Semi-UIR"], C["stream"], 2)
+    box(ax, xs[1], yt, w, h, "Seven streams", ["Native resolution:", " raw, CLAHE, HE+Denoise,", " CLAHE+Sharpen", "256×256 networks:", " FUnIE-GAN, U-Shape,", " Semi-UIR"], C["stream"], 2)
     box(ax, xs[2], yt, w, h, "Five estimators", ["Learned VO (scale-free):", " TartanVO, DPVO,", " DROID-SLAM", "Mono-inertial (metric):", " ORB-SLAM3, VINS-Fusion"], C["learned"], 3)
-    box(ax, xs[0], ym, w, h, "Reference", ["MC-1/2: ReAqROVIO (pGT)", "MoCap-1/2, Dumbbell:", " Qualisys", "HAUD: 150 Hz mocap"], C["data"])
-    box(ax, xs[1], ym, w, h, "Umeyama alignment", ["Sim(3): ŝ, R, t → shape", "SE(3): ŝ = 1 → metric", "ŝ = reference / estimate"], C["align"], 5)
-    box(ax, xs[2], ym, w, h, "Association, gates", ["Match ≤ 50 ms to ref.", "Time yield ≥ 0.5", "Collapse: ATE ≥ 0.9 × spread", "or ŝ < 0.01 (divergence)", "Scale flag: ŝ ∉ [0.1, 10]"], C["gate"], 4)
+    box(ax, xs[0], ym, w, h, "Reference", ["MC-1/2: ReAqROVIO pGT", "MoCap-1/2, Dumbbell:", " Qualisys", "HAUD: 150 Hz mocap"], C["data"])
+    box(ax, xs[1], ym, w, h, "Alignment", ["Umeyama Sim(3): shape", "Umeyama SE(3): metric", "ŝ = reference / estimate"], C["align"], 5)
+    box(ax, xs[2], ym, w, h, "Association, gates", ["Match ≤ 50 ms to ref.", "Time yield ≥ 0.5", "Collapse: ATE ≥ 0.9·spread", "or ŝ < 0.01 (divergence)", "Scale flag: ŝ ∉ [0.1, 10]"], C["gate"], 4)
     box(ax, xs[0], 0.6, 4.7, 1.75, "Scale-free VO reads", ["Sim(3) ATE (shape), ŝ, RPE 1 s;", "SE(3) ATE = cost of scale error"], C["learned"], 6)
     box(ax, 5.15, 0.6, 4.75, 1.75, "Monocular-inertial reads", ["SE(3) ATE (metric), ŝ ≈ 1;", "Sim(3) ATE (shape); pass rate"], C["inert"])
     arrow(ax, (xs[0] + w, yt + h / 2), (xs[1], yt + h / 2)); arrow(ax, (xs[1] + w, yt + h / 2), (xs[2], yt + h / 2))
