@@ -165,10 +165,14 @@ Every cell of the grid is scored by one script from the stored trajectory, and e
 
 \paragraph{Performance metrics}\label{sec:metrics} Table~\ref{tab:metrics} lists the metrics we report, what each measures, and where it is used in the analysis. Let $\hat{p}_i$ and $p_i$ be the estimated and reference positions of the $N$ associated poses, $T$ the sequence duration and $L$ the path length of the evaluated cell. The Umeyama alignment finds the scale $\hat{s}$ (reference over estimate), rotation $R$ and translation $t$ that minimise $\sum_i\|p_i-(sR\hat{p}_i+t)\|^2$; the SE(3) alignment is the same with $s=1$. The metrics are
 \begin{align}
-\mathrm{ATE}_{\mathrm{Sim}(3)} &= \sqrt{\tfrac{1}{N}\textstyle\sum_i \|p_i-(\hat{s}R\hat{p}_i+t)\|^2}, & \mathrm{ATE}_{\mathrm{SE}(3)} &= \sqrt{\tfrac{1}{N}\textstyle\sum_i \|p_i-(R'\hat{p}_i+t')\|^2}, \label{eq:ate}\\
-\varepsilon_s &= 100\,|\hat{s}-1|\;\%, & D_{X} &= 100\,\frac{\mathrm{ATE}_{X}}{L}\;\%, \label{eq:drift}\\
-Y &= \frac{T_{\mathrm{cov}}}{T}, & C &= \mathbf{1}\!\left[\mathrm{ATE}_{\mathrm{Sim}(3)} \ge 0.9\,\sigma_{\mathrm{ref}} \;\text{or}\; \hat{s}<0.01\right], \label{eq:gates}\\
-\mathrm{RPE}^{1\,\mathrm{s}}_t &= \sqrt{\tfrac{1}{M}\textstyle\sum_{(i,j)} \|(\tilde{p}_j-\tilde{p}_i)-(p_j-p_i)\|^2}, & \hat{\pi}_{\pm} &= \frac{\hat{\pi}+\frac{z^2}{2n}\pm z\sqrt{\frac{\hat{\pi}(1-\hat{\pi})}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}}, \label{eq:rpe}
+\mathrm{ATE}_{\mathrm{Sim}(3)} &= \sqrt{\tfrac{1}{N}\textstyle\sum_i \|p_i-(\hat{s}R\hat{p}_i+t)\|^2} \label{eq:ate}\\
+\mathrm{ATE}_{\mathrm{SE}(3)} &= \sqrt{\tfrac{1}{N}\textstyle\sum_i \|p_i-(R'\hat{p}_i+t')\|^2} \label{eq:atese}\\
+\varepsilon_s &= 100\,|\hat{s}-1|\;\% \label{eq:eps}\\
+D_{X} &= 100\,\frac{\mathrm{ATE}_{X}}{L}\;\% \label{eq:drift}\\
+Y &= \frac{T_{\mathrm{cov}}}{T} \label{eq:yield}\\
+C &= \mathbf{1}\!\left[\mathrm{ATE}_{\mathrm{Sim}(3)} \ge 0.9\,\sigma_{\mathrm{ref}} \;\text{or}\; \hat{s}<0.01\right] \label{eq:gates}\\
+\mathrm{RPE}^{1\,\mathrm{s}}_t &= \sqrt{\tfrac{1}{M}\textstyle\sum_{(i,j)} \|(\tilde{p}_j-\tilde{p}_i)-(p_j-p_i)\|^2} \label{eq:rpe}\\
+\hat{\pi}_{\pm} &= \frac{\hat{\pi}+\frac{z^2}{2n}\pm z\sqrt{\frac{\hat{\pi}(1-\hat{\pi})}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}} \label{eq:wilson}
 \end{align}
 where $R',t'$ are the SE(3) alignment, $\tilde{p}_i=\hat{s}R\hat{p}_i+t$ the Sim(3)-aligned estimate, $(i,j)$ the $M$ pose pairs one second apart, $T_{\mathrm{cov}}$ the duration spanned by emitted poses (gaps longer than one second excluded), $\sigma_{\mathrm{ref}}$ the root-mean-square distance of the reference from its centroid, $X\in\{\mathrm{Sim}(3),\mathrm{SE}(3)\}$, and $\hat{\pi}_{\pm}$ the Wilson score interval of the pass rate $\hat{\pi}=k/n$ ($k$ passing runs of $n$, $z=1.96$ for 95\,\%). Shape and scale are separated on purpose: $\mathrm{ATE}_{\mathrm{Sim}(3)}$ and $D_{\mathrm{Sim}(3)}$ judge the trajectory with scale removed, $\varepsilon_s$ and $D_{\mathrm{SE}(3)}$ judge what a vehicle would navigate with. The drift $D$ normalises the error by the distance travelled, which makes cells evaluated over different intervals comparable (Table~\ref{tab:derived}).
 
@@ -299,7 +303,7 @@ The learned systems behave as on the grid. DROID-SLAM reproduces both trajectori
 
 
 \begin{table}[t]
-\caption{Pass rate of the repeated inertial cells with the 95\,\% Wilson score interval (Eq.~\ref{eq:rpe}); five runs per cell, the single-run grid cell not included.}\label{tab:pass}
+\caption{Pass rate of the repeated inertial cells with the 95\,\% Wilson score interval (Eq.~\ref{eq:wilson}); five runs per cell, the single-run grid cell not included.}\label{tab:pass}
 \footnotesize\setlength{\tabcolsep}{4pt}
 \input{tables/t_metrics_pass}
 \end{table}
