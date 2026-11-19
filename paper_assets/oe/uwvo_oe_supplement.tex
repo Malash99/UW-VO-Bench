@@ -10,6 +10,7 @@
 \usepackage{caption}
 \input{numbers}
 \input{numbers_mocap}
+\input{numbers_metrics}
 \providecommand{\pgt}{pseudo-ground-truth}
 \providecommand{\ie}{i.e.}
 \providecommand{\ok}{\checkmark}\providecommand{\so}{$\dagger$}\providecommand{\fy}{\textsc{fail: yield}}\providecommand{\fs}{\textsc{fail: shape}}
@@ -76,7 +77,7 @@ Ahmed Malash, Mohamed Medhat Gaber, Mohammed Ibrahim Awad, Nancy Emad Elhady
 
 \paragraph{Learned monocular VO} Against millimetre ground truth the picture of the grid is unchanged. DPVO and DROID-SLAM pass every cell and reproduce the shape to \MocapDPVORawHaudNineSimATE--\MocapDPVORawHaudFourSimATE\,m and \MocapDROIDSLAMRawHaudSevenSimATE--\MocapDROIDSLAMRawHaudFourSimATE\,m (raw), while their scale factors are arbitrary and change from sequence to sequence: \MocapDPVORawHaudFourScale--\MocapDPVORawHaudTwoScale{} for DPVO and \MocapDROIDSLAMRawHaudFourScale--\MocapDROIDSLAMRawHaudNineScale{} for DROID-SLAM, so that the SE(3) errors are up to an order of magnitude larger than the Sim(3) errors and, for DROID-SLAM on sequence 04 (the fastest sequence, $\hat{s}$ = \MocapDROIDSLAMRawHaudFourScale), the Sim(3) error itself approaches the reference spread. TartanVO is scale-flagged on every cell ($\hat{s}$ of \MocapTartanVORawHaudNineScale--\MocapTartanVORawHaudFourScale) with shape errors of \MocapTartanVORawHaudFourSimATE--\MocapTartanVORawHaudTwoSimATE\,m.
 
-\paragraph{Classical monocular-inertial} HAUD gives a second check of the two inertial systems, on a different sensor rig and against a reference that does not share their IMU. VINS-Fusion's scale is again correct in every cell that passes the gates, and here ORB-SLAM3's is too: VINS-Fusion passes \HaudVINSFusionRawPass{} of \HaudVINSFusionRawN{} raw cells with $\hat{s}$ = \MocapVINSFusionRawHaudTwoScale--\MocapVINSFusionRawHaudSevenScale{} and SE(3) errors of \MocapVINSFusionRawHaudSevenSeATE--\MocapVINSFusionRawHaudTwoSeATE\,m, and ORB-SLAM3 passes \HaudORBSLAMRawPass{} of \HaudORBSLAMRawN{} with $\hat{s}$ = \MocapORBSLAMRawHaudTwoScale{} and \MocapORBSLAMRawHaudSevenScale{} and SE(3) errors of \MocapORBSLAMRawHaudSevenSeATE\,m and \MocapORBSLAMRawHaudTwoSeATE\,m, the smallest errors of the study. The near-unity scale factors of the grid are therefore not an artefact of the shared IMU. The failures are of the kind the grid predicts for slow motion. In \HaudORBSLAMFailN{} of its \HaudORBSLAMN{} cells ORB-SLAM3 reports ``not enough motion'' at every inertial-initialisation attempt until the final seconds and emits poses for a small fraction of the sequence only (time yields \MocapORBSLAMCLAHEHaudFourYield--\MocapORBSLAMCLAHEHaudNineYield), or never initialises and exits without a trajectory (CLAHE, sequence 02); which sequences it passes is not simply a matter of speed, since it passes sequence 07, the slowest. VINS-Fusion fails only on sequence 04, the fastest, on both streams: its estimator diverges within seconds of initialisation (positions grow to kilometres amid repeated linear-solver failures), which the scale gate catches; dropping the frames before the first IMU sample (departure~b) does not change this, and sequence 04 is also the one on which DROID-SLAM's scale factor falls to \MocapDROIDSLAMRawHaudFourScale. CLAHE leaves VINS-Fusion's three passing cells at \MocapVINSFusionCLAHEHaudNineSeATE--\MocapVINSFusionCLAHEHaudTwoSeATE\,m SE(3) error with $\hat{s}$ = \MocapVINSFusionCLAHEHaudTwoScale--\MocapVINSFusionCLAHEHaudNineScale, below raw on sequences 07 and 09 and above it on 02, differences within the ground-truth frame uncertainty discussed below. Each of these outcomes is a single run, so the pass counts, not the identity of the failing sequences, are the result.
+\paragraph{Classical monocular-inertial} HAUD gives a second check of the two inertial systems, on a different sensor rig and against a reference that does not share their IMU. VINS-Fusion's scale is again correct in every cell that passes the gates, and here ORB-SLAM3's is too: VINS-Fusion passes \HaudVINSFusionRawPass{} of \HaudVINSFusionRawN{} raw cells with $\hat{s}$ = \MocapVINSFusionRawHaudTwoScale--\MocapVINSFusionRawHaudSevenScale{} and SE(3) errors of \MocapVINSFusionRawHaudSevenSeATE--\MocapVINSFusionRawHaudTwoSeATE\,m, and ORB-SLAM3 passes \HaudORBSLAMRawPass{} of \HaudORBSLAMRawN{} with $\hat{s}$ = \MocapORBSLAMRawHaudTwoScale{} and \MocapORBSLAMRawHaudSevenScale{} and SE(3) errors of \MocapORBSLAMRawHaudSevenSeATE\,m and \MocapORBSLAMRawHaudTwoSeATE\,m, the smallest errors of the study. This supports, but cannot establish for the grid sequences themselves, that the near-unity scale factors of the grid are not an artefact of the shared IMU. The failures are of the kind seen on the grid. In \HaudORBSLAMFailN{} of its \HaudORBSLAMN{} cells ORB-SLAM3 reports ``not enough motion'' at every inertial-initialisation attempt until the final seconds and emits poses for a small fraction of the sequence only (time yields \MocapORBSLAMCLAHEHaudFourYield--\MocapORBSLAMCLAHEHaudNineYield), or never initialises and exits without a trajectory (CLAHE, sequence 02); which sequences it passes is not simply a matter of speed, since it passes sequence 07, the slowest. VINS-Fusion fails only on sequence 04, the fastest, on both streams: its estimator diverges within seconds of initialisation (positions grow to kilometres amid repeated linear-solver failures), which fails the shape criterion of the collapse gate; dropping the frames before the first IMU sample (departure~b) does not change this, and sequence 04 is also the one on which DROID-SLAM's scale factor falls to \MocapDROIDSLAMRawHaudFourScale. CLAHE leaves VINS-Fusion's three passing cells at \MocapVINSFusionCLAHEHaudNineSeATE--\MocapVINSFusionCLAHEHaudTwoSeATE\,m SE(3) error with $\hat{s}$ = \MocapVINSFusionCLAHEHaudTwoScale--\MocapVINSFusionCLAHEHaudNineScale, below raw on sequences 07 and 09 and above it on 02, differences within the ground-truth frame uncertainty discussed below. Each of these outcomes is a single run, so the pass counts, not the identity of the failing sequences, are the result.
 
 Two caveats bound this check. The frame of the released ground truth (motion-capture marker or IMU) is not documented; applying the distributed marker--IMU calibration in either direction changes the ATEs by less than 1\,cm, which is therefore the resolution of the inertial comparisons. And the sequences are short and confined to a $4\times2$\,m pool, so drift over tens of metres, which dominates the grid, is not exercised.
 
@@ -86,7 +87,7 @@ ORB-SLAM3 was built from the upstream repository (commit \texttt{4452a3c}, after
 \section*{S3 Runtime}
 DROID-SLAM runs at about \DROIDSLAMFpsOne{} and DPVO at about \DPVOFpsOne{} frames per second on the RTX~5060\,Ti (MC-1, front end only: the final global bundle adjustment and trajectory filling are excluded from the timing and from the GPU memory peaks of about \DROIDSLAMGpuGB\,GB and \DPVOGpuGB\,GB). ORB-SLAM3 and VINS-Fusion run on the CPU inside Docker; ORB-SLAM3 required \ORBSLAMWallOne\,s of wall-clock time, including container start-up and vocabulary loading, for the \MotOneDur\,s MC-1 sequence, and VINS-Fusion consumed its rosbag at real-time playback rate without falling behind. These figures are indicative only: the two families run on different hardware and the classical systems were not tuned for throughput.
 
-\section*{Tables S7--S10 and Fig. S1}
+\section*{Tables S7--S12 and Fig. S1}
 \begin{table}[!ht]
 \centering
 \caption{Five repeated runs of the two monocular-inertial systems on the raw and CLAHE streams.}
@@ -114,6 +115,30 @@ DROID-SLAM runs at about \DROIDSLAMFpsOne{} and DPVO at about \DPVOFpsOne{} fram
 \caption{Resample-only control for the two monocular-inertial systems, next to the raw and learned-restoration cells of the grid (single runs).}
 \footnotesize\setlength{\tabcolsep}{4pt}\input{tables/t_control}
 \tabnote{Resample-only: raw frames passed through the 256$\times$256 down- and up-sampling of the learned restoration pipeline with no network. \textsc{fail}\,(reason): the cell did not pass a gate (Sect.~5 of the main paper). MI: monocular-inertial.}
+\end{table}
+\begin{table}[!ht]
+\centering
+\caption{Sensitivity of the gate outcomes to the thresholds: number of the 70 grid cells that pass for other yield thresholds (rows) and shape-collapse thresholds (columns, as a fraction of the reference spread). The scale-divergence rule ($\hat{s}<0.01$) is kept. Bold: the thresholds used in the paper.}
+\footnotesize\setlength{\tabcolsep}{6pt}\input{tables/t_sensitivity}
+\tabnote{Recomputed from the stored time yield, Sim(3) ATE, reference spread and scale of every cell; the two cells that crashed fail under every threshold.}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{Configuration of the five systems as run on the grid.}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{2.1cm}p{3.0cm}p{3.3cm}p{3.9cm}p{1.5cm}@{}}
+\toprule
+System & Image input & Global optimisation & Trajectory that is scored & Pose rate \\
+\midrule
+TartanVO & undistorted, centre crop 640$\times$448 & none (frame-to-frame) & accumulated relative poses, causal & 20\,Hz \\
+DPVO & undistorted, 720$\times$540 & sliding-window bundle adjustment, no loop closure & poses returned at termination & 20\,Hz \\
+DROID-SLAM & undistorted, resized to 512$\times$384 & global bundle adjustment at termination & final optimised trajectory, all frames & 20\,Hz \\
+ORB-SLAM3 (MI) & native fisheye, 720$\times$540, 1500 ORB features & local mapping, loop closing and map merging active & frame trajectory written at shutdown & 20\,Hz \\
+VINS-Fusion (MI) & native fisheye, 720$\times$540, 150 tracked corners & sliding-window optimisation, loop-closure node not launched & poses emitted in real time by the estimator & 10\,Hz \\
+\bottomrule
+\end{tabular}
+\tabnote{MI: monocular-inertial. Both inertial systems use the IMU noise values distributed with the dataset (accelerometer noise density $1.86\times10^{-2}$\,m\,s$^{-2}$/$\sqrt{\mathrm{Hz}}$ and bias random walk $4.33\times10^{-3}$\,m\,s$^{-3}$/$\sqrt{\mathrm{Hz}}$; gyroscope $5.87\times10^{-4}$\,rad\,s$^{-1}$/$\sqrt{\mathrm{Hz}}$ and $2.866\times10^{-3}$\,rad\,s$^{-2}$/$\sqrt{\mathrm{Hz}}$) and the air camera--IMU extrinsics. VINS-Fusion applies the calibrated camera--IMU time offset of 1.8\,ms without estimating it online and does not estimate the extrinsics online; ORB-SLAM3 has no time-offset parameter. All scores are computed after one alignment over the whole trajectory.}
 \end{table}
 \begin{figure}[!ht]
 \centering
