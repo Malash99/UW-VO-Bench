@@ -31,7 +31,7 @@ from src.utils.paths import ntnu_data_root  # noqa: E402
 OUT = Path(__file__).resolve().parent / "figures"
 CAN = ROOT / "results" / "canonical"
 ORB, VINS = "ORB-SLAM3 mono-inertial", "VINS-Fusion mono-inertial"
-FAIL_COLOR = "#b03a2e"
+FAIL_COLOR = "#000000"
 plt.rcParams.update({"font.size": 9.5, "axes.titlesize": 10, "axes.labelsize": 9.5, "legend.fontsize": 8.5,
                      "xtick.labelsize": 8.5, "ytick.labelsize": 8.5})
 

@@ -251,9 +251,9 @@ def fig_grid_outcomes():
                     assert st == "FAIL_SCALE", st
                     lab = "div." if (r["scale"] is not None and abs(r["scale"]) < rb.COLLAPSE_S) else "shape"
                 n[lab] += 1
-                ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fill=True, fc="#f6dcd9", hatch="///", ec="#c0392b", lw=0.4))
+                ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fill=True, fc="#f2f2f2", hatch="///", ec="#555555", lw=0.4))
                 ax.text(j, i, {"yield": "Y", "shape": "S", "div.": "D", "crash": "C"}[lab], ha="center", va="center",
-                        fontsize=10, color="#7b241c", fontweight="bold")
+                        fontsize=10, color="#000000", fontweight="bold")
         ax.set_xticks(range(len(mpt.ENH_ORDER))); ax.set_xticklabels(mpt.ENH_ORDER, rotation=35, ha="right", fontsize=8.5)
         ax.set_yticks(range(len(mpt.METHOD_ORDER))); ax.set_yticklabels([mpt.METHOD_TEX[m] for m in mpt.METHOD_ORDER], fontsize=8.5)
         ax.set_title(mpt.SEQ_TEX[seq], fontsize=10)

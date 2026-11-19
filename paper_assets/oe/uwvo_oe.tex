@@ -41,6 +41,8 @@
 
 \journal{Ocean Engineering}
 
+\newcommand{\DOIprefix}{}
+\newcommand{\doi}[1]{\url{https://doi.org/#1}}
 \begin{document}
 \begin{frontmatter}
 
@@ -317,9 +319,6 @@ We benchmarked five unmodified open-source monocular VO/VIO systems with seven i
 \section*{Declaration of competing interest}
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 
-\section*{Acknowledgements}
-We thank the dataset authors at the NTNU Autonomous Robots Lab for releasing the underwater visual--inertial dataset and for clarifying the convention of the motion-capture frame.
-
 \section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
 During the preparation of this work the authors used AI-assisted tools (Claude, Anthropic) to assist with code development, literature retrieval, manuscript drafting and a technical audit of the results pipeline. After using these tools, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
 
@@ -328,6 +327,9 @@ This research did not receive any specific grant from funding agencies in the pu
 
 \section*{Data availability}
 Trajectories, Docker images, the canonical results file and every script used to produce the tables and figures of this paper are available in the public repository \url{https://github.com/Malash99/UW-VO-Bench} (release tag \texttt{paper-v1.7}); an archived copy of that release with a persistent DOI will be deposited on Zenodo upon acceptance. The NTNU dataset is the property of its authors and is available from them \citep{ntnu_underwater_dataset,ntnu_underwater_dataset_github} under the BSD 3-Clause licence; HAUD is available from its authors \citep{song2021haud}; neither is redistributed with our repository.
+
+\section*{Acknowledgements}
+We thank the dataset authors at the NTNU Autonomous Robots Lab for releasing the underwater visual--inertial dataset and for clarifying the convention of the motion-capture frame.
 
 \begingroup\linespread{1.0}\selectfont
 \bibliographystyle{elsarticle-harv}

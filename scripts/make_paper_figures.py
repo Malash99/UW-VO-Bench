@@ -31,8 +31,9 @@ FIGS = PROJECT_ROOT / "paper_assets" / "jirs" / "figures"
 CSV = PROJECT_ROOT / "results" / "canonical" / "benchmark_rescored.csv"
 SEQS = ["mclab_1", "mclab_2"]
 SEQ_TEX = {"mclab_1": "MC-1", "mclab_2": "MC-2"}
-COLORS = {"TartanVO (scale-free)": "#6b6b6b", "DPVO": "#1f77b4", "DROID-SLAM": "#2ca02c",
-          "ORB-SLAM3 mono-inertial": "#d62728", "VINS-Fusion mono-inertial": "#9467bd"}
+# Okabe-Ito palette (distinguishable with impaired colour vision)
+COLORS = {"TartanVO (scale-free)": "#6b6b6b", "DPVO": "#0072B2", "DROID-SLAM": "#009E73",
+          "ORB-SLAM3 mono-inertial": "#D55E00", "VINS-Fusion mono-inertial": "#CC79A7"}
 SHORT = {"TartanVO (scale-free)": "TartanVO", "DPVO": "DPVO", "DROID-SLAM": "DROID-SLAM",
          "ORB-SLAM3 mono-inertial": "ORB-SLAM3 (MI)", "VINS-Fusion mono-inertial": "VINS-Fusion (MI)"}
 
