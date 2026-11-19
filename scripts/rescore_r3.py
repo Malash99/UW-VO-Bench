@@ -100,8 +100,8 @@ def control_repeats(macros):
                 sim = np.array([r["ate_sim3_rmse"] for r in ok]); sc = np.array([r["scale"] for r in ok])
                 macros += [nc(tag + "SimMin", f"{sim.min():.3f}"), nc(tag + "SimMax", f"{sim.max():.3f}"), nc(tag + "SimMed", f"{np.median(sim):.3f}"),
                            nc(tag + "ScaleMin", f"{sc.min():.3f}"), nc(tag + "ScaleMax", f"{sc.max():.3f}")]
-                fs = f"{sim.min():.3f}--{sim.max():.3f}" if k > 1 else f"{sim[0]:.3f}"
-                fc = f"{sc.min():.3f}--{sc.max():.3f}" if k > 1 else f"{sc[0]:.3f}"
+                fs = f"{sim.min():.3f}--{sim.max():.3f}" if f"{sim.min():.3f}" != f"{sim.max():.3f}" else f"{sim[0]:.3f}"
+                fc = f"{sc.min():.3f}--{sc.max():.3f}" if f"{sc.min():.3f}" != f"{sc.max():.3f}" else f"{sc[0]:.3f}"
             else:
                 fs = fc = "--"
             tab.append(f"{tex} & {SEQ_TAG[seq][1]} & {k}/{n} & {', '.join(outs)} & {fs} & {fc} " + BS + BS)

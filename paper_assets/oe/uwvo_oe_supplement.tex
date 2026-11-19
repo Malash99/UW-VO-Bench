@@ -143,9 +143,9 @@ VINS-Fusion (MI) & native fisheye, 720$\times$540, 150 tracked corners & sliding
 \end{table}
 \begin{table}[!ht]
 \centering
-\caption{Five repeated runs of the four resample-only control cells. \CtlRepTotalPass{} of the \CtlRepTotalN{} runs pass the gates.}
+\caption{Five further runs of the four resample-only control cells (the earlier single runs are in Table~S10). \CtlRepTotalPass{} of the \CtlRepTotalN{} runs pass the gates.}
 \footnotesize\setlength{\tabcolsep}{4pt}\input{tables/t_control_repeats}
-\tabnote{Outcome codes: Y, time yield below 0.5; D, scale divergence ($\hat{s}<0.01$). The five VINS-Fusion runs on each sequence agree to the digits shown. 95\,\% Wilson intervals of the pass rates: ORB-SLAM3 \CtlRepORBSLAMOneWilsonLo--\CtlRepORBSLAMOneWilsonHi\,\% (MC-1) and \CtlRepORBSLAMTwoWilsonLo--\CtlRepORBSLAMTwoWilsonHi\,\% (MC-2); VINS-Fusion \CtlRepVINSFusionOneWilsonLo--\CtlRepVINSFusionOneWilsonHi\,\% and \CtlRepVINSFusionTwoWilsonLo--\CtlRepVINSFusionTwoWilsonHi\,\%.}
+\tabnote{Outcome codes: Y, time yield below 0.5; D, scale divergence ($\hat{s}<0.01$). The five VINS-Fusion runs on MC-1 differ only beyond the digits shown; its five runs on MC-2 are separate executions whose output files are identical. 95\,\% Wilson intervals of the pass rates: ORB-SLAM3 \CtlRepORBSLAMOneWilsonLo--\CtlRepORBSLAMOneWilsonHi\,\% (MC-1) and \CtlRepORBSLAMTwoWilsonLo--\CtlRepORBSLAMTwoWilsonHi\,\% (MC-2); VINS-Fusion \CtlRepVINSFusionOneWilsonLo--\CtlRepVINSFusionOneWilsonHi\,\% and \CtlRepVINSFusionTwoWilsonLo--\CtlRepVINSFusionTwoWilsonHi\,\%.}
 \end{table}
 \begin{figure}[!ht]
 \centering
