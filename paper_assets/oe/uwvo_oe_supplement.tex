@@ -11,6 +11,7 @@
 \input{numbers}
 \input{numbers_mocap}
 \input{numbers_metrics}
+\input{numbers_r3}
 \providecommand{\pgt}{pseudo-ground-truth}
 \providecommand{\ie}{i.e.}
 \providecommand{\ok}{\checkmark}\providecommand{\so}{$\dagger$}\providecommand{\fy}{\textsc{fail: yield}}\providecommand{\fs}{\textsc{fail: shape}}
@@ -87,7 +88,7 @@ ORB-SLAM3 was built from the upstream repository (commit \texttt{4452a3c}, after
 \section*{S3 Runtime}
 DROID-SLAM runs at about \DROIDSLAMFpsOne{} and DPVO at about \DPVOFpsOne{} frames per second on the RTX~5060\,Ti (MC-1, front end only: the final global bundle adjustment and trajectory filling are excluded from the timing and from the GPU memory peaks of about \DROIDSLAMGpuGB\,GB and \DPVOGpuGB\,GB). ORB-SLAM3 and VINS-Fusion run on the CPU inside Docker; ORB-SLAM3 required \ORBSLAMWallOne\,s of wall-clock time, including container start-up and vocabulary loading, for the \MotOneDur\,s MC-1 sequence, and VINS-Fusion consumed its rosbag at real-time playback rate without falling behind. These figures are indicative only: the two families run on different hardware and the classical systems were not tuned for throughput.
 
-\section*{Tables S7--S12 and Fig. S1}
+\section*{Tables S7--S13 and Fig. S1}
 \begin{table}[!ht]
 \centering
 \caption{Five repeated runs of the two monocular-inertial systems on the raw and CLAHE streams.}
@@ -139,6 +140,12 @@ VINS-Fusion (MI) & native fisheye, 720$\times$540, 150 tracked corners & sliding
 \bottomrule
 \end{tabular}
 \tabnote{MI: monocular-inertial. Both inertial systems use the IMU noise values distributed with the dataset (accelerometer noise density $1.86\times10^{-2}$\,m\,s$^{-2}$/$\sqrt{\mathrm{Hz}}$ and bias random walk $4.33\times10^{-3}$\,m\,s$^{-3}$/$\sqrt{\mathrm{Hz}}$; gyroscope $5.87\times10^{-4}$\,rad\,s$^{-1}$/$\sqrt{\mathrm{Hz}}$ and $2.866\times10^{-3}$\,rad\,s$^{-2}$/$\sqrt{\mathrm{Hz}}$) and the air camera--IMU extrinsics. VINS-Fusion applies the calibrated camera--IMU time offset of 1.8\,ms without estimating it online and does not estimate the extrinsics online; ORB-SLAM3 has no time-offset parameter. All scores are computed after one alignment over the whole trajectory.}
+\end{table}
+\begin{table}[!ht]
+\centering
+\caption{Five repeated runs of the four resample-only control cells. \CtlRepTotalPass{} of the \CtlRepTotalN{} runs pass the gates.}
+\footnotesize\setlength{\tabcolsep}{4pt}\input{tables/t_control_repeats}
+\tabnote{Outcome codes: Y, time yield below 0.5; D, scale divergence ($\hat{s}<0.01$). The five VINS-Fusion runs on each sequence agree to the digits shown. 95\,\% Wilson intervals of the pass rates: ORB-SLAM3 \CtlRepORBSLAMOneWilsonLo--\CtlRepORBSLAMOneWilsonHi\,\% (MC-1) and \CtlRepORBSLAMTwoWilsonLo--\CtlRepORBSLAMTwoWilsonHi\,\% (MC-2); VINS-Fusion \CtlRepVINSFusionOneWilsonLo--\CtlRepVINSFusionOneWilsonHi\,\% and \CtlRepVINSFusionTwoWilsonLo--\CtlRepVINSFusionTwoWilsonHi\,\%.}
 \end{table}
 \begin{figure}[!ht]
 \centering
