@@ -1,0 +1,10 @@
+Figure_1.pdf	image_streams_v18.pdf
+Figure_2.pdf	pipeline_v18.pdf
+Figure_3.pdf	grid_outcomes.pdf
+Figure_4.pdf	availability.pdf
+Figure_5.pdf	trajectories_raw.pdf
+Figure_6.pdf	clahe_pairs.pdf
+Figure_7.pdf	repeats_runs.pdf
+Figure_8.pdf	mocap_validation_v18.pdf
+Figure_9.pdf	scale_excitation.pdf
+Figure_S1.pdf	failure_asymmetry.pdf
