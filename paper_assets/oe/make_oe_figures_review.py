@@ -170,14 +170,14 @@ def fig_availability():
                     if r["status"] != "OK":
                         name += f"   [{stat[r['status']]}]"
                 ylabels.append(name); y += 1
-        ax.set_yticks(range(len(ylabels))); ax.set_yticklabels(ylabels, fontsize=8)
-        ax.invert_yaxis(); ax.set_xlim(0, dur); ax.set_xlabel("time since first frame [s]", fontsize=8.5)
-        ax.set_title(lab, fontsize=9.5); ax.tick_params(axis="x", labelsize=8)
+        ax.set_yticks(range(len(ylabels))); ax.set_yticklabels(ylabels, fontsize=9.5)
+        ax.invert_yaxis(); ax.set_xlim(0, dur); ax.set_xlabel("time since first frame [s]", fontsize=10)
+        ax.set_title(lab, fontsize=11); ax.tick_params(axis="x", labelsize=9.5)
         ax.axhline(len(strs) - 0.5, color="0.5", lw=0.5)
     from matplotlib.patches import Patch
     h = [Patch(color="0.88", label="reference valid"), Patch(color=mpf.COLORS[VINS], label="poses emitted (VINS-Fusion), cell passed"),
          Patch(color=mpf.COLORS[ORB], label="poses emitted (ORB-SLAM3), cell passed"), Patch(color=FAIL_COLOR, label="poses emitted, cell failed a gate")]
-    fig.legend(handles=h, loc="lower center", ncol=2, frameon=False, fontsize=8.5, bbox_to_anchor=(0.5, -0.01))
+    fig.legend(handles=h, loc="lower center", ncol=2, frameon=False, fontsize=10, bbox_to_anchor=(0.5, -0.01))
     fig.tight_layout(rect=(0, 0.05, 1, 1)); save(fig, "availability")
 
 
