@@ -82,8 +82,9 @@ def cover_letter():
         "We have tried to be explicit about the limits of the study. The reference trajectory of the two main sequences is the "
         "output of a visual-inertial estimator, which we call pseudo-ground truth throughout; most cells are single runs; and the "
         "data come from one vehicle in one basin. These points are discussed in a dedicated limitations section.",
-        "All code, result files, container images and trajectories needed to reproduce every table and figure are public, and "
-        "every number in the text is generated from the result files. The datasets belong to their authors and are cited.",
+        "The code, the result files and the container build files behind every table and figure are public, and the estimated "
+        "trajectories are available on request. Every number in the text is generated from the result files. The datasets belong "
+        "to their authors and are cited.",
         "The manuscript has not been published previously and is not under consideration elsewhere. All authors have approved the "
         "submission. The authors have no competing interests to declare, and the work received no funding. The use of AI-assisted "
         "tools during preparation is declared in the manuscript, as the journal requires. The manuscript has 40 pages including "
