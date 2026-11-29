@@ -50,7 +50,7 @@ def cover_letter():
     d = Document()
     d.styles["Normal"].font.size = Pt(11)
     paras = [
-        "[Date]",
+        __import__("datetime").date.today().strftime("%d %B %Y").lstrip("0"),
         "To the Editors-in-Chief, Ocean Engineering",
         "Dear Editors,",
         f"We submit the manuscript \u201c{TITLE}\u201d for consideration as an original research paper in Ocean Engineering.",
@@ -97,8 +97,41 @@ def cover_letter():
     d.save(OUT / "cover_letter.docx")
 
 
+def latex_source(stem, prefix):
+    """Self-contained, flat LaTeX source for the submission system (it accepts no sub-folders):
+    every \\input is expanded in place and the figures are referenced by their Figure_k file names."""
+    dst = OUT / "manuscript_latex"
+    dst.mkdir(exist_ok=True)
+    src = (OE / f"{stem}.tex").read_text(encoding="utf8")
+
+    def expand(text, depth=0):
+        def rep(m):
+            f = OE / (m.group(1) if m.group(1).endswith(".tex") else m.group(1) + ".tex")
+            return expand(f.read_text(encoding="utf8").rstrip("\n"), depth + 1)
+        return re.sub(r"\\input\{([^}]+)\}", rep, text) if depth < 4 else text
+
+    src = expand(src)
+    assert "\\input{" not in src
+    k = [0]
+
+    def fig(m):
+        k[0] += 1
+        shutil.copyfile(OE / "figures" / f"{m.group(2)}.pdf", dst / f"{prefix}{k[0]}.pdf")
+        return f"\\includegraphics{m.group(1) or ''}{{{prefix}{k[0]}}}"
+    src = re.sub(r"\\includegraphics(\[[^\]]*\])?\{figures/([^}]+)\}", fig, src)
+    src = src.replace(f"\\bibliography{{{stem}}}", "\\bibliography{uwvo_oe}")
+    (dst / f"{stem}.tex").write_text(src, encoding="utf8")
+    shutil.copyfile(OE / "uwvo_oe.bib", dst / "uwvo_oe.bib")
+    if (OE / f"{stem}.bbl").exists():
+        shutil.copyfile(OE / f"{stem}.bbl", dst / f"{stem}.bbl")
+    return dst
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
+    latex_source("uwvo_oe", "Figure_")
+    shutil.copyfile(OE / "uwvo_oe.pdf", OUT / "manuscript.pdf")
+    shutil.copyfile(OE / "uwvo_oe_supplement.pdf", OUT / "supplementary_material.pdf")
     for a, b in figures():
         print(a, "<-", b)
     for i in highlights():
