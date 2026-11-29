@@ -119,11 +119,17 @@ def latex_source(stem, prefix):
         shutil.copyfile(OE / "figures" / f"{m.group(2)}.pdf", dst / f"{prefix}{k[0]}.pdf")
         return f"\\includegraphics{m.group(1) or ''}{{{prefix}{k[0]}}}"
     src = re.sub(r"\\includegraphics(\[[^\]]*\])?\{figures/([^}]+)\}", fig, src)
-    src = src.replace(f"\\bibliography{{{stem}}}", "\\bibliography{uwvo_oe}")
+    # The submission system refuses a .bbl that shares the .tex file's name, so the formatted reference list
+    # is embedded in the .tex itself; the .bib is shipped under another name for the typesetter.
+    bbl = (OE / f"{stem}.bbl").read_text(encoding="utf8")
+    m = re.search(r"\\bibliographystyle\{[^}]*\}\s*\\bibliography\{[^}]*\}", src)
+    assert m, "bibliography commands not found"
+    src = src[:m.start()] + bbl.rstrip("\n") + src[m.end():]
     (dst / f"{stem}.tex").write_text(src, encoding="utf8")
-    shutil.copyfile(OE / "uwvo_oe.bib", dst / "uwvo_oe.bib")
-    if (OE / f"{stem}.bbl").exists():
-        shutil.copyfile(OE / f"{stem}.bbl", dst / f"{stem}.bbl")
+    for old in (dst / "uwvo_oe.bib", dst / f"{stem}.bbl"):
+        if old.exists():
+            old.unlink()
+    shutil.copyfile(OE / "uwvo_oe.bib", dst / "references.bib")
     return dst
 
 
