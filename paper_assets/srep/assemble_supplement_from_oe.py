@@ -8,6 +8,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OE = HERE.parent / "oe"
+import sys
+if (HERE / "uwvo_srep_supplement.tex").exists() and "--force" not in sys.argv:
+    sys.exit("uwvo_srep_supplement.tex exists and has been edited by hand; pass --force to overwrite it")
 u = (OE / "uwvo_oe_supplement.tex").read_text(encoding="utf8")
 main = (OE / "uwvo_oe.tex").read_text(encoding="utf8").split("\n")
 

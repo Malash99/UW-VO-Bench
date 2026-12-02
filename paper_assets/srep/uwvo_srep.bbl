@@ -129,9 +129,9 @@
 \bibinfo{author}{Qin, T.}, \bibinfo{author}{Pan, J.}, \bibinfo{author}{Cao, S.}
   \& \bibinfo{author}{Shen, S.}
 \newblock \bibinfo{title}{A general optimization-based framework for local
-  odometry estimation with multiple sensors} (\bibinfo{year}{2019}).
-\newblock \urlprefix\url{https://arxiv.org/abs/1901.03638}.
-\newblock \eprint{1901.03638}.
+  odometry estimation with multiple sensors}.
+\newblock \bibinfo{howpublished}{Preprint at
+  \url{https://arxiv.org/abs/1901.03638}} (\bibinfo{year}{2019}).
 
 \bibitem{zuiderveld1994clahe}
 \bibinfo{author}{Zuiderveld, K.}
@@ -273,6 +273,13 @@
   \textbf{\bibinfo{volume}{13}}, \bibinfo{pages}{376--380}
   (\bibinfo{year}{1991}).
 
+\bibitem{song2021haud}
+\bibinfo{author}{Song, Y.} \emph{et~al.}
+\newblock \bibinfo{title}{{HAUD}: A high-accuracy underwater dataset for
+  visual-inertial odometry}.
+\newblock In \emph{\bibinfo{booktitle}{2021 IEEE Sensors}},
+  \bibinfo{pages}{1--4} (\bibinfo{publisher}{IEEE}, \bibinfo{year}{2021}).
+
 \bibitem{ntnu_underwater_dataset_github}
 \bibinfo{author}{Singh, M.}, \bibinfo{author}{Dharmadhikari, M.} \&
   \bibinfo{author}{Alexis, K.}
@@ -283,13 +290,6 @@
   \texttt{ntnu-arl/underwater-datasets}} (\bibinfo{year}{2024}).
 \newblock \urlprefix\url{https://github.com/ntnu-arl/underwater-datasets}.
 \newblock \bibinfo{note}{{BSD} 3-Clause License. Accessed 2026-09-28}.
-
-\bibitem{song2021haud}
-\bibinfo{author}{Song, Y.} \emph{et~al.}
-\newblock \bibinfo{title}{{HAUD}: A high-accuracy underwater dataset for
-  visual-inertial odometry}.
-\newblock In \emph{\bibinfo{booktitle}{2021 IEEE Sensors}},
-  \bibinfo{pages}{1--4} (\bibinfo{publisher}{IEEE}, \bibinfo{year}{2021}).
 
 \bibitem{kannala2006}
 \bibinfo{author}{Kannala, J.} \& \bibinfo{author}{Brandt, S.~S.}

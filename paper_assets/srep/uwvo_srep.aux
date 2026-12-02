@@ -48,58 +48,57 @@
 \newlabel{fig:streams}{{1}{3}{One undistorted MC-1 frame (frame 3000) in the seven image streams: raw, the three classical operators applied at native resolution, and the three learned restoration networks applied at 256$\times $256 and upsampled. The monochrome sensor is fed to the learned networks as a three-channel grey image; their coloured output is what the estimators receive. Source frame: NTNU dataset \citep {ntnu_underwater_dataset}, BSD 3-Clause licence}{figure.1}{}}
 \citation{reaqrovio}
 \BKM@entry{id=2,open,dest={73656374696F6E2E32},srcline={73}}{5C3337365C3337375C303030525C303030655C303030735C303030755C3030306C5C303030745C30303073}
-\BKM@entry{id=3,open,dest={73756273656374696F6E2E322E31},srcline={75}}{5C3337365C3337375C303030475C303030615C303030745C303030655C3030305C3034305C3030306F5C303030755C303030745C303030635C3030306F5C3030306D5C303030655C30303073}
-\BKM@entry{id=4,open,dest={73756273656374696F6E2E322E32},srcline={89}}{5C3337365C3337375C303030555C3030306E5C3030306D5C3030306F5C303030645C303030695C303030665C303030695C303030655C303030645C3030305C3034305C303030735C303030795C303030735C303030745C303030655C3030306D5C303030735C3030305C3034305C3030306F5C3030306E5C3030305C3034305C303030725C303030615C303030775C3030305C3034305C303030695C3030306D5C303030615C303030675C303030655C30303073}
+\BKM@entry{id=3,open,dest={73756273656374696F6E2E322E31},srcline={76}}{5C3337365C3337375C303030475C303030615C303030745C303030655C3030305C3034305C3030306F5C303030755C303030745C303030635C3030306F5C3030306D5C303030655C30303073}
+\BKM@entry{id=4,open,dest={73756273656374696F6E2E322E32},srcline={90}}{5C3337365C3337375C303030555C3030306E5C3030306D5C3030306F5C303030645C303030695C303030665C303030695C303030655C303030645C3030305C3034305C303030735C303030795C303030735C303030745C303030655C3030306D5C303030735C3030305C3034305C3030306F5C3030306E5C3030305C3034305C303030725C303030615C303030775C3030305C3034305C303030695C3030306D5C303030615C303030675C303030655C30303073}
 \def\@LN@column{1}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Gate outcome and Sim(3) ATE [m] of every grid cell (single runs; left: MC-1, right: MC-2). Hatched cells failed a gate: Y, time yield below 0.5; S, shape collapse; D, scale divergence ($\hat  {s}<0.01$); C, process crash. Every TartanVO cell passes with its scale outside $[0.1,10]$ ($\dagger $ in the tables). ORB-SLAM3 and VINS-Fusion run in monocular-inertial (MI) mode; four of their cells per sequence are repeated five times in Sect.~\ref {sec:repeats}.}}{4}{figure.2}\protected@file@percent }
-\newlabel{fig:enhmatrix}{{2}{4}{Gate outcome and Sim(3) ATE [m] of every grid cell (single runs; left: MC-1, right: MC-2). Hatched cells failed a gate: Y, time yield below 0.5; S, shape collapse; D, scale divergence ($\hat {s}<0.01$); C, process crash. Every TartanVO cell passes with its scale outside $[0.1,10]$ ($\dagger $ in the tables). ORB-SLAM3 and VINS-Fusion run in monocular-inertial (MI) mode; four of their cells per sequence are repeated five times in Sect.~\ref {sec:repeats}}{figure.2}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {2}Results}{4}{section.2}\protected@file@percent }
 \newlabel{sec:results}{{2}{4}{Results}{section.2}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Gate outcomes}{4}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Unmodified systems on raw images}{4}{subsection.2.2}\protected@file@percent }
+\newlabel{sec:raw}{{2.2}{4}{Unmodified systems on raw images}{subsection.2.2}{}}
 \def\@LN@column{1}
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Pose availability of every monocular-inertial cell. Coloured bars: spans over which the system emitted poses (gaps longer than 1\,s shown as breaks); grey: spans in which the reference is valid. Top: the grid sequences against the pseudo-ground-truth{}; bottom: the two benchmark-vehicle motion-capture sequences of Sect.~\ref {sec:mocap}, whose reference is piecewise. ORB-SLAM3 initialises tens of seconds to minutes after the first frame; VINS-Fusion emits from the first seconds on every stream, including the cells that later fail the collapse gate.}}{5}{figure.3}\protected@file@percent }
-\newlabel{fig:availability}{{3}{5}{Pose availability of every monocular-inertial cell. Coloured bars: spans over which the system emitted poses (gaps longer than 1\,s shown as breaks); grey: spans in which the reference is valid. Top: the grid sequences against the \pgt {}; bottom: the two benchmark-vehicle motion-capture sequences of Sect.~\ref {sec:mocap}, whose reference is piecewise. ORB-SLAM3 initialises tens of seconds to minutes after the first frame; VINS-Fusion emits from the first seconds on every stream, including the cells that later fail the collapse gate}{figure.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Unmodified systems on raw images}{5}{subsection.2.2}\protected@file@percent }
-\newlabel{sec:raw}{{2.2}{5}{Unmodified systems on raw images}{subsection.2.2}{}}
-\BKM@entry{id=5,open,dest={73756273656374696F6E2E322E33},srcline={111}}{5C3337365C3337375C303030455C303030665C303030665C303030655C303030635C303030745C3030305C3034305C3030306F5C303030665C3030305C3034305C303030695C3030306D5C303030615C303030675C303030655C3030305C3034305C303030655C3030306E5C303030685C303030615C3030306E5C303030635C303030655C3030306D5C303030655C3030306E5C30303074}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Gate outcome and Sim(3) ATE [m] of every grid cell (single runs; left: MC-1, right: MC-2). Hatched cells failed a gate: Y, time yield below 0.5; S, shape collapse; D, scale divergence ($\hat  {s}<0.01$); C, process crash. Every TartanVO cell passes with its scale outside $[0.1,10]$ ($\dagger $ in the tables). ORB-SLAM3 and VINS-Fusion run in monocular-inertial (MI) mode; four of their cells per sequence are repeated five times in Sect.~\ref {sec:repeats}.}}{5}{figure.2}\protected@file@percent }
+\newlabel{fig:enhmatrix}{{2}{5}{Gate outcome and Sim(3) ATE [m] of every grid cell (single runs; left: MC-1, right: MC-2). Hatched cells failed a gate: Y, time yield below 0.5; S, shape collapse; D, scale divergence ($\hat {s}<0.01$); C, process crash. Every TartanVO cell passes with its scale outside $[0.1,10]$ ($\dagger $ in the tables). ORB-SLAM3 and VINS-Fusion run in monocular-inertial (MI) mode; four of their cells per sequence are repeated five times in Sect.~\ref {sec:repeats}}{figure.2}{}}
+\BKM@entry{id=5,open,dest={73756273656374696F6E2E322E33},srcline={112}}{5C3337365C3337375C303030455C303030665C303030665C303030655C303030635C303030745C3030305C3034305C3030306F5C303030665C3030305C3034305C303030695C3030306D5C303030615C303030675C303030655C3030305C3034305C303030655C3030306E5C303030685C303030615C3030306E5C303030635C303030655C3030306D5C303030655C3030306E5C30303074}
+\BKM@entry{id=6,open,dest={73656374696F6E2A2E32},srcline={115}}{5C3337365C3337375C3030304C5C303030655C303030615C303030725C3030306E5C303030655C303030645C3030305C3034305C3030306D5C3030306F5C3030306E5C3030306F5C303030635C303030755C3030306C5C303030615C303030725C3030305C3034305C303030565C3030304F}
 \def\@LN@column{1}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Top-down view of the raw-image baselines after Sim(3) alignment (black: pseudo-ground-truth{}; colour: estimate), MC-1 above, MC-2 below. The alignment removes scale, so TartanVO ($\hat  {s}\approx 0.05$) and DPVO ($\hat  {s}\approx 0.4$) appear at the right size here.}}{6}{figure.4}\protected@file@percent }
-\newlabel{fig:trajraw}{{4}{6}{Top-down view of the raw-image baselines after Sim(3) alignment (black: \pgt {}; colour: estimate), MC-1 above, MC-2 below. The alignment removes scale, so TartanVO ($\hat {s}\approx 0.05$) and DPVO ($\hat {s}\approx 0.4$) appear at the right size here}{figure.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Pose availability of every monocular-inertial cell. Coloured bars: spans over which the system emitted poses (gaps longer than 1\,s shown as breaks); grey: spans in which the reference is valid. Top: the grid sequences against the pseudo-ground-truth{}; bottom: the two benchmark-vehicle motion-capture sequences of Sect.~\ref {sec:mocap}, whose reference is piecewise. ORB-SLAM3 initialises tens of seconds to minutes after the first frame; VINS-Fusion emits from the first seconds on every stream, including the cells that later fail the collapse gate.}}{6}{figure.3}\protected@file@percent }
+\newlabel{fig:availability}{{3}{6}{Pose availability of every monocular-inertial cell. Coloured bars: spans over which the system emitted poses (gaps longer than 1\,s shown as breaks); grey: spans in which the reference is valid. Top: the grid sequences against the \pgt {}; bottom: the two benchmark-vehicle motion-capture sequences of Sect.~\ref {sec:mocap}, whose reference is piecewise. ORB-SLAM3 initialises tens of seconds to minutes after the first frame; VINS-Fusion emits from the first seconds on every stream, including the cells that later fail the collapse gate}{figure.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Effect of image enhancement}{6}{subsection.2.3}\protected@file@percent }
+\newlabel{sec:enh}{{2.3}{6}{Effect of image enhancement}{subsection.2.3}{}}
+\@writefile{toc}{\contentsline {paragraph}{Learned monocular VO}{6}{section*.2}\protected@file@percent }
 \newlabel{RF1}{7}
 \@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Unmodified systems on raw images.}}{7}{table.1}\protected@file@percent }
 \newlabel{tab:raw}{{1}{7}{Unmodified systems on raw images}{table.1}{}}
-\BKM@entry{id=6,open,dest={73656374696F6E2A2E32},srcline={114}}{5C3337365C3337375C3030304C5C303030655C303030615C303030725C3030306E5C303030655C303030645C3030305C3034305C3030306D5C3030306F5C3030306E5C3030306F5C303030635C303030755C3030306C5C303030615C303030725C3030305C3034305C303030565C3030304F}
-\BKM@entry{id=7,open,dest={73656374696F6E2A2E33},srcline={116}}{5C3337365C3337375C303030435C3030306C5C303030615C303030735C303030735C303030695C303030635C303030615C3030306C5C3030305C3034305C3030306D5C3030306F5C3030306E5C3030306F5C303030635C303030755C3030306C5C303030615C303030725C3030302D5C303030695C3030306E5C303030655C303030725C303030745C303030695C303030615C3030306C}
-\BKM@entry{id=8,open,dest={73656374696F6E2A2E34},srcline={118}}{5C3337365C3337375C303030525C303030655C303030735C303030615C3030306D5C303030705C3030306C5C303030655C3030302D5C3030306F5C3030306E5C3030306C5C303030795C3030305C3034305C303030635C3030306F5C3030306E5C303030745C303030725C3030306F5C3030306C}
+\BKM@entry{id=7,open,dest={73656374696F6E2A2E33},srcline={117}}{5C3337365C3337375C303030435C3030306C5C303030615C303030735C303030735C303030695C303030635C303030615C3030306C5C3030305C3034305C3030306D5C3030306F5C3030306E5C3030306F5C303030635C303030755C3030306C5C303030615C303030725C3030302D5C303030695C3030306E5C303030655C303030725C303030745C303030695C303030615C3030306C}
 \def\@LN@column{1}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Effect of image enhancement}{8}{subsection.2.3}\protected@file@percent }
-\newlabel{sec:enh}{{2.3}{8}{Effect of image enhancement}{subsection.2.3}{}}
-\@writefile{toc}{\contentsline {paragraph}{Learned monocular VO}{8}{section*.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Top-down view of the raw-image baselines after Sim(3) alignment (black: pseudo-ground-truth{}; colour: estimate), MC-1 above, MC-2 below. The alignment removes scale, so TartanVO ($\hat  {s}\approx 0.05$) and DPVO ($\hat  {s}\approx 0.4$) appear at the right size here.}}{8}{figure.4}\protected@file@percent }
+\newlabel{fig:trajraw}{{4}{8}{Top-down view of the raw-image baselines after Sim(3) alignment (black: \pgt {}; colour: estimate), MC-1 above, MC-2 below. The alignment removes scale, so TartanVO ($\hat {s}\approx 0.05$) and DPVO ($\hat {s}\approx 0.4$) appear at the right size here}{figure.4}{}}
 \@writefile{toc}{\contentsline {paragraph}{Classical monocular-inertial}{8}{section*.3}\protected@file@percent }
-\BKM@entry{id=9,open,dest={73756273656374696F6E2E322E34},srcline={120}}{5C3337365C3337375C303030525C303030755C3030306E5C3030302D5C303030745C3030306F5C3030302D5C303030725C303030755C3030306E5C3030305C3034305C303030765C303030615C303030725C303030695C303030615C3030306E5C303030635C303030655C3030305C3034305C3030306F5C303030665C3030305C3034305C303030745C303030685C303030655C3030305C3034305C303030695C3030306E5C303030655C303030725C303030745C303030695C303030615C3030306C5C3030305C3034305C303030735C303030795C303030735C303030745C303030655C3030306D5C30303073}
-\BKM@entry{id=10,open,dest={73756273656374696F6E2E322E35},srcline={129}}{5C3337365C3337375C303030565C303030615C3030306C5C303030695C303030645C303030615C303030745C303030695C3030306F5C3030306E5C3030305C3034305C303030615C303030675C303030615C303030695C3030306E5C303030735C303030745C3030305C3034305C3030306D5C3030306F5C303030745C303030695C3030306F5C3030306E5C3030305C3034305C303030635C303030615C303030705C303030745C303030755C303030725C30303065}
-\BKM@entry{id=11,open,dest={73656374696F6E2A2E35},srcline={138}}{5C3337365C3337375C303030445C303030755C3030306D5C303030625C303030625C303030655C3030306C5C3030306C5C3030305C3034305C3030305C3035305C3030304E5C303030545C3030304E5C303030555C3030305C3034305C3030306D5C3030306F5C303030745C303030695C3030306F5C3030306E5C3030302D5C303030635C303030615C303030705C303030745C303030755C303030725C303030655C3030305C3034305C303030735C303030755C303030625C303030735C303030655C303030745C3030305C303531}
-\citation{ntnu_underwater_dataset_github}
+\BKM@entry{id=8,open,dest={73656374696F6E2A2E34},srcline={119}}{5C3337365C3337375C303030525C303030655C303030735C303030615C3030306D5C303030705C3030306C5C303030655C3030302D5C3030306F5C3030306E5C3030306C5C303030795C3030305C3034305C303030635C3030306F5C3030306E5C303030745C303030725C3030306F5C3030306C}
+\BKM@entry{id=9,open,dest={73756273656374696F6E2E322E34},srcline={121}}{5C3337365C3337375C303030525C303030755C3030306E5C3030302D5C303030745C3030306F5C3030302D5C303030725C303030755C3030306E5C3030305C3034305C303030765C303030615C303030725C303030695C303030615C3030306E5C303030635C303030655C3030305C3034305C3030306F5C303030665C3030305C3034305C303030745C303030685C303030655C3030305C3034305C303030695C3030306E5C303030655C303030725C303030745C303030695C303030615C3030306C5C3030305C3034305C303030735C303030795C303030735C303030745C303030655C3030306D5C30303073}
+\BKM@entry{id=10,open,dest={73756273656374696F6E2E322E35},srcline={130}}{5C3337365C3337375C303030565C303030615C3030306C5C303030695C303030645C303030615C303030745C303030695C3030306F5C3030306E5C3030305C3034305C303030615C303030675C303030615C303030695C3030306E5C303030735C303030745C3030305C3034305C3030306D5C3030306F5C303030745C303030695C3030306F5C3030306E5C3030305C3034305C303030635C303030615C303030705C303030745C303030755C303030725C30303065}
 \def\@LN@column{1}
 \@writefile{toc}{\contentsline {paragraph}{Resample-only control}{9}{section*.4}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Run-to-run variance of the inertial systems}{9}{subsection.2.4}\protected@file@percent }
 \newlabel{sec:repeats}{{2.4}{9}{Run-to-run variance of the inertial systems}{subsection.2.4}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.5}Validation against motion capture}{9}{subsection.2.5}\protected@file@percent }
 \newlabel{sec:mocap}{{2.5}{9}{Validation against motion capture}{subsection.2.5}{}}
-\BKM@entry{id=12,open,dest={73656374696F6E2A2E36},srcline={140}}{5C3337365C3337375C3030304D5C303030435C3030302D5C3030304C5C303030615C303030625C3030305C3034305C3030306D5C3030306F5C303030745C303030695C3030306F5C3030306E5C3030302D5C303030635C303030615C303030705C303030745C303030755C303030725C303030655C3030305C3034305C303030735C303030655C303030715C303030755C303030655C3030306E5C303030635C303030655C30303073}
+\BKM@entry{id=11,open,dest={73656374696F6E2A2E35},srcline={139}}{5C3337365C3337375C303030445C303030755C3030306D5C303030625C303030625C303030655C3030306C5C3030306C5C3030305C3034305C3030305C3035305C3030304E5C303030545C3030304E5C303030555C3030305C3034305C3030306D5C3030306F5C303030745C303030695C3030306F5C3030306E5C3030302D5C303030635C303030615C303030705C303030745C303030755C303030725C303030655C3030305C3034305C303030735C303030755C303030625C303030735C303030655C303030745C3030305C303531}
+\BKM@entry{id=12,open,dest={73656374696F6E2A2E36},srcline={141}}{5C3337365C3337375C3030304D5C303030435C3030302D5C3030304C5C303030615C303030625C3030305C3034305C3030306D5C3030306F5C303030745C303030695C3030306F5C3030306E5C3030302D5C303030635C303030615C303030705C303030745C303030755C303030725C303030655C3030305C3034305C303030735C303030655C303030715C303030755C303030655C3030306E5C303030635C303030655C30303073}
 \def\@LN@column{1}
 \@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces The five repeated runs of the eight inertial cells. Top: Sim(3) ATE of each passing run (log scale); failed runs are crosses at the top of the axis with their count. Bottom: alignment scale of each passing run. The twenty VINS-Fusion runs coincide; ORB-SLAM3 fails eight of twenty and its passing runs spread over an order of magnitude in error and from 1.1 to 1.8 in scale.}}{10}{figure.5}\protected@file@percent }
 \newlabel{fig:repeats}{{5}{10}{The five repeated runs of the eight inertial cells. Top: Sim(3) ATE of each passing run (log scale); failed runs are crosses at the top of the axis with their count. Bottom: alignment scale of each passing run. The twenty VINS-Fusion runs coincide; ORB-SLAM3 fails eight of twenty and its passing runs spread over an order of magnitude in error and from 1.1 to 1.8 in scale}{figure.5}{}}
 \@writefile{toc}{\contentsline {paragraph}{Dumbbell (NTNU motion-capture subset)}{10}{section*.5}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{MC-Lab motion-capture sequences}{10}{section*.6}\protected@file@percent }
-\BKM@entry{id=13,open,dest={73656374696F6E2A2E37},srcline={142}}{5C3337365C3337375C303030485C303030415C303030555C30303044}
+\BKM@entry{id=13,open,dest={73656374696F6E2A2E37},srcline={143}}{5C3337365C3337375C303030485C303030415C303030555C30303044}
 \citation{song2021haud}
+\BKM@entry{id=14,open,dest={73656374696F6E2A2E38},srcline={145}}{5C3337365C3337375C303030415C3030305C3034305C3030306D5C303030655C303030615C303030735C303030755C303030725C303030655C303030645C3030305C3034305C303030695C3030306E5C303030645C303030695C303030635C303030615C303030745C303030695C3030306F5C3030306E5C3030305C3034305C3030306F5C303030665C3030305C3034305C303030745C303030685C303030655C3030305C3034305C303030725C303030655C303030665C303030655C303030725C303030655C3030306E5C303030635C303030655C3030305C3034305C303030655C303030725C303030725C3030306F5C30303072}
 \def\@LN@column{1}
 \@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces All cells of this section. Left: SE(3) against Sim(3) error for every passing or scale-flagged cell on the seven motion-capture sequences, coloured by system and shaped by source; the dashed line marks equal errors, a necessary but not sufficient condition for metric scale. Right: alignment scale of the same cells, with each system's pass count over its cells. VINS-Fusion sits on the line with scale near one; DROID-SLAM and DPVO have the smallest shape errors but scales from 0.02 to 2.1; TartanVO's alignment scale is 0.005--0.05 on every cell (its estimate is 20 to 200 times too large); ORB-SLAM3 passes 3 of 12 cells.}}{11}{figure.6}\protected@file@percent }
 \newlabel{fig:mocap_validation}{{6}{11}{All cells of this section. Left: SE(3) against Sim(3) error for every passing or scale-flagged cell on the seven motion-capture sequences, coloured by system and shaped by source; the dashed line marks equal errors, a necessary but not sufficient condition for metric scale. Right: alignment scale of the same cells, with each system's pass count over its cells. VINS-Fusion sits on the line with scale near one; DROID-SLAM and DPVO have the smallest shape errors but scales from 0.02 to 2.1; TartanVO's alignment scale is 0.005--0.05 on every cell (its estimate is 20 to 200 times too large); ORB-SLAM3 passes 3 of 12 cells}{figure.6}{}}
 \@writefile{toc}{\contentsline {paragraph}{HAUD}{11}{section*.7}\protected@file@percent }
-\BKM@entry{id=14,open,dest={73656374696F6E2A2E38},srcline={144}}{5C3337365C3337375C303030415C3030305C3034305C3030306D5C303030655C303030615C303030735C303030755C303030725C303030655C303030645C3030305C3034305C303030695C3030306E5C303030645C303030695C303030635C303030615C303030745C303030695C3030306F5C3030306E5C3030305C3034305C3030306F5C303030665C3030305C3034305C303030745C303030685C303030655C3030305C3034305C303030725C303030655C303030665C303030655C303030725C303030655C3030306E5C303030635C303030655C3030305C3034305C303030655C303030725C303030725C3030306F5C30303072}
-\BKM@entry{id=15,open,dest={73756273656374696F6E2E322E36},srcline={146}}{5C3337365C3337375C303030495C3030306E5C303030655C303030725C303030745C303030695C303030615C3030306C5C3030305C3034305C303030655C303030785C303030635C303030695C303030745C303030615C303030745C303030695C3030306F5C3030306E5C3030305C3034305C303030615C3030306E5C303030645C3030305C3034305C303030735C303030635C303030615C3030306C5C303030655C3030305C3034305C303030755C3030306E5C303030645C303030655C303030725C3030305C3034305C303030645C303030655C303030705C303030745C303030685C3030302D5C3030306B5C303030655C303030655C303030705C303030695C3030306E5C303030675C3030305C3034305C3030306D5C3030306F5C303030745C303030695C3030306F5C3030306E}
+\BKM@entry{id=15,open,dest={73756273656374696F6E2E322E36},srcline={147}}{5C3337365C3337375C303030495C3030306E5C303030655C303030725C303030745C303030695C303030615C3030306C5C3030305C3034305C303030655C303030785C303030635C303030695C303030745C303030615C303030745C303030695C3030306F5C3030306E5C3030305C3034305C303030615C3030306E5C303030645C3030305C3034305C303030735C303030635C303030615C3030306C5C303030655C3030305C3034305C303030755C3030306E5C303030645C303030655C303030725C3030305C3034305C303030645C303030655C303030705C303030745C303030685C3030302D5C3030306B5C303030655C303030655C303030705C303030695C3030306E5C303030675C3030305C3034305C3030306D5C3030306F5C303030745C303030695C3030306F5C3030306E}
 \citation{martinelli2012,martinelli2014}
 \citation{huang2019vins}
 \def\@LN@column{1}
@@ -107,19 +106,19 @@
 \newlabel{sec:rovio}{{2.5}{12}{A measured indication of the reference error}{section*.8}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {2.6}Inertial excitation and scale under depth-keeping motion}{12}{subsection.2.6}\protected@file@percent }
 \newlabel{sec:motion}{{2.6}{12}{Inertial excitation and scale under depth-keeping motion}{subsection.2.6}{}}
-\BKM@entry{id=16,open,dest={73656374696F6E2A2E39},srcline={157}}{5C3337365C3337375C303030445C303030695C303030665C303030665C303030655C303030725C303030655C3030306E5C303030635C303030655C303030735C3030305C3034305C303030625C303030655C303030745C303030775C303030655C303030655C3030306E5C3030305C3034305C303030745C303030685C303030655C3030305C3034305C303030745C303030775C3030306F5C3030305C3034305C303030735C303030655C303030715C303030755C303030655C3030306E5C303030635C303030655C30303073}
-\BKM@entry{id=17,open,dest={73656374696F6E2E33},srcline={159}}{5C3337365C3337375C303030445C303030695C303030735C303030635C303030755C303030735C303030735C303030695C3030306F5C3030306E}
+\BKM@entry{id=16,open,dest={73656374696F6E2A2E39},srcline={158}}{5C3337365C3337375C303030445C303030695C303030665C303030665C303030655C303030725C303030655C3030306E5C303030635C303030655C303030735C3030305C3034305C303030625C303030655C303030745C303030775C303030655C303030655C3030306E5C3030305C3034305C303030745C303030685C303030655C3030305C3034305C303030745C303030775C3030306F5C3030305C3034305C303030735C303030655C303030715C303030755C303030655C3030306E5C303030635C303030655C30303073}
+\def\@LN@column{1}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Excitation and scale over time on the two grid sequences (raw images). Top and middle: variation of the specific force (root of the summed per-axis variances of the accelerometer signal averaged to 20\,Hz) and root-mean-square angular rate in 10\,s windows; vertical lines mark the first pose of each ORB-SLAM3 map in the grid run and the five repeated runs. Bottom: Sim(3) alignment scale $\hat  {s}$ in a sliding 30\,s window for every run that emitted poses (thick: grid run; thin: repeated runs); lines that leave the axis are runs whose scale diverges. Grey: span in which the reference is valid.}}{13}{figure.7}\protected@file@percent }
+\newlabel{fig:dyn}{{7}{13}{Excitation and scale over time on the two grid sequences (raw images). Top and middle: variation of the specific force (root of the summed per-axis variances of the accelerometer signal averaged to 20\,Hz) and root-mean-square angular rate in 10\,s windows; vertical lines mark the first pose of each ORB-SLAM3 map in the grid run and the five repeated runs. Bottom: Sim(3) alignment scale $\hat {s}$ in a sliding 30\,s window for every run that emitted poses (thick: grid run; thin: repeated runs); lines that leave the axis are runs whose scale diverges. Grey: span in which the reference is valid}{figure.7}{}}
+\BKM@entry{id=17,open,dest={73656374696F6E2E33},srcline={160}}{5C3337365C3337375C303030445C303030695C303030735C303030635C303030755C303030735C303030735C303030695C3030306F5C3030306E}
 \citation{reaqrovio}
 \def\@LN@column{1}
-\@writefile{toc}{\contentsline {paragraph}{Differences between the two sequences}{13}{section*.9}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {3}Discussion}{13}{section.3}\protected@file@percent }
-\newlabel{sec:discussion}{{3}{13}{Discussion}{section.3}{}}
-\newlabel{sec:limitations}{{3}{13}{Discussion}{section.3}{}}
-\def\@LN@column{1}
-\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Excitation and scale over time on the two grid sequences (raw images). Top and middle: variation of the specific force (root of the summed per-axis variances of the accelerometer signal averaged to 20\,Hz) and root-mean-square angular rate in 10\,s windows; vertical lines mark the first pose of each ORB-SLAM3 map in the grid run and the five repeated runs. Bottom: Sim(3) alignment scale $\hat  {s}$ in a sliding 30\,s window for every run that emitted poses (thick: grid run; thin: repeated runs); lines that leave the axis are runs whose scale diverges. Grey: span in which the reference is valid.}}{14}{figure.7}\protected@file@percent }
-\newlabel{fig:dyn}{{7}{14}{Excitation and scale over time on the two grid sequences (raw images). Top and middle: variation of the specific force (root of the summed per-axis variances of the accelerometer signal averaged to 20\,Hz) and root-mean-square angular rate in 10\,s windows; vertical lines mark the first pose of each ORB-SLAM3 map in the grid run and the five repeated runs. Bottom: Sim(3) alignment scale $\hat {s}$ in a sliding 30\,s window for every run that emitted poses (thick: grid run; thin: repeated runs); lines that leave the axis are runs whose scale diverges. Grey: span in which the reference is valid}{figure.7}{}}
-\BKM@entry{id=18,open,dest={73656374696F6E2E34},srcline={167}}{5C3337365C3337375C3030304D5C303030655C303030745C303030685C3030306F5C303030645C30303073}
-\BKM@entry{id=19,open,dest={73756273656374696F6E2E342E31},srcline={169}}{5C3337365C3337375C303030445C303030615C303030745C303030615C303030735C303030655C303030745C3030305C3034305C303030615C3030306E5C303030645C3030305C3034305C303030735C303030655C3030306E5C303030735C3030306F5C303030725C30303073}
+\@writefile{toc}{\contentsline {paragraph}{Differences between the two sequences}{14}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Discussion}{14}{section.3}\protected@file@percent }
+\newlabel{sec:discussion}{{3}{14}{Discussion}{section.3}{}}
+\newlabel{sec:limitations}{{3}{14}{Discussion}{section.3}{}}
+\BKM@entry{id=18,open,dest={73656374696F6E2E34},srcline={168}}{5C3337365C3337375C3030304D5C303030655C303030745C303030685C3030306F5C303030645C30303073}
+\BKM@entry{id=19,open,dest={73756273656374696F6E2E342E31},srcline={170}}{5C3337365C3337375C303030445C303030615C303030745C303030615C303030735C303030655C303030745C3030305C3034305C303030615C3030306E5C303030645C3030305C3034305C303030735C303030655C3030306E5C303030735C3030306F5C303030725C30303073}
 \citation{ntnu_underwater_dataset,ntnu_underwater_dataset_github,singh2024refractive}
 \citation{singh2024refractive,reaqrovio}
 \citation{song2021haud}
@@ -128,57 +127,64 @@
 \newlabel{sec:methods}{{4}{15}{Methods}{section.4}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Dataset and sensors}{15}{subsection.4.1}\protected@file@percent }
 \newlabel{sec:data}{{4.1}{15}{Dataset and sensors}{subsection.4.1}{}}
-\BKM@entry{id=20,open,dest={73656374696F6E2A2E3130},srcline={172}}{5C3337365C3337375C303030435C303030615C3030306C5C303030695C303030625C303030725C303030615C303030745C303030695C3030306F5C3030306E}
+\BKM@entry{id=20,open,dest={73656374696F6E2A2E3130},srcline={173}}{5C3337365C3337375C303030435C303030615C3030306C5C303030695C303030625C303030725C303030615C303030745C303030695C3030306F5C3030306E}
 \citation{kannala2006}
 \citation{furgale2013kalibr}
-\BKM@entry{id=21,open,dest={73656374696F6E2A2E3131},srcline={175}}{5C3337365C3337375C303030525C303030655C303030665C303030655C303030725C303030655C3030306E5C303030635C303030655C3030305C3034305C303030745C303030725C303030615C3030306A5C303030655C303030635C303030745C3030306F5C303030725C30303079}
+\BKM@entry{id=21,open,dest={73656374696F6E2A2E3131},srcline={176}}{5C3337365C3337375C303030525C303030655C303030665C303030655C303030725C303030655C3030306E5C303030635C303030655C3030305C3034305C303030745C303030725C303030615C3030306A5C303030655C303030635C303030745C3030306F5C303030725C30303079}
 \citation{reaqrovio,singh2024refractive}
-\BKM@entry{id=22,open,dest={73756273656374696F6E2E342E32},srcline={178}}{5C3337365C3337375C303030535C303030795C303030735C303030745C303030655C3030306D5C303030735C3030305C3034305C303030615C3030306E5C303030645C3030305C3034305C303030695C3030306D5C303030615C303030675C303030655C3030305C3034305C303030735C303030745C303030725C303030655C303030615C3030306D5C30303073}
-\BKM@entry{id=23,open,dest={73656374696F6E2A2E3132},srcline={179}}{5C3337365C3337375C303030535C303030655C3030306C5C303030655C303030635C303030745C303030695C3030306F5C3030306E5C3030305C3034305C3030306F5C303030665C3030305C3034305C303030745C303030685C303030655C3030305C3034305C303030655C303030735C303030745C303030695C3030306D5C303030615C303030745C3030306F5C303030725C30303073}
+\BKM@entry{id=22,open,dest={73756273656374696F6E2E342E32},srcline={179}}{5C3337365C3337375C303030535C303030795C303030735C303030745C303030655C3030306D5C303030735C3030305C3034305C303030615C3030306E5C303030645C3030305C3034305C303030695C3030306D5C303030615C303030675C303030655C3030305C3034305C303030735C303030745C303030725C303030655C303030615C3030306D5C30303073}
+\BKM@entry{id=23,open,dest={73656374696F6E2A2E3132},srcline={180}}{5C3337365C3337375C303030535C303030655C3030306C5C303030655C303030635C303030745C303030695C3030306F5C3030306E5C3030305C3034305C3030306F5C303030665C3030305C3034305C303030745C303030685C303030655C3030305C3034305C303030655C303030735C303030745C303030695C3030306D5C303030615C303030745C3030306F5C303030725C30303073}
 \def\@LN@column{1}
 \@writefile{toc}{\contentsline {paragraph}{Calibration}{16}{section*.10}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Reference trajectory}{16}{section*.11}\protected@file@percent }
 \newlabel{sec:pgt}{{4.1}{16}{Reference trajectory}{section*.11}{}}
-\BKM@entry{id=24,open,dest={73656374696F6E2A2E3133},srcline={181}}{5C3337365C3337375C303030435C3030306F5C3030306E5C303030665C303030695C303030675C303030755C303030725C303030615C303030745C303030695C3030306F5C3030306E}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Systems and image streams}{16}{subsection.4.2}\protected@file@percent }
+\newlabel{sec:systems}{{4.2}{16}{Systems and image streams}{subsection.4.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Selection of the estimators}{16}{section*.12}\protected@file@percent }
+\BKM@entry{id=24,open,dest={73656374696F6E2A2E3133},srcline={182}}{5C3337365C3337375C303030435C3030306F5C3030306E5C303030665C303030695C303030675C303030755C303030725C303030615C303030745C303030695C3030306F5C3030306E}
 \citation{wang2021tartanvo}
 \citation{teed2023dpvo}
 \citation{teed2021droid}
 \citation{campos2021orbslam3}
 \citation{qin2019vinsfusion}
 \citation{qin2018vinsmono}
-\BKM@entry{id=25,open,dest={73656374696F6E2A2E3134},srcline={191}}{5C3337365C3337375C303030495C3030306D5C303030615C303030675C303030655C3030305C3034305C303030735C303030745C303030725C303030655C303030615C3030306D5C30303073}
+\BKM@entry{id=25,open,dest={73656374696F6E2A2E3134},srcline={192}}{5C3337365C3337375C303030495C3030306D5C303030615C303030675C303030655C3030305C3034305C303030735C303030745C303030725C303030655C303030615C3030306D5C30303073}
 \citation{islam2020funiegan}
 \citation{peng2023ushape}
 \citation{huang2023semiuir}
 \def\@LN@column{1}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Systems and image streams}{17}{subsection.4.2}\protected@file@percent }
-\newlabel{sec:systems}{{4.2}{17}{Systems and image streams}{subsection.4.2}{}}
-\@writefile{toc}{\contentsline {paragraph}{Selection of the estimators}{17}{section*.12}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Configuration}{17}{section*.13}\protected@file@percent }
-\BKM@entry{id=26,open,dest={73656374696F6E2A2E3135},srcline={194}}{5C3337365C3337375C303030525C303030655C303030735C303030615C3030306D5C303030705C3030306C5C303030655C3030302D5C3030306F5C3030306E5C3030306C5C303030795C3030305C3034305C303030635C3030306F5C3030306E5C303030745C303030725C3030306F5C3030306C5C3030305C3034305C303030735C303030745C303030725C303030655C303030615C3030306D}
-\BKM@entry{id=27,open,dest={73756273656374696F6E2E342E33},srcline={196}}{5C3337365C3337375C303030565C303030615C3030306C5C303030695C303030645C303030615C303030745C303030695C3030306F5C3030306E5C3030305C3034305C303030735C303030655C303030715C303030755C303030655C3030306E5C303030635C303030655C303030735C3030305C3034305C303030775C303030695C303030745C303030685C3030305C3034305C3030306D5C3030306F5C303030745C303030695C3030306F5C3030306E5C3030302D5C303030635C303030615C303030705C303030745C303030755C303030725C303030655C3030305C3034305C303030675C303030725C3030306F5C303030755C3030306E5C303030645C3030305C3034305C303030745C303030725C303030755C303030745C30303068}
-\BKM@entry{id=28,open,dest={73756273656374696F6E2E342E34},srcline={199}}{5C3337365C3337375C303030455C303030765C303030615C3030306C5C303030755C303030615C303030745C303030695C3030306F5C3030306E5C3030305C3034305C303030705C303030725C3030306F5C303030745C3030306F5C303030635C3030306F5C3030306C}
+\@writefile{toc}{\contentsline {paragraph}{Image streams}{17}{section*.14}\protected@file@percent }
+\BKM@entry{id=26,open,dest={73656374696F6E2A2E3135},srcline={195}}{5C3337365C3337375C303030525C303030655C303030735C303030615C3030306D5C303030705C3030306C5C303030655C3030302D5C3030306F5C3030306E5C3030306C5C303030795C3030305C3034305C303030635C3030306F5C3030306E5C303030745C303030725C3030306F5C3030306C5C3030305C3034305C303030735C303030745C303030725C303030655C303030615C3030306D}
+\BKM@entry{id=27,open,dest={73756273656374696F6E2E342E33},srcline={197}}{5C3337365C3337375C303030565C303030615C3030306C5C303030695C303030645C303030615C303030745C303030695C3030306F5C3030306E5C3030305C3034305C303030735C303030655C303030715C303030755C303030655C3030306E5C303030635C303030655C303030735C3030305C3034305C303030775C303030695C303030745C303030685C3030305C3034305C3030306D5C3030306F5C303030745C303030695C3030306F5C3030306E5C3030302D5C303030635C303030615C303030705C303030745C303030755C303030725C303030655C3030305C3034305C303030675C303030725C3030306F5C303030755C3030306E5C303030645C3030305C3034305C303030745C303030725C303030755C303030745C30303068}
+\BKM@entry{id=28,open,dest={73656374696F6E2A2E3136},srcline={198}}{5C3337365C3337375C3030304D5C303030435C3030302D5C3030304C5C303030615C303030625C3030305C3034305C3030306D5C3030306F5C303030745C303030695C3030306F5C3030306E5C3030302D5C303030635C303030615C303030705C303030745C303030755C303030725C303030655C3030305C3034305C303030735C303030655C303030715C303030755C303030655C3030306E5C303030635C303030655C30303073}
+\BKM@entry{id=29,open,dest={73656374696F6E2A2E3137},srcline={200}}{5C3337365C3337375C303030445C303030755C3030306D5C303030625C303030625C303030655C3030306C5C3030306C}
+\citation{ntnu_underwater_dataset_github}
+\BKM@entry{id=30,open,dest={73656374696F6E2A2E3138},srcline={202}}{5C3337365C3337375C303030485C303030415C303030555C30303044}
+\citation{song2021haud}
 \def\@LN@column{1}
-\@writefile{toc}{\contentsline {paragraph}{Image streams}{18}{section*.14}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Resample-only control stream}{18}{section*.15}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Validation sequences with motion-capture ground truth}{18}{subsection.4.3}\protected@file@percent }
 \newlabel{sec:valdata}{{4.3}{18}{Validation sequences with motion-capture ground truth}{subsection.4.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Evaluation protocol}{18}{subsection.4.4}\protected@file@percent }
-\newlabel{sec:protocol}{{4.4}{18}{Evaluation protocol}{subsection.4.4}{}}
-\BKM@entry{id=29,open,dest={73656374696F6E2A2E3136},srcline={202}}{5C3337365C3337375C303030435C303030685C3030306F5C303030695C303030635C303030655C3030305C3034305C3030306F5C303030665C3030305C3034305C3030306D5C303030655C303030745C303030725C303030695C303030635C30303073}
-\BKM@entry{id=30,open,dest={73656374696F6E2A2E3137},srcline={204}}{5C3337365C3337375C303030415C303030735C303030735C3030306F5C303030635C303030695C303030615C303030745C303030695C3030306F5C3030306E5C3030305C3034305C303030615C3030306E5C303030645C3030305C3034305C303030675C303030615C303030745C303030695C3030306E5C30303067}
-\BKM@entry{id=31,open,dest={73656374696F6E2A2E3138},srcline={206}}{5C3337365C3337375C303030525C303030655C3030306C5C303030615C303030745C303030695C303030765C303030655C3030305C3034305C303030705C3030306F5C303030735C303030655C3030305C3034305C303030655C303030725C303030725C3030306F5C303030725C3030305C3034305C303030615C303030745C3030305C3034305C303030615C3030305C3034305C303030665C303030695C303030785C303030655C303030645C3030305C3034305C303030685C3030306F5C303030725C303030695C3030307A5C3030306F5C3030306E}
+\@writefile{toc}{\contentsline {paragraph}{MC-Lab motion-capture sequences}{18}{section*.16}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Dumbbell}{18}{section*.17}\protected@file@percent }
+\BKM@entry{id=31,open,dest={73756273656374696F6E2E342E34},srcline={204}}{5C3337365C3337375C303030455C303030765C303030615C3030306C5C303030755C303030615C303030745C303030695C3030306F5C3030306E5C3030305C3034305C303030705C303030725C3030306F5C303030745C3030306F5C303030635C3030306F5C3030306C}
+\BKM@entry{id=32,open,dest={73656374696F6E2A2E3139},srcline={207}}{5C3337365C3337375C303030435C303030685C3030306F5C303030695C303030635C303030655C3030305C3034305C3030306F5C303030665C3030305C3034305C3030306D5C303030655C303030745C303030725C303030695C303030635C30303073}
+\BKM@entry{id=33,open,dest={73656374696F6E2A2E3230},srcline={209}}{5C3337365C3337375C303030415C303030735C303030735C3030306F5C303030635C303030695C303030615C303030745C303030695C3030306F5C3030306E5C3030305C3034305C303030615C3030306E5C303030645C3030305C3034305C303030675C303030615C303030745C303030695C3030306E5C30303067}
+\def\@LN@column{1}
+\@writefile{toc}{\contentsline {paragraph}{HAUD}{19}{section*.18}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Evaluation protocol}{19}{subsection.4.4}\protected@file@percent }
+\newlabel{sec:protocol}{{4.4}{19}{Evaluation protocol}{subsection.4.4}{}}
+\@writefile{toc}{\contentsline {paragraph}{Choice of metrics}{19}{section*.19}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Association and gating}{19}{section*.20}\protected@file@percent }
+\BKM@entry{id=34,open,dest={73656374696F6E2A2E3231},srcline={211}}{5C3337365C3337375C303030525C303030655C3030306C5C303030615C303030745C303030695C303030765C303030655C3030305C3034305C303030705C3030306F5C303030735C303030655C3030305C3034305C303030655C303030725C303030725C3030306F5C303030725C3030305C3034305C303030615C303030745C3030305C3034305C303030615C3030305C3034305C303030665C303030695C303030785C303030655C303030645C3030305C3034305C303030685C3030306F5C303030725C303030695C3030307A5C3030306F5C3030306E}
 \citation{sturm2012tum}
-\def\@LN@column{1}
-\@writefile{toc}{\contentsline {paragraph}{Choice of metrics}{19}{section*.16}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Association and gating}{19}{section*.17}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Relative pose error at a fixed horizon}{19}{section*.18}\protected@file@percent }
-\BKM@entry{id=32,open,dest={73656374696F6E2A2E3139},srcline={208}}{5C3337365C3337375C303030505C303030655C303030725C303030665C3030306F5C303030725C3030306D5C303030615C3030306E5C303030635C303030655C3030305C3034305C3030306D5C303030655C303030745C303030725C303030695C303030635C30303073}
+\BKM@entry{id=35,open,dest={73656374696F6E2A2E3232},srcline={213}}{5C3337365C3337375C303030505C303030655C303030725C303030665C3030306F5C303030725C3030306D5C303030615C3030306E5C303030635C303030655C3030305C3034305C3030306D5C303030655C303030745C303030725C303030695C303030635C30303073}
 \citation{umeyama1991}
-\BKM@entry{id=33,open,dest={73656374696F6E2A2E3230},srcline={221}}{5C3337365C3337375C303030525C303030755C3030306E5C303030745C303030695C3030306D5C30303065}
 \def\@LN@column{1}
-\@writefile{toc}{\contentsline {paragraph}{Performance metrics}{20}{section*.19}\protected@file@percent }
-\newlabel{sec:metrics}{{4.4}{20}{Performance metrics}{section*.19}{}}
+\@writefile{toc}{\contentsline {paragraph}{Relative pose error at a fixed horizon}{20}{section*.21}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Performance metrics}{20}{section*.22}\protected@file@percent }
+\newlabel{sec:metrics}{{4.4}{20}{Performance metrics}{section*.22}{}}
 \newlabel{eq:ate}{{1}{20}{Performance metrics}{equation.1}{}}
 \newlabel{eq:atese}{{2}{20}{Performance metrics}{equation.2}{}}
 \newlabel{eq:eps}{{3}{20}{Performance metrics}{equation.3}{}}
@@ -187,41 +193,44 @@
 \newlabel{eq:gates}{{6}{20}{Performance metrics}{equation.6}{}}
 \newlabel{eq:rpe}{{7}{20}{Performance metrics}{equation.7}{}}
 \newlabel{eq:wilson}{{8}{20}{Performance metrics}{equation.8}{}}
-\@writefile{toc}{\contentsline {paragraph}{Runtime}{20}{section*.20}\protected@file@percent }
-\BKM@entry{id=34,open,dest={73756273656374696F6E2E342E35},srcline={223}}{5C3337365C3337375C303030555C303030735C303030655C3030305C3034305C3030306F5C303030665C3030305C3034305C303030415C303030495C3030302D5C303030615C303030735C303030735C303030695C303030735C303030745C303030655C303030645C3030305C3034305C303030745C3030306F5C3030306F5C3030306C5C30303073}
-\BKM@entry{id=35,open,dest={73656374696F6E2A2E3231},srcline={229}}{5C3337365C3337375C303030445C303030615C303030745C303030615C3030305C3034305C303030615C303030765C303030615C303030695C3030306C5C303030615C303030625C303030695C3030306C5C303030695C303030745C30303079}
+\BKM@entry{id=36,open,dest={73656374696F6E2A2E3233},srcline={226}}{5C3337365C3337375C303030525C303030755C3030306E5C303030745C303030695C3030306D5C30303065}
+\BKM@entry{id=37,open,dest={73756273656374696F6E2E342E35},srcline={228}}{5C3337365C3337375C303030435C3030306F5C303030645C303030655C3030305C3034305C303030615C303030765C303030615C303030695C3030306C5C303030615C303030625C303030695C3030306C5C303030695C303030745C30303079}
+\BKM@entry{id=38,open,dest={73756273656374696F6E2E342E36},srcline={231}}{5C3337365C3337375C303030555C303030735C303030655C3030305C3034305C3030306F5C303030665C3030305C3034305C303030415C303030495C3030302D5C303030615C303030735C303030735C303030695C303030735C303030745C303030655C303030645C3030305C3034305C303030745C3030306F5C3030306F5C3030306C5C30303073}
+\BKM@entry{id=39,open,dest={73656374696F6E2A2E3234},srcline={237}}{5C3337365C3337375C303030445C303030615C303030745C303030615C3030305C3034305C303030615C303030765C303030615C303030695C3030306C5C303030615C303030625C303030695C3030306C5C303030695C303030745C30303079}
 \citation{ntnu_underwater_dataset,ntnu_underwater_dataset_github}
 \citation{song2021haud}
-\BKM@entry{id=36,open,dest={73656374696F6E2A2E3232},srcline={232}}{5C3337365C3337375C303030415C303030635C3030306B5C3030306E5C3030306F5C303030775C3030306C5C303030655C303030645C303030675C303030655C3030306D5C303030655C3030306E5C303030745C30303073}
-\BKM@entry{id=37,open,dest={73656374696F6E2A2E3233},srcline={235}}{5C3337365C3337375C303030465C303030755C3030306E5C303030645C303030695C3030306E5C30303067}
-\BKM@entry{id=38,open,dest={73656374696F6E2A2E3234},srcline={238}}{5C3337365C3337375C303030415C303030755C303030745C303030685C3030306F5C303030725C3030305C3034305C303030635C3030306F5C3030306E5C303030745C303030725C303030695C303030625C303030755C303030745C303030695C3030306F5C3030306E5C30303073}
-\BKM@entry{id=39,open,dest={73656374696F6E2A2E3235},srcline={241}}{5C3337365C3337375C303030435C3030306F5C3030306D5C303030705C303030655C303030745C303030695C3030306E5C303030675C3030305C3034305C303030695C3030306E5C303030745C303030655C303030725C303030655C303030735C303030745C30303073}
+\BKM@entry{id=40,open,dest={73656374696F6E2A2E3235},srcline={240}}{5C3337365C3337375C303030415C303030635C3030306B5C3030306E5C3030306F5C303030775C3030306C5C303030655C303030645C303030675C303030655C3030306D5C303030655C3030306E5C303030745C30303073}
+\BKM@entry{id=41,open,dest={73656374696F6E2A2E3236},srcline={243}}{5C3337365C3337375C303030465C303030755C3030306E5C303030645C303030695C3030306E5C30303067}
+\BKM@entry{id=42,open,dest={73656374696F6E2A2E3237},srcline={246}}{5C3337365C3337375C303030415C303030755C303030745C303030685C3030306F5C303030725C3030305C3034305C303030635C3030306F5C3030306E5C303030745C303030725C303030695C303030625C303030755C303030745C303030695C3030306F5C3030306E5C30303073}
+\BKM@entry{id=43,open,dest={73656374696F6E2A2E3238},srcline={249}}{5C3337365C3337375C303030435C3030306F5C3030306D5C303030705C303030655C303030745C303030695C3030306E5C303030675C3030305C3034305C303030695C3030306E5C303030745C303030655C303030725C303030655C303030735C303030745C30303073}
 \bibstyle{naturemag}
 \bibdata{uwvo_srep}
+\def\@LN@column{1}
+\@writefile{toc}{\contentsline {paragraph}{Runtime}{21}{section*.23}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Code availability}{21}{subsection.4.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.6}Use of AI-assisted tools}{21}{subsection.4.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subparagraph}{Data availability}{21}{section*.24}\protected@file@percent }
+\@writefile{toc}{\contentsline {subparagraph}{Acknowledgements}{21}{section*.25}\protected@file@percent }
+\@writefile{toc}{\contentsline {subparagraph}{Funding}{21}{section*.26}\protected@file@percent }
+\@writefile{toc}{\contentsline {subparagraph}{Author contributions}{21}{section*.27}\protected@file@percent }
+\@writefile{toc}{\contentsline {subparagraph}{Competing interests}{21}{section*.28}\protected@file@percent }
 \bibcite{paull2014auvnav}{{1}{}{{}}{{}}}
 \bibcite{burri2016euroc}{{2}{}{{}}{{}}}
 \bibcite{wang2020tartanair}{{3}{}{{}}{{}}}
 \bibcite{martinelli2012}{{4}{}{{}}{{}}}
 \bibcite{martinelli2014}{{5}{}{{}}{{}}}
-\def\@LN@column{1}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Use of AI-assisted tools}{21}{subsection.4.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {subparagraph}{Data availability}{21}{section*.21}\protected@file@percent }
-\@writefile{toc}{\contentsline {subparagraph}{Acknowledgements}{21}{section*.22}\protected@file@percent }
-\@writefile{toc}{\contentsline {subparagraph}{Funding}{21}{section*.23}\protected@file@percent }
-\@writefile{toc}{\contentsline {subparagraph}{Author contributions}{21}{section*.24}\protected@file@percent }
-\@writefile{toc}{\contentsline {subparagraph}{Competing interests}{21}{section*.25}\protected@file@percent }
 \bibcite{huang2019vins}{{6}{}{{}}{{}}}
 \bibcite{ntnu_underwater_dataset}{{7}{}{{}}{{}}}
 \bibcite{singh2024refractive}{{8}{}{{}}{{}}}
 \bibcite{wang2021tartanvo}{{9}{}{{}}{{}}}
 \bibcite{teed2023dpvo}{{10}{}{{}}{{}}}
 \bibcite{teed2021droid}{{11}{}{{}}{{}}}
+\def\@LN@column{1}
 \bibcite{campos2021orbslam3}{{12}{}{{}}{{}}}
 \bibcite{qin2018vinsmono}{{13}{}{{}}{{}}}
 \bibcite{qin2019vinsfusion}{{14}{}{{}}{{}}}
 \bibcite{zuiderveld1994clahe}{{15}{}{{}}{{}}}
 \bibcite{islam2020funiegan}{{16}{}{{}}{{}}}
-\def\@LN@column{1}
 \bibcite{peng2023ushape}{{17}{}{{}}{{}}}
 \bibcite{huang2023semiuir}{{18}{}{{}}{{}}}
 \bibcite{ferrera2019aqualoc}{{19}{}{{}}{{}}}
@@ -229,16 +238,16 @@
 \bibcite{rehder2016kalibr}{{21}{}{{}}{{}}}
 \bibcite{reaqrovio}{{22}{}{{}}{{}}}
 \bibcite{berman2021squid}{{23}{}{{}}{{}}}
+\def\@LN@column{1}
 \bibcite{randall2026flsea}{{24}{}{{}}{{}}}
 \bibcite{joshi2019uwvio}{{25}{}{{}}{{}}}
 \bibcite{joshi2019svin2}{{26}{}{{}}{{}}}
 \bibcite{wu2017wheels}{{27}{}{{}}{{}}}
-\def\@LN@column{1}
 \bibcite{sturm2012tum}{{28}{}{{}}{{}}}
 \bibcite{zhang2018tutorial}{{29}{}{{}}{{}}}
 \bibcite{umeyama1991}{{30}{}{{}}{{}}}
-\bibcite{ntnu_underwater_dataset_github}{{31}{}{{}}{{}}}
-\bibcite{song2021haud}{{32}{}{{}}{{}}}
+\bibcite{song2021haud}{{31}{}{{}}{{}}}
+\bibcite{ntnu_underwater_dataset_github}{{32}{}{{}}{{}}}
 \bibcite{kannala2006}{{33}{}{{}}{{}}}
 \providecommand\NAT@force@numbers{}\NAT@force@numbers
 \def\@LN@column{1}

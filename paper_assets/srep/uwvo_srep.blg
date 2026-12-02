@@ -7,37 +7,37 @@ Reallocating 'name_of_file' (item size: 1) to 10 items.
 Database file #1: uwvo_srep.bib
 You've used 33 entries,
             2348 wiz_defined-function locations,
-            1176 strings with 16234 characters,
-and the built_in function-call counts, 17037 in all, are:
-= -- 1326
+            1175 strings with 16242 characters,
+and the built_in function-call counts, 17030 in all, are:
+= -- 1325
 > -- 412
 < -- 3
 + -- 203
 - -- 103
-* -- 1857
-:= -- 1729
-add.period$ -- 109
+* -- 1856
+:= -- 1728
+add.period$ -- 108
 call.type$ -- 33
 change.case$ -- 67
 chr.to.int$ -- 0
 cite$ -- 33
-duplicate$ -- 1399
+duplicate$ -- 1400
 empty$ -- 1574
 format.name$ -- 134
-if$ -- 3655
+if$ -- 3654
 int.to.chr$ -- 0
 int.to.str$ -- 33
 missing$ -- 316
-newline$ -- 183
+newline$ -- 182
 num.names$ -- 39
-pop$ -- 356
+pop$ -- 355
 preamble$ -- 1
 purify$ -- 0
 quote$ -- 0
-skip$ -- 520
+skip$ -- 519
 stack$ -- 0
 substring$ -- 1030
-swap$ -- 1384
+swap$ -- 1386
 text.length$ -- 3
 text.prefix$ -- 0
 top$ -- 0
@@ -45,4 +45,4 @@ type$ -- 0
 warning$ -- 0
 while$ -- 111
 width$ -- 35
-write$ -- 389
+write$ -- 387

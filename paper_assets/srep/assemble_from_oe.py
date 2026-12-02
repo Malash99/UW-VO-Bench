@@ -13,6 +13,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OE = HERE.parent / "oe"
+import sys
+if (HERE / "uwvo_srep.tex").exists() and "--force" not in sys.argv:
+    sys.exit("uwvo_srep.tex exists and has been edited by hand; pass --force to overwrite it")
 src = (OE / "uwvo_oe.tex").read_text(encoding="utf8")
 L = [""] + src.split("\n")          # 1-based
 
