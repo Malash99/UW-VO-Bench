@@ -1,0 +1,302 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\providecommand{\bibinfo}[2]{#2}
+\providecommand{\eprint}[2][]{\url{#2}}
+
+\bibitem{paull2014auvnav}
+\bibinfo{author}{Paull, L.}, \bibinfo{author}{Saeedi, S.},
+  \bibinfo{author}{Seto, M.} \& \bibinfo{author}{Li, H.}
+\newblock \bibinfo{title}{{AUV} navigation and localization: A review}.
+\newblock \emph{\bibinfo{journal}{IEEE J. Ocean. Eng.}}
+  \textbf{\bibinfo{volume}{39}}, \bibinfo{pages}{131--149}
+  (\bibinfo{year}{2014}).
+
+\bibitem{burri2016euroc}
+\bibinfo{author}{Burri, M.} \emph{et~al.}
+\newblock \bibinfo{title}{The {EuRoC} micro aerial vehicle datasets}.
+\newblock \emph{\bibinfo{journal}{Int. J. Robot. Res.}}
+  \textbf{\bibinfo{volume}{35}}, \bibinfo{pages}{1157--1163}
+  (\bibinfo{year}{2016}).
+
+\bibitem{wang2020tartanair}
+\bibinfo{author}{Wang, W.} \emph{et~al.}
+\newblock \bibinfo{title}{{TartanAir}: A dataset to push the limits of visual
+  {SLAM}}.
+\newblock In \emph{\bibinfo{booktitle}{2020 IEEE/RSJ International Conference
+  on Intelligent Robots and Systems (IROS)}}, \bibinfo{pages}{4909--4916}
+  (\bibinfo{year}{2020}).
+
+\bibitem{martinelli2012}
+\bibinfo{author}{Martinelli, A.}
+\newblock \bibinfo{title}{Vision and {IMU} data fusion: Closed-form solutions
+  for attitude, speed, absolute scale, and bias determination}.
+\newblock \emph{\bibinfo{journal}{IEEE Trans. Robot.}}
+  \textbf{\bibinfo{volume}{28}}, \bibinfo{pages}{44--60}
+  (\bibinfo{year}{2012}).
+
+\bibitem{martinelli2014}
+\bibinfo{author}{Martinelli, A.}
+\newblock \bibinfo{title}{Closed-form solution of visual-inertial structure
+  from motion}.
+\newblock \emph{\bibinfo{journal}{Int. J. Comput. Vis.}}
+  \textbf{\bibinfo{volume}{106}}, \bibinfo{pages}{138--152}
+  (\bibinfo{year}{2014}).
+
+\bibitem{huang2019vins}
+\bibinfo{author}{Huang, G.}
+\newblock \bibinfo{title}{Visual-inertial navigation: A concise review}.
+\newblock In \emph{\bibinfo{booktitle}{2019 International Conference on
+  Robotics and Automation (ICRA)}}, \bibinfo{pages}{9572--9582}
+  (\bibinfo{year}{2019}).
+
+\bibitem{ntnu_underwater_dataset}
+\bibinfo{author}{Singh, M.} \& \bibinfo{author}{Alexis, K.}
+\newblock \bibinfo{title}{Multi-camera underwater visual-inertial dataset}.
+\newblock \bibinfo{howpublished}{Autonomous Robots Lab, Norwegian University of
+  Science and Technology ({NTNU}); Hugging Face dataset repository
+  \texttt{ntnu-arl/underwater-datasets}} (\bibinfo{year}{2025}).
+\newblock
+  \urlprefix\url{https://huggingface.co/datasets/ntnu-arl/underwater-datasets}.
+\newblock \bibinfo{note}{{BSD} 3-Clause License. Accessed 2026-08-27}.
+
+\bibitem{singh2024refractive}
+\bibinfo{author}{Singh, M.}, \bibinfo{author}{Dharmadhikari, M.} \&
+  \bibinfo{author}{Alexis, K.}
+\newblock \bibinfo{title}{An online self-calibrating refractive camera model
+  with application to underwater odometry}.
+\newblock In \emph{\bibinfo{booktitle}{2024 IEEE International Conference on
+  Robotics and Automation (ICRA)}}, \bibinfo{pages}{10005--10011}
+  (\bibinfo{year}{2024}).
+
+\bibitem{wang2021tartanvo}
+\bibinfo{author}{Wang, W.}, \bibinfo{author}{Hu, Y.} \&
+  \bibinfo{author}{Scherer, S.}
+\newblock \bibinfo{title}{{TartanVO}: A generalizable learning-based {VO}}.
+\newblock In \bibinfo{editor}{Kober, J.}, \bibinfo{editor}{Ramos, F.} \&
+  \bibinfo{editor}{Tomlin, C.} (eds.) \emph{\bibinfo{booktitle}{Proceedings of
+  the 2020 Conference on Robot Learning}}, vol. \bibinfo{volume}{155} of
+  \emph{\bibinfo{series}{Proceedings of Machine Learning Research}},
+  \bibinfo{pages}{1761--1772} (\bibinfo{publisher}{PMLR},
+  \bibinfo{year}{2021}).
+\newblock \urlprefix\url{https://proceedings.mlr.press/v155/wang21h.html}.
+
+\bibitem{teed2023dpvo}
+\bibinfo{author}{Teed, Z.}, \bibinfo{author}{Lipson, L.} \&
+  \bibinfo{author}{Deng, J.}
+\newblock \bibinfo{title}{Deep patch visual odometry}.
+\newblock In \bibinfo{editor}{Oh, A.} \emph{et~al.} (eds.)
+  \emph{\bibinfo{booktitle}{Advances in Neural Information Processing
+  Systems}}, vol.~\bibinfo{volume}{36}, \bibinfo{pages}{39033--39051}
+  (\bibinfo{publisher}{Curran Associates}, \bibinfo{year}{2023}).
+\newblock
+  \urlprefix\url{https://proceedings.neurips.cc/paper_files/paper/2023/file/7ac484b0f1a1719ad5be9aa8c8455fbb-Paper-Conference.pdf}.
+
+\bibitem{teed2021droid}
+\bibinfo{author}{Teed, Z.} \& \bibinfo{author}{Deng, J.}
+\newblock \bibinfo{title}{{DROID-SLAM}: Deep visual {SLAM} for monocular,
+  stereo, and {RGB-D} cameras}.
+\newblock In \bibinfo{editor}{Ranzato, M.}, \bibinfo{editor}{Beygelzimer, A.},
+  \bibinfo{editor}{Dauphin, Y.}, \bibinfo{editor}{Liang, P.~S.} \&
+  \bibinfo{editor}{Wortman~Vaughan, J.} (eds.)
+  \emph{\bibinfo{booktitle}{Advances in Neural Information Processing
+  Systems}}, vol.~\bibinfo{volume}{34}, \bibinfo{pages}{16558--16569}
+  (\bibinfo{publisher}{Curran Associates}, \bibinfo{year}{2021}).
+\newblock
+  \urlprefix\url{https://proceedings.neurips.cc/paper_files/paper/2021/file/89fcd07f20b6785b92134bd6c1d0fa42-Paper.pdf}.
+
+\bibitem{campos2021orbslam3}
+\bibinfo{author}{Campos, C.}, \bibinfo{author}{Elvira, R.},
+  \bibinfo{author}{G{\'o}mez~Rodr{\'i}guez, J.~J.}, \bibinfo{author}{Montiel,
+  J. M.~M.} \& \bibinfo{author}{Tard{\'o}s, J.~D.}
+\newblock \bibinfo{title}{{ORB-SLAM3}: An accurate open-source library for
+  visual, visual--inertial, and multimap {SLAM}}.
+\newblock \emph{\bibinfo{journal}{IEEE Trans. Robot.}}
+  \textbf{\bibinfo{volume}{37}}, \bibinfo{pages}{1874--1890}
+  (\bibinfo{year}{2021}).
+
+\bibitem{qin2018vinsmono}
+\bibinfo{author}{Qin, T.}, \bibinfo{author}{Li, P.} \& \bibinfo{author}{Shen,
+  S.}
+\newblock \bibinfo{title}{{VINS-Mono}: A robust and versatile monocular
+  visual-inertial state estimator}.
+\newblock \emph{\bibinfo{journal}{IEEE Trans. Robot.}}
+  \textbf{\bibinfo{volume}{34}}, \bibinfo{pages}{1004--1020}
+  (\bibinfo{year}{2018}).
+
+\bibitem{qin2019vinsfusion}
+\bibinfo{author}{Qin, T.}, \bibinfo{author}{Pan, J.}, \bibinfo{author}{Cao, S.}
+  \& \bibinfo{author}{Shen, S.}
+\newblock \bibinfo{title}{A general optimization-based framework for local
+  odometry estimation with multiple sensors} (\bibinfo{year}{2019}).
+\newblock \urlprefix\url{https://arxiv.org/abs/1901.03638}.
+\newblock \eprint{1901.03638}.
+
+\bibitem{zuiderveld1994clahe}
+\bibinfo{author}{Zuiderveld, K.}
+\newblock \bibinfo{title}{Contrast limited adaptive histogram equalization}.
+\newblock In \emph{\bibinfo{booktitle}{Graphics Gems {IV}}},
+  \bibinfo{pages}{474--485} (\bibinfo{publisher}{Academic Press},
+  \bibinfo{year}{1994}).
+
+\bibitem{islam2020funiegan}
+\bibinfo{author}{Islam, M.~J.}, \bibinfo{author}{Xia, Y.} \&
+  \bibinfo{author}{Sattar, J.}
+\newblock \bibinfo{title}{Fast underwater image enhancement for improved visual
+  perception}.
+\newblock \emph{\bibinfo{journal}{IEEE Robot. Autom. Lett.}}
+  \textbf{\bibinfo{volume}{5}}, \bibinfo{pages}{3227--3234}
+  (\bibinfo{year}{2020}).
+
+\bibitem{peng2023ushape}
+\bibinfo{author}{Peng, L.}, \bibinfo{author}{Zhu, C.} \& \bibinfo{author}{Bian,
+  L.}
+\newblock \bibinfo{title}{U-shape transformer for underwater image
+  enhancement}.
+\newblock \emph{\bibinfo{journal}{IEEE Trans. Image Process.}}
+  \textbf{\bibinfo{volume}{32}}, \bibinfo{pages}{3066--3079}
+  (\bibinfo{year}{2023}).
+
+\bibitem{huang2023semiuir}
+\bibinfo{author}{Huang, S.}, \bibinfo{author}{Wang, K.}, \bibinfo{author}{Liu,
+  H.}, \bibinfo{author}{Chen, J.} \& \bibinfo{author}{Li, Y.}
+\newblock \bibinfo{title}{Contrastive semi-supervised learning for underwater
+  image restoration via reliable bank}.
+\newblock In \emph{\bibinfo{booktitle}{2023 IEEE/CVF Conference on Computer
+  Vision and Pattern Recognition (CVPR)}}, \bibinfo{pages}{18145--18155}
+  (\bibinfo{year}{2023}).
+
+\bibitem{ferrera2019aqualoc}
+\bibinfo{author}{Ferrera, M.}, \bibinfo{author}{Creuze, V.},
+  \bibinfo{author}{Moras, J.} \& \bibinfo{author}{Trouv{\'e}-Peloux, P.}
+\newblock \bibinfo{title}{{AQUALOC}: An underwater dataset for
+  visual--inertial--pressure localization}.
+\newblock \emph{\bibinfo{journal}{Int. J. Robot. Res.}}
+  \textbf{\bibinfo{volume}{38}}, \bibinfo{pages}{1549--1559}
+  (\bibinfo{year}{2019}).
+
+\bibitem{furgale2013kalibr}
+\bibinfo{author}{Furgale, P.}, \bibinfo{author}{Rehder, J.} \&
+  \bibinfo{author}{Siegwart, R.}
+\newblock \bibinfo{title}{Unified temporal and spatial calibration for
+  multi-sensor systems}.
+\newblock In \emph{\bibinfo{booktitle}{2013 IEEE/RSJ International Conference
+  on Intelligent Robots and Systems}}, \bibinfo{pages}{1280--1286}
+  (\bibinfo{year}{2013}).
+
+\bibitem{rehder2016kalibr}
+\bibinfo{author}{Rehder, J.}, \bibinfo{author}{Nikolic, J.},
+  \bibinfo{author}{Schneider, T.}, \bibinfo{author}{Hinzmann, T.} \&
+  \bibinfo{author}{Siegwart, R.}
+\newblock \bibinfo{title}{Extending kalibr: Calibrating the extrinsics of
+  multiple {IMUs} and of individual axes}.
+\newblock In \emph{\bibinfo{booktitle}{2016 IEEE International Conference on
+  Robotics and Automation (ICRA)}}, \bibinfo{pages}{4304--4311}
+  (\bibinfo{year}{2016}).
+
+\bibitem{reaqrovio}
+\bibinfo{author}{Singh, M.} \& \bibinfo{author}{Alexis, K.}
+\newblock \bibinfo{title}{Online refractive camera model calibration in visual
+  inertial odometry}.
+\newblock In \emph{\bibinfo{booktitle}{2024 IEEE/RSJ International Conference
+  on Intelligent Robots and Systems (IROS)}}, \bibinfo{pages}{12609--12616}
+  (\bibinfo{year}{2024}).
+\newblock \bibinfo{note}{{ReAqROVIO}; code at
+  \url{https://github.com/ntnu-arl/reaqrovio}}.
+
+\bibitem{berman2021squid}
+\bibinfo{author}{Berman, D.}, \bibinfo{author}{Levy, D.},
+  \bibinfo{author}{Avidan, S.} \& \bibinfo{author}{Treibitz, T.}
+\newblock \bibinfo{title}{Underwater single image color restoration using
+  haze-lines and a new quantitative dataset}.
+\newblock \emph{\bibinfo{journal}{IEEE Trans. Pattern Anal. Mach. Intell.}}
+  \textbf{\bibinfo{volume}{43}}, \bibinfo{pages}{2822--2837}
+  (\bibinfo{year}{2021}).
+
+\bibitem{randall2026flsea}
+\bibinfo{author}{Randall, Y.}, \bibinfo{author}{Lifschitz, O.} \&
+  \bibinfo{author}{Treibitz, T.}
+\newblock \bibinfo{title}{{FLSea}: Underwater visual--inertial and stereovision
+  forward-looking data sets}.
+\newblock \emph{\bibinfo{journal}{J. Field Robot.}}  (\bibinfo{year}{2026}).
+\newblock \bibinfo{note}{{In press}}.
+
+\bibitem{joshi2019uwvio}
+\bibinfo{author}{Joshi, B.} \emph{et~al.}
+\newblock \bibinfo{title}{Experimental comparison of open source
+  visual-inertial-based state estimation algorithms in the underwater domain}.
+\newblock In \emph{\bibinfo{booktitle}{2019 IEEE/RSJ International Conference
+  on Intelligent Robots and Systems (IROS)}}, \bibinfo{pages}{7227--7233}
+  (\bibinfo{year}{2019}).
+
+\bibitem{joshi2019svin2}
+\bibinfo{author}{Rahman, S.}, \bibinfo{author}{Quattrini~Li, A.} \&
+  \bibinfo{author}{Rekleitis, I.}
+\newblock \bibinfo{title}{{SVIn2}: An underwater {SLAM} system using sonar,
+  visual, inertial, and depth sensor}.
+\newblock In \emph{\bibinfo{booktitle}{2019 IEEE/RSJ International Conference
+  on Intelligent Robots and Systems (IROS)}}, \bibinfo{pages}{1861--1868}
+  (\bibinfo{year}{2019}).
+
+\bibitem{wu2017wheels}
+\bibinfo{author}{Wu, K.~J.}, \bibinfo{author}{Guo, C.~X.},
+  \bibinfo{author}{Georgiou, G.} \& \bibinfo{author}{Roumeliotis, S.~I.}
+\newblock \bibinfo{title}{{VINS} on wheels}.
+\newblock In \emph{\bibinfo{booktitle}{2017 IEEE International Conference on
+  Robotics and Automation (ICRA)}}, \bibinfo{pages}{5155--5162}
+  (\bibinfo{year}{2017}).
+
+\bibitem{sturm2012tum}
+\bibinfo{author}{Sturm, J.}, \bibinfo{author}{Engelhard, N.},
+  \bibinfo{author}{Endres, F.}, \bibinfo{author}{Burgard, W.} \&
+  \bibinfo{author}{Cremers, D.}
+\newblock \bibinfo{title}{A benchmark for the evaluation of {RGB-D} {SLAM}
+  systems}.
+\newblock In \emph{\bibinfo{booktitle}{2012 IEEE/RSJ International Conference
+  on Intelligent Robots and Systems}}, \bibinfo{pages}{573--580}
+  (\bibinfo{year}{2012}).
+
+\bibitem{zhang2018tutorial}
+\bibinfo{author}{Zhang, Z.} \& \bibinfo{author}{Scaramuzza, D.}
+\newblock \bibinfo{title}{A tutorial on quantitative trajectory evaluation for
+  visual(-inertial) odometry}.
+\newblock In \emph{\bibinfo{booktitle}{2018 IEEE/RSJ International Conference
+  on Intelligent Robots and Systems (IROS)}}, \bibinfo{pages}{7244--7251}
+  (\bibinfo{year}{2018}).
+
+\bibitem{umeyama1991}
+\bibinfo{author}{Umeyama, S.}
+\newblock \bibinfo{title}{Least-squares estimation of transformation parameters
+  between two point patterns}.
+\newblock \emph{\bibinfo{journal}{IEEE Trans. Pattern Anal. Mach. Intell.}}
+  \textbf{\bibinfo{volume}{13}}, \bibinfo{pages}{376--380}
+  (\bibinfo{year}{1991}).
+
+\bibitem{ntnu_underwater_dataset_github}
+\bibinfo{author}{Singh, M.}, \bibinfo{author}{Dharmadhikari, M.} \&
+  \bibinfo{author}{Alexis, K.}
+\newblock \bibinfo{title}{Multi camera underwater visual inertial dataset
+  (subsets 1--3, including trajectories with motion-capture ground truth)}.
+\newblock \bibinfo{howpublished}{Autonomous Robots Lab, Norwegian University of
+  Science and Technology ({NTNU}); GitHub repository
+  \texttt{ntnu-arl/underwater-datasets}} (\bibinfo{year}{2024}).
+\newblock \urlprefix\url{https://github.com/ntnu-arl/underwater-datasets}.
+\newblock \bibinfo{note}{{BSD} 3-Clause License. Accessed 2026-09-28}.
+
+\bibitem{song2021haud}
+\bibinfo{author}{Song, Y.} \emph{et~al.}
+\newblock \bibinfo{title}{{HAUD}: A high-accuracy underwater dataset for
+  visual-inertial odometry}.
+\newblock In \emph{\bibinfo{booktitle}{2021 IEEE Sensors}},
+  \bibinfo{pages}{1--4} (\bibinfo{publisher}{IEEE}, \bibinfo{year}{2021}).
+
+\bibitem{kannala2006}
+\bibinfo{author}{Kannala, J.} \& \bibinfo{author}{Brandt, S.~S.}
+\newblock \bibinfo{title}{A generic camera model and calibration method for
+  conventional, wide-angle, and fish-eye lenses}.
+\newblock \emph{\bibinfo{journal}{IEEE Trans. Pattern Anal. Mach. Intell.}}
+  \textbf{\bibinfo{volume}{28}}, \bibinfo{pages}{1335--1340}
+  (\bibinfo{year}{2006}).
+
+\end{thebibliography}
