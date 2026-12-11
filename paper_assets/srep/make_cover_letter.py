@@ -14,7 +14,7 @@ TITLE = "Scale Observability in Underwater Monocular-Inertial Odometry: A Benchm
 d = Document()
 d.styles["Normal"].font.size = Pt(11)
 for p in [
-    "[AUTHORS: date]",
+    __import__("datetime").date.today().strftime("%d %B %Y").lstrip("0"),
     "To the Editor, Scientific Reports",
     "Dear Editor,",
     f"We submit the manuscript “{TITLE}” for consideration as an Article in Scientific Reports.",
@@ -29,16 +29,13 @@ for p in [
     "of the trajectory but not its metric scale; that the two monocular-inertial systems fail on many enhanced image streams; "
     "that one of them is repeatable over five runs while the other is not; and that the vehicle's nearly planar, low-acceleration "
     "motion is consistent with weak observability of scale, which we state as an interpretation, not as a formal result.",
-    "The manuscript has not been published previously and is not under consideration elsewhere. A version with the same results "
-    "was submitted to Ocean Engineering and returned before review as outside that journal's scope. All authors have approved "
+    "The manuscript has not been published previously and is not under consideration elsewhere. All authors have approved "
     "the submission and declare no competing interests. The work received no funding. We have had no prior discussions with a "
-    "Scientific Reports editor about this work.",
-    "Suggested reviewers: [AUTHORS: names, affiliations and e-mail addresses of suitable reviewers, or delete this line]",
-    "Reviewers to exclude: [AUTHORS: names, or write “none”]",
+    "Scientific Reports editor about this work, and there are no reviewers we wish to exclude.",
     "Corresponding author: Ahmed Malash, Faculty of Engineering, Ain Shams University, Cairo, Egypt; ahmed.malash@eng.asu.edu.eg",
     "Yours sincerely,",
     "Ahmed Malash, on behalf of all authors",
 ]:
     d.add_paragraph(p)
-d.save(HERE / "cover_letter_srep.docx")
-print("written", HERE / "cover_letter_srep.docx")
+d.save(HERE / "cover_letter_scientific_reports.docx")
+print("written", HERE / "cover_letter_scientific_reports.docx")
